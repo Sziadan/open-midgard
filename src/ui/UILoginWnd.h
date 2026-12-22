@@ -42,6 +42,8 @@ public:
     void RefreshRememberedUserIdStorage();
     const char* GetLoginText() const;
     int GetPasswordLength() const;
+    int GetPasswordCursor() const;
+    int GetLoginCursor() const;
     bool IsSaveAccountChecked() const;
     bool IsPasswordFocused() const;
     void RestoreFieldFocus();

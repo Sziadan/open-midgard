@@ -547,10 +547,28 @@ const char* UILoginWnd::GetLoginText() const
     return m_login ? m_login->GetText() : "";
 }
 
+// Keep the password in the native editor. Only mask counts reach the Qt overlay.
+static int PasswordMaskLength(std::string_view bytes)
+{
+    int count = 0;
+    for (unsigned char byte : bytes)
+        if ((byte & 0xc0) != 0x80) ++count;
+    return count;
+}
+
 int UILoginWnd::GetPasswordLength() const
 {
-    const char* text = m_password ? m_password->GetText() : "";
-    return text ? static_cast<int>(std::strlen(text)) : 0;
+    return m_password ? PasswordMaskLength(m_password->m_text) : 0;
+}
+
+int UILoginWnd::GetPasswordCursor() const
+{
+    return m_password ? PasswordMaskLength(std::string_view(m_password->m_text).substr(0, m_password->CursorByte())) : 0;
+}
+
+int UILoginWnd::GetLoginCursor() const
+{
+    return m_login ? static_cast<int>(m_login->CursorByte()) : 0;
 }
 
 bool UILoginWnd::IsSaveAccountChecked() const
@@ -1195,5 +1213,7 @@ void UILoginWnd::OnKeyDown(int virtualKey)
                 g_windowMgr.m_editWindow = m_login;
             }
         }
+    } else if (auto* field = IsPasswordFocused() ? m_password : m_login) {
+        if (virtualKey != VK_BACK) field->OnKeyDown(virtualKey);
     }
 }

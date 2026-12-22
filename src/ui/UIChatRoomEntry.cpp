@@ -9,7 +9,7 @@
 #include "gamemode/GameMode.h"
 #include "world/GameActor.h"
 #if RO_ENABLE_QT6_UI
-#include <QBuffer>
+#include "qtui/QtUiArtwork.h"
 #include <QFontMetrics>
 #endif
 
@@ -30,16 +30,6 @@ bool Contains(RECT r,int x,int y)
 {
     return x>=r.left && x<r.right && y>=r.top && y<r.bottom;
 }
-std::string BitmapUri(const shopui::BitmapPixels& bitmap)
-{
-#if RO_ENABLE_QT6_UI
-    if(!bitmap.IsValid())return {};
-    QImage image(reinterpret_cast<const uchar*>(bitmap.pixels.data()),bitmap.width,bitmap.height,QImage::Format_ARGB32);
-    QByteArray png;QBuffer buffer(&png);buffer.open(QIODevice::WriteOnly);
-    if(image.save(&buffer,"PNG"))return "data:image/png;base64,"+png.toBase64().toStdString();
-#endif
-    return {};
-}
 shopui::BitmapPixels LoadRoomBitmap(const char* name,bool applyTransparentKey=true)
 {
     // The common resolver's English/flat fallbacks do not include the
@@ -55,7 +45,21 @@ shopui::BitmapPixels LoadRoomBitmap(const char* name,bool applyTransparentKey=tr
 }
 
 shopui::BitmapPixels LoadChatRoomSkinBitmap(const char* name,bool applyTransparentKey){return LoadRoomBitmap(name,applyTransparentKey);}
-std::string ChatRoomBitmapUri(const shopui::BitmapPixels& bitmap){return BitmapUri(bitmap);}
+std::string ChatRoomBitmapUri(shopui::BitmapPixels& bitmap)
+{
+#if RO_ENABLE_QT6_UI
+    if (bitmap.IsValid()) {
+        // The native vector can move or be repainted independently of Qt.
+        const QImage view(reinterpret_cast<const uchar*>(bitmap.pixels.data()),
+                          bitmap.width, bitmap.height, QImage::Format_ARGB32);
+        bitmap.artwork = ro::qtui::Artwork::publish(view.copy());
+        if (bitmap.artwork) return bitmap.artwork->url.toStdString();
+    } else {
+        bitmap.artwork.reset();
+    }
+#endif
+    return {};
+}
 
 UIChatRoomTitle::UIChatRoomTitle(CGameActor* owner):m_owner(owner)
 {
@@ -121,7 +125,7 @@ void UIChatRoomTitle::LoadArtwork()
     blit(3,0,34-pieces[3].height-6);blit(4,200-pieces[4].width,34-pieces[4].height-6);
     for(int i=0;i<(200-24+11)/12;++i)blit(5,12+12*i,34-pieces[5].height-6);
     blit(6,100-pieces[6].width/2,34-pieces[6].height);blit(7,3,3);
-    m_artworkUri=BitmapUri(m_artwork);
+    m_artworkUri=ChatRoomBitmapUri(m_artwork);
 }
 void UIChatRoomTitle::OnDraw()
 {
@@ -150,7 +154,7 @@ UIChatRoomPasswordWnd::UIChatRoomPasswordWnd()
     const auto client=g_windowMgr.GetChatClientRect();Move((client.right-640)/2+200,200*client.bottom/480);
     ro::UiMessageStrings table;table.Load();m_prompt=table.Get(15,"Enter password.");
     const char* names[]={"btn_ok.bmp","btn_ok_a.bmp","btn_ok_b.bmp"};
-    for(int i=0;i<3;++i){m_okBitmaps[i]=LoadRoomBitmap(names[i]);m_okUris[i]=BitmapUri(m_okBitmaps[i]);}
+    for(int i=0;i<3;++i){m_okBitmaps[i]=LoadRoomBitmap(names[i]);m_okUris[i]=ChatRoomBitmapUri(m_okBitmaps[i]);}
 }
 RECT UIChatRoomPasswordWnd::GetOkBounds() const
 {
@@ -168,7 +172,7 @@ int UIChatRoomPasswordWnd::GetOkArtworkWidth() const { return m_okBitmaps[m_pres
 int UIChatRoomPasswordWnd::GetOkArtworkHeight() const { return m_okBitmaps[m_pressedOk?2:m_hoverOk?1:0].height; }
 void UIChatRoomPasswordWnd::SetInputText(const std::string& text)
 {
-    m_pendingUtf8.clear();m_input=ro::chat::CleanInput(text,8,8);Invalidate();
+    m_inputCursor = -1; m_pendingUtf8.clear();m_input=ro::chat::CleanInput(text,8,8);Invalidate();
 }
 bool UIChatRoomPasswordWnd::SubmitInput()
 {
@@ -225,10 +229,15 @@ void UIChatRoomPasswordWnd::OnLBtnUp(int x,int y)
 }
 void UIChatRoomPasswordWnd::OnChar(char c)
 {
-    if (ro::chat::EditFieldByte(m_input, m_pendingUtf8, c, 8))
+    if (ro::chat::EditFieldByte(m_input, m_inputCursor, m_pendingUtf8, c, 8))
         Invalidate();
 }
-void UIChatRoomPasswordWnd::OnKeyDown(int key){if(key==VK_RETURN)SubmitInput();}
+void UIChatRoomPasswordWnd::OnKeyDown(int key){
+    if (key != VK_BACK && ro::EditFieldKey(m_input, m_inputCursor, key)) {
+        Invalidate();
+        return;
+    }
+    if(key==VK_RETURN)SubmitInput();}
 msgresult_t UIChatRoomPasswordWnd::SendMsg(UIWindow* sender,int msg,msgparam_t value,msgparam_t detail,msgparam_t extra)
 {
     if(msg==47){m_roomId=static_cast<u32>(value);return 0;}

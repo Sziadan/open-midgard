@@ -17,6 +17,7 @@ public:
     bool UsesHandCursor(int x, int y) const override;
     struct VisibleSlotDisplay {
         bool occupied = false;
+        bool deletionQueued = false;
         bool selected = false;
         int slotNumber = -1;
         int x = 0;

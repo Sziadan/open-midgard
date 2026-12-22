@@ -23,6 +23,10 @@ void CheckCutinRender(QGuiApplication& app, const QString& output)
         image.fill(color);
         QPainter painter(&image);
         painter.fillRect(0, 0, 16, 16, Qt::magenta);
+        painter.fillRect(16, 0, 2, 8, QColor("#fe00fe"));
+        painter.fillRect(16, 8, 1, 8, QColor("#650065"));
+        painter.fillRect(16, 16, 1, 1, QColor("#da00da"));
+        painter.fillRect(0, 16, 8, 1, QColor("#ab35a1"));
         painter.end();
         QByteArray bytes;
         QBuffer buffer(&bytes);
@@ -108,6 +112,12 @@ void CheckCutinRender(QGuiApplication& app, const QString& output)
         Require(shot.pixelColor(origin + QPoint(55, 36)) == color, "cutin asset pixels differ");
         Require(shot.pixelColor(origin + QPoint(5, 5)) == bareOverlay.pixelColor(origin + QPoint(5, 5)),
             "cutin transparent key did not expose the underlying overlay");
+        for (const QPoint edge : {QPoint(16,4), QPoint(16,12), QPoint(16,16)})
+            Require(shot.pixelColor(origin + edge) == bareOverlay.pixelColor(origin + edge),
+                "darkened cutin key survived at the silhouette");
+        Require(shot.pixelColor(origin + QPoint(17,4)) == QColor("#fe00fe")
+            && shot.pixelColor(origin + QPoint(4,16)) == QColor("#ab35a1"),
+            "cutin key cleanup spread into the artwork");
         if (file) {
             Require(shot.save(output + "/" + file), "cutin screenshot save failed");
         }

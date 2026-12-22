@@ -60,6 +60,8 @@
         <file>qml/RoBasicInfo.qml</file>
         <file>qml/RoStatus.qml</file>
         <file>qml/RoEquipment.qml</file>
+        <file>qml/RoStylist.qml</file>
+        <file>qml/RoRefine.qml</file>
         <file>qml/RoLogin.qml</file>
         <file>qml/RoWingedCrystal.qml</file>
         <file>qml/RoCharacterSelection.qml</file>

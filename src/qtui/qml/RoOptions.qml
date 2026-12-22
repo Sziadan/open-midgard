@@ -110,10 +110,10 @@ RoFrame {
             visible: panel.tab === 0
             y: 10; height: 164; title: "Combat & targeting"; glyph: "skill"
             Repeater {
-                model: 3
+                model: 4
                 Rectangle {
                     required property int index
-                    x: 10; y: 58 + index * 32; width: parent.width - 20; height: 1
+                    x: 10; y: 55 + index * 26; width: parent.width - 20; height: 1
                     color: theme.divider
                 }
             }
@@ -121,10 +121,10 @@ RoFrame {
         Section {
             visible: panel.tab === 0
             y: 185; height: 127; title: "Interface"; glyph: "option"
-            RoLabel { x: 12; y: 36; text: "UI scale"; color: theme.muted }
             RoLabel {
                 x: 12; y: 96; role: "caption"
-                text: panel.dataModel.applyButton?.visible ? "Apply to resize the UI." : "Adjust the size of windows and text."
+                visible: !!panel.dataModel.applyButton?.visible
+                text: "Apply to save sizes."
             }
         }
         Repeater {
@@ -183,6 +183,12 @@ RoFrame {
             x: control.x - panel.x; y: control.y - panel.y
             width: control.width; height: control.height
             visible: !panel.collapsed
+            RoLabel {
+                visible: panel.tab === 0
+                x: -82; width: 80; height: parent.height
+                verticalAlignment: Text.AlignVCenter
+                text: control.label || ""; color: theme.muted
+            }
             RoSlider {
                 anchors.fill: parent
                 minimum: control.minValue; maximum: control.maxValue

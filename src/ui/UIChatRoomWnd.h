@@ -38,6 +38,7 @@ public:
     ChatRoomLayout GetLayout() const;
     ro::chat::ScrollBar GetScrollModel(bool members=false) const;
     std::string GetTitle() const;
+    int GetInputCursor() const { return m_inputCursor; }
     const std::string& GetInputText() const { return m_input; }
     void SetInputText(const std::string& text);
     bool SubmitInput();
@@ -66,6 +67,7 @@ private:
     std::vector<ro::chat::RoomMember> m_memberRows;
     std::vector<RoomMenuItem> m_menuItems;
     ro::chat::HistoryView m_view,m_memberView;
+    int m_inputCursor = -1;
     std::string m_input,m_publicLabel,m_privateLabel,m_pendingUtf8;
     bool m_dragging=false,m_resizing=false,m_scrollDragging=false,m_scrollMembers=false;
     bool m_memberRightCapture=false;

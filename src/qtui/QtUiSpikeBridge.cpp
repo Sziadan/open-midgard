@@ -20,6 +20,8 @@
 #include "skill/Skill.h"
 #include "ui/UiScale.h"
 #include "ui/UIEquipWnd.h"
+#include "ui/UINpcMenuWnd.h"
+#include "ui/UIStylist.h"
 #include "ui/UILoginWnd.h"
 #include "ui/UIMakeCharWnd.h"
 #include "ui/UIMinimapWnd.h"
@@ -79,6 +81,7 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QQuickImageProvider>
+#include "QtUiArtwork.h"
 #include <QQuickGraphicsDevice>
 #include <QQuickItem>
 #include <QQuickRenderControl>
@@ -601,7 +604,24 @@ bool TryBuildSkillIconImage(int skillId, QImage* outImage)
     return !outImage->isNull();
 }
 
-bool TryBuildGameImageWithBitmapRes(const std::string& path, bool applyTransparentKey, QImage* outImage)
+// Some cutins (notably prt_soldier.bmp) have a one-pixel fringe of
+// darkened key color. Test the original bitmap so removal cannot spread
+// into the artwork as the output rows are written.
+bool IsCutinKeyEdge(const QImage& source, int x, int y, QRgb pixel)
+{
+    if (qGreen(pixel) != 0 || qRed(pixel) != qBlue(pixel) || qRed(pixel) < 96)
+        return false;
+    for (int j = (std::max)(0, y - 1); j <= (std::min)(source.height() - 1, y + 1); ++j) {
+        const auto* row = reinterpret_cast<const QRgb*>(source.constScanLine(j));
+        for (int i = (std::max)(0, x - 1); i <= (std::min)(source.width() - 1, x + 1); ++i) {
+            if ((row[i] & 0x00FFFFFFu) == 0x00FF00FFu) return true;
+        }
+    }
+    return false;
+}
+
+bool TryBuildGameImageWithBitmapRes(const std::string& path, bool applyTransparentKey, QImage* outImage,
+                                    bool cleanCutinEdges = false)
 {
     if (!outImage || path.empty()) {
         return false;
@@ -636,7 +656,8 @@ bool TryBuildGameImageWithBitmapRes(const std::string& path, bool applyTranspare
         for (int y = 0; y < outImage->height(); ++y) {
             QRgb* row = reinterpret_cast<QRgb*>(outImage->scanLine(y));
             for (int x = 0; x < outImage->width(); ++x) {
-                if ((row[x] & 0x00FFFFFFu) == 0x00FF00FFu) {
+                if ((row[x] & 0x00FFFFFFu) == 0x00FF00FFu
+                    || (cleanCutinEdges && IsCutinKeyEdge(source, x, y, row[x]))) {
                     row[x] = 0u;
                 }
             }
@@ -664,7 +685,7 @@ bool TryBuildCutinImage(const std::string& imageName, QImage* outImage)
     const std::string localeTexture = "data\\texture\\\xC0\xAF\xC0\xFA\xC0\xCE\xC5\xCD\xC6\xE4\xC0\xCC\xBD\xBA\\";
     for (const char* directory : {"Illust\\", "cardbmp\\"}) {
         const std::string path = localeTexture + directory + imageName;
-        if (TryBuildGameImageWithBitmapRes(path, true, outImage)) {
+        if (TryBuildGameImageWithBitmapRes(path, true, outImage, true)) {
             DbgLog("[QtUiCutin] image loaded name='%s' path='%s' size=%dx%d\n",
                 imageName.c_str(), path.c_str(), outImage->width(), outImage->height());
             cache.emplace(imageName, *outImage);
@@ -840,15 +861,20 @@ public:
             ? CategorizeQtUiImageRequest(baseId) : QtUiImageRequestKind::Other;
 
         QImage image;
-        if (baseId == QStringLiteral("pettaming")) {
-            // Called synchronously by RoPetTaming on the game thread. Qt may
-            // retain the returned image beyond the lifetime of the window.
-            if (const auto* wheel = g_windowMgr.m_petTamingDeceiveWnd) {
-                const auto& art = wheel->GetArtwork();
-                if (art.IsValid()) {
-                    image = QImage(reinterpret_cast<const uchar*>(art.pixels.data()),
-                                   art.width, art.height, QImage::Format_ARGB32).copy();
-                }
+        if (baseId.startsWith(QStringLiteral("art/"))) {
+            image = ro::qtui::Artwork::lookup(baseId);
+        } else if (baseId == QStringLiteral("pettaming") || baseId == QStringLiteral("petportrait")) {
+            // Both pet views request synchronously on the game thread. Snapshot
+            // the prepared pixels because Qt can outlive the window or pose.
+            const shopui::BitmapPixels* art = nullptr;
+            if (baseId == QStringLiteral("petportrait")) {
+                if (const auto* pet = g_windowMgr.m_petInfoWnd) art = &pet->GetPreparedPortrait();
+            } else if (const auto* wheel = g_windowMgr.m_petTamingDeceiveWnd) {
+                art = &wheel->GetArtwork();
+            }
+            if (art && art->IsValid()) {
+                image = QImage(reinterpret_cast<const uchar*>(art->pixels.data()),
+                               art->width, art->height, QImage::Format_ARGB32).copy();
             }
         } else if (baseId.startsWith(QStringLiteral("glyph/"))) {
             // Match RoButtonIcon's canvas. Qt Quick shares the result across
@@ -1006,6 +1032,9 @@ public:
             if (ok) {
                 TryBuildStatusIconImage(statusType, &image);
             }
+        } else if (baseId == QStringLiteral("stylistpreview")) {
+            if (const auto* menu = g_windowMgr.m_npcMenuWnd; menu && menu->Stylist())
+                image = menu->Stylist()->preview;
         } else if (baseId == QStringLiteral("inspectpreview")) {
             const auto& inspection = ro::commerce::state;
             if (inspection.equipment.visible && inspection.equipmentLook.sex <= 1)
@@ -1040,15 +1069,15 @@ public:
         }
 
         int previewRegions = 0;
-        const bool character = baseId == QStringLiteral("charselectpanel")
+        const bool character = baseId == QStringLiteral("stylistpreview") || baseId == QStringLiteral("charselectpanel")
             || baseId == QStringLiteral("makecharpanel") || baseId == QStringLiteral("equippreview") || baseId == QStringLiteral("inspectpreview");
         const double composed = requestStartMs ? QtUiNowMs() : 0;
         bool previewHit = false;
         ro::qtui::PreviewTiming timing;
         if (character) {
             const auto& settings = GetCachedGraphicsSettings();
-            static thread_local std::array<ro::qtui::PreviewImageCache, 4> previews;
-            const size_t slot = baseId == QStringLiteral("charselectpanel") ? 0 :
+            static thread_local std::array<ro::qtui::PreviewImageCache, 5> previews;
+            const size_t slot = baseId == QStringLiteral("stylistpreview") ? 4 : baseId == QStringLiteral("charselectpanel") ? 0 :
                                 baseId == QStringLiteral("makecharpanel") ? 1 : baseId == QStringLiteral("inspectpreview") ? 3 : 2;
             image = previews[slot].render(image, requestedSize, settings.textureUpscaleFactor,
                 static_cast<unsigned>(settings.textureUpscaleAlgorithm),

@@ -224,8 +224,11 @@ const PetInfoArtwork& UIPetInfoWnd::GetPortrait()
             }
         }
     }
-    m_portrait.uri=ChatRoomBitmapUri(m_portrait.bitmap);
-    // Bitmap/PNG projection uses straight ARGB; the native compositor takes
+    if (m_portrait.bitmap.IsValid()) {
+        m_portrait.uri = "image://openmidgard/petportrait?job=" + std::to_string(pet.job)
+            + (illustrated ? "&art=illustration" : "&art=sprite");
+    }
+    // Qt reads straight ARGB from the prepared bitmap. The native compositor takes
     // premultiplied channels, including the SPR's semitransparent RGBA clips.
     m_nativePortraitPixels=m_portrait.bitmap.pixels;
     for(auto& pixel:m_nativePortraitPixels){const u32 alpha=pixel>>24;u32 value=alpha<<24;

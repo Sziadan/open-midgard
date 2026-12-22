@@ -77,6 +77,8 @@
 #include "ui/UINewChatWnd.h"
 #include "ui/UISourceCombo.h"
 #include "ui/UINpcMenuWnd.h"
+#include "ui/UIStylist.h"
+#include "ui/UIRefine.h"
 #include "ui/UIPlayerContextMenuWnd.h"
 #include "ui/UiMetrics.h"
 #include "ui/UINpcInputWnd.h"
@@ -106,7 +108,7 @@
 #include <QFont>
 #include <QFontMetrics>
 #include <QImage>
-#include <QBuffer>
+#include "QtUiArtwork.h"
 #include <QStringList>
 #include <QVariantMap>
 #include <QFile>
@@ -925,7 +927,7 @@ QString BuildStatusIconTooltipText(const QVariantMap& icon)
     const QString name = icon.value(QStringLiteral("name")).toString();
     if (icon.value(QStringLiteral("timed")).toBool()) {
         const int remainingMs = (std::max)(0, icon.value(QStringLiteral("remainingMs")).toInt());
-        return QStringLiteral("%1\n%2 remaining").arg(name, FormatStatusDuration(static_cast<u32>(remainingMs)));
+        return QStringLiteral("%1\nTime left: %2").arg(name, FormatStatusDuration(static_cast<u32>(remainingMs)));
     }
     return QStringLiteral("%1\nActive").arg(name);
 }
@@ -1160,6 +1162,22 @@ void PopulateServerSelectState(QtUiState* state)
     state->setServerEntryText(labels, details);
 }
 
+// Native editors index bytes, Qt indexes UTF-16, and room passwords mask each code point.
+int FieldCursorIndex(std::string_view text, int cursor, bool masked = false)
+{
+    const auto prefix = text.substr(0, cursor < 0 ? text.size() : static_cast<std::size_t>(cursor));
+    const auto value = QString::fromUtf8(prefix.data(), prefix.size());
+    return static_cast<int>(masked ? value.toUcs4().size() : value.size());
+}
+
+int SourceCursorIndex(const UIEditCtrl* edit)
+{
+    if (!edit) return 0;
+    const auto prefix = edit->m_text.substr(0, edit->CursorByte());
+    return static_cast<int>(QString::fromStdString(
+        ro::DecodeSourceText(prefix, edit->m_inputCodePage).value_or(prefix)).size());
+}
+
 void PopulateLoginPanelState(QtUiState* state)
 {
     if (!state) {
@@ -1189,6 +1207,8 @@ void PopulateLoginPanelState(QtUiState* state)
         loginWnd->IsSaveAccountChecked(),
         loginWnd->IsPasswordFocused());
     QVariantMap loginPanelLabels;
+    loginPanelLabels.insert("accountCursor", FieldCursorIndex(loginWnd->GetLoginText(), loginWnd->GetLoginCursor()));
+    loginPanelLabels.insert("passwordCursor", loginWnd->GetPasswordCursor());
     loginPanelLabels.insert(QStringLiteral("title"), QStringLiteral("OpenMidgard"));
     loginPanelLabels.insert(QStringLiteral("saveLabel"), QStringLiteral("Remember account ID"));
     const auto layout = loginWnd->GetQtLayout();
@@ -1283,6 +1303,7 @@ void PopulateCharSelectState(QtUiState* state)
 
         QVariantMap slot;
         slot.insert(QStringLiteral("occupied"), slotInfo.occupied);
+        slot.insert(QStringLiteral("deletionQueued"), slotInfo.deletionQueued);
         slot.insert(QStringLiteral("selected"), slotInfo.selected);
         slot.insert(QStringLiteral("slotNumber"), slotInfo.slotNumber);
         slot.insert(QStringLiteral("x"), slotInfo.x);
@@ -1419,6 +1440,7 @@ void PopulateMakeCharState(QtUiState* state)
             display.hairIndex,
             display.hairColor);
         QVariantMap makeCharPanelData;
+        makeCharPanelData.insert(QStringLiteral("nameCursor"), display.nameCursor);
         makeCharPanelData.insert(QStringLiteral("imageRevision"), makeCharWnd->GetQtPreviewAction());
         AddPreviewSettings(makeCharPanelData);
         makeCharPanelData.insert(QStringLiteral("previewTitle"), QStringLiteral("Preview"));
@@ -1611,6 +1633,10 @@ void PopulateNpcMenuState(QtUiState* state)
 
     const UINpcMenuWnd* const menuWnd = g_windowMgr.m_npcMenuWnd;
     const bool visible = IsGameplayWindowVisible(state, menuWnd);
+    const auto* editor = visible ? menuWnd->Stylist() : nullptr;
+    const auto* forge = visible ? menuWnd->Refine() : nullptr;
+    state->setRefine(forge ? forge->model : QVariantMap{});
+    state->setStylist(editor ? editor->model : QVariantMap{});
     state->setNpcMenuVisible(visible);
     if (!visible) {
         state->setNpcMenuGeometry(0, 0, 0, 0);
@@ -1623,8 +1649,14 @@ void PopulateNpcMenuState(QtUiState* state)
     }
 
     state->setNpcMenuGeometry(menuWnd->m_x, menuWnd->m_y, menuWnd->m_w, menuWnd->m_h);
-    state->setNpcMenuSelection(menuWnd->GetSelectedIndex());
+    if (!editor && !forge) state->setNpcMenuSelection(menuWnd->GetSelectedIndex());
     state->setNpcMenuHoverIndex(menuWnd->GetHoverIndex());
+    if (editor || forge) {
+        state->setNpcMenuOptions({});
+        state->setNpcMenuButtonsData({});
+        state->setNpcMenuSelection(editor ? editor->pressed : forge->pressed);
+        return;
+    }
     state->setNpcMenuButtons(menuWnd->IsOkPressed(), menuWnd->IsCancelPressed());
 
     QVariantList options;
@@ -1743,8 +1775,9 @@ void PopulateNpcInputState(QtUiState* state)
     state->setNpcInputGeometry(inputWnd->m_x, inputWnd->m_y, inputWnd->m_w, inputWnd->m_h);
     state->setNpcInputText(
         ToQString(inputWnd->GetDialogLabel()),
-        ToQString(inputWnd->GetInputText()),
-        ToQString(inputWnd->GetInputPlaceholder()));
+        QString::fromUtf8(inputWnd->GetInputText()),
+        ToQString(inputWnd->GetInputPlaceholder()),
+        FieldCursorIndex(inputWnd->GetInputText(), inputWnd->GetEditCtrl() ? int(inputWnd->GetEditCtrl()->CursorByte()) : -1));
     state->setNpcInputButtons(inputWnd->IsOkPressed(), inputWnd->IsCancelPressed());
 
     QVariantList buttons;
@@ -1829,27 +1862,37 @@ void PopulateItemShopState(QtUiState* state, const WindowLayers& layers)
     state->setItemShopTitle(shopTitle);
 
     QVariantMap shopData;
+    shopData.insert(QStringLiteral("rowHeight"), shopui::kRowHeight);
+    shopData.insert(QStringLiteral("listTop"), shopui::kListTop);
     shopData.insert(QStringLiteral("layer"), layers.relative(shopWnd));
     shopData.insert(QStringLiteral("title"), shopTitle);
     shopData.insert(QStringLiteral("nameLabel"), QStringLiteral("Item"));
     shopData.insert(QStringLiteral("quantityLabel"), QStringLiteral("Qty"));
     shopData.insert(QStringLiteral("priceLabel"), QStringLiteral("Price"));
     shopData.insert(QStringLiteral("showQuantity"), sellMode);
+    shopData.insert(QStringLiteral("listBottomMargin"), shopui::kCatalogFooter);
+    if (sellMode) {
+        const RECT box = shopWnd->WholeStackRect();
+        shopData.insert(QStringLiteral("wholeStack"), g_windowMgr.m_isDragAll != 0);
+        shopData.insert(QStringLiteral("stackPressed"), shopWnd->WholeStackPressed());
+        shopData.insert(QStringLiteral("stackX"), static_cast<int>(box.left - shopWnd->m_x));
+        shopData.insert(QStringLiteral("stackY"), static_cast<int>(box.top - shopWnd->m_y));
+        shopData.insert(QStringLiteral("stackWidth"), static_cast<int>(box.right - box.left));
+        shopData.insert(QStringLiteral("stackHeight"), static_cast<int>(box.bottom - box.top));
+    }
     state->setItemShopData(shopData);
 
     QVariantList rows;
-    const int startRow = shopWnd->GetViewOffset();
-    const int endRow = (std::min)(
-        static_cast<int>(g_session.m_shopRows.size()),
-        startRow + shopWnd->GetVisibleRowCountForQt());
-    rows.reserve((std::max)(0, endRow - startRow));
-    for (int rowIndex = startRow; rowIndex < endRow; ++rowIndex) {
+    const auto visibleRows = shopWnd->GetVisibleCatalogRows();
+    rows.reserve(visibleRows.size());
+    for (const auto& visibleRow : visibleRows) {
+        const int rowIndex = visibleRow.sourceIndex;
         const NPC_SHOP_ROW& row = g_session.m_shopRows[static_cast<size_t>(rowIndex)];
         QVariantMap entry;
         entry.insert(QStringLiteral("name"), ToQString(shopui::GetItemDisplayName(row.itemInfo)));
         entry.insert(QStringLiteral("itemId"), row.itemInfo.GetItemId());
         entry.insert(QStringLiteral("identified"), row.itemInfo.m_isIdentified != 0);
-        entry.insert(QStringLiteral("quantity"), row.availableCount);
+        entry.insert(QStringLiteral("quantity"), visibleRow.quantity);
         entry.insert(QStringLiteral("price"), QString::number(g_session.GetNpcShopUnitPrice(row)));
         entry.insert(QStringLiteral("selected"), g_session.m_shopSelectedSourceRow == rowIndex);
         entry.insert(QStringLiteral("hover"), shopWnd->GetHoverRow() == rowIndex);
@@ -1880,6 +1923,8 @@ void PopulateItemPurchaseState(QtUiState* state, const WindowLayers& layers)
     state->setItemPurchaseGeometry(purchaseWnd->m_x, purchaseWnd->m_y, purchaseWnd->m_w, purchaseWnd->m_h);
     state->setItemPurchaseTotal(QString::number(g_session.m_shopDealTotal));
     QVariantMap purchaseData;
+    purchaseData.insert(QStringLiteral("rowHeight"), shopui::kRowHeight);
+    purchaseData.insert(QStringLiteral("listTop"), shopui::kListTop);
     purchaseData.insert(QStringLiteral("layer"), layers.relative(purchaseWnd));
     purchaseData.insert(QStringLiteral("title"), QStringLiteral("Purchase"));
     purchaseData.insert(QStringLiteral("nameLabel"), QStringLiteral("Item"));
@@ -1922,8 +1967,6 @@ void PopulateItemPurchaseState(QtUiState* state, const WindowLayers& layers)
         const char* label;
     };
     const ButtonSpec specs[] = {
-        { 0, "Add" },
-        { 1, "Remove" },
         { 2, "Buy" },
         { 3, "Cancel" },
     };
@@ -1967,12 +2010,17 @@ void PopulateItemSellState(QtUiState* state, const WindowLayers& layers)
     const auto cappedPayout = g_session.GetNpcShopCappedSellPayout();
     state->setItemSellTotal(QString::number(cappedPayout.value_or(g_session.m_shopDealTotal)));
     QVariantMap sellData;
+    sellData.insert(QStringLiteral("rowHeight"), shopui::kRowHeight);
+    sellData.insert(QStringLiteral("listTop"), shopui::kListTop);
     sellData.insert(QStringLiteral("layer"), layers.relative(sellWnd));
     sellData.insert(QStringLiteral("title"), QStringLiteral("Sell"));
     sellData.insert(QStringLiteral("nameLabel"), QStringLiteral("Item"));
     sellData.insert(QStringLiteral("quantityLabel"), QStringLiteral("Qty"));
     sellData.insert(QStringLiteral("amountLabel"), QStringLiteral("Gain"));
     sellData.insert(QStringLiteral("totalLabel"), cappedPayout ? QStringLiteral("Payout (cap)") : QStringLiteral("Total"));
+    sellData.insert(QStringLiteral("listBottomMargin"), shopui::kCartFooter);
+    sellData.insert(QStringLiteral("totalTop"), sellWnd->m_h - 60);
+    sellData.insert(QStringLiteral("wholeStack"), g_windowMgr.m_isDragAll != 0);
     state->setItemSellData(sellData);
 
     QVariantList rows;
@@ -2001,8 +2049,6 @@ void PopulateItemSellState(QtUiState* state, const WindowLayers& layers)
         const char* label;
     };
     const ButtonSpec specs[] = {
-        { 0, "Add" },
-        { 1, "Remove" },
         { 2, "Sell" },
         { 3, "Cancel" },
     };
@@ -2347,7 +2393,7 @@ void PopulateChatAuxiliaryState(QtUiState* state, QtUiRowCache& cache)
     if(const auto* window=g_windowMgr.m_autoMessageWnd){
         const auto& button=window->GetButton();const auto bounds=button.Bounds();const int status=window->GetButtonState();const auto& bitmap=button.bitmaps[status];
         autoMessage={{"visible",IsGameplayWindowVisible(state,window)},{"layer",chatLayer(window)},{"x",window->m_x},{"y",window->m_y},
-            {"width",window->m_w},{"height",window->m_h},{"prompt",ToQString(window->GetPrompt())},{"focused",g_windowMgr.m_editWindow == window && !g_windowMgr.m_modalWindow},{"input",ToQString(window->GetInputText())},{"selected",window->IsSelected()},
+            {"width",window->m_w},{"height",window->m_h},{"prompt",ToQString(window->GetPrompt())},{"focused",g_windowMgr.m_editWindow == window && !g_windowMgr.m_modalWindow},{"cursor",FieldCursorIndex(window->GetInputText(),window->GetInputCursor())},{"input",ToQString(window->GetInputText())},{"selected",window->IsSelected()},
             {"button",QVariantMap{{"x",button.x},{"y",button.y},{"width",static_cast<int>(bounds.right-bounds.left)},{"height",static_cast<int>(bounds.bottom-bounds.top)},
                 {"artwork",QString::fromStdString(button.uris[status])},{"imageWidth",bitmap.width},{"imageHeight",bitmap.height},{"pressed",status==2}}}};
     }
@@ -2457,7 +2503,7 @@ void PopulateChatAuxiliaryState(QtUiState* state, QtUiRowCache& cache)
         for(const auto& row:window->GetVisibleRows())rows.push_back(QVariantMap{{"text",ToQString(row.text)},{"color",QColor::fromRgb(row.color).name()}});
         whisperWindows.push_back(QVariantMap{{"name",ToQString(window->GetName())},{"title",ToQString(window->GetTitle())},
             {"visible",IsGameplayWindowVisible(state,window)},{"layer",chatLayer(window)},{"x",window->m_x},{"y",window->m_y},
-            {"width",window->m_w},{"height",window->m_h},{"focused",g_windowMgr.m_editWindow == window && !g_windowMgr.m_modalWindow},{"input",ToQString(window->GetInputText())},{"rows",rows},
+            {"width",window->m_w},{"height",window->m_h},{"focused",g_windowMgr.m_editWindow == window && !g_windowMgr.m_modalWindow},{"cursor",FieldCursorIndex(window->GetInputText(),window->GetInputCursor())},{"input",ToQString(window->GetInputText())},{"rows",rows},
             {"history",whisperRect(layout.history)},{"edit",whisperRect(layout.edit)},{"close",whisperRect(layout.close)},
             {"resizer",whisperRect(layout.resizer)},{"scrollTrack",whisperRect(layout.track)},{"scrollThumb",whisperRect(layout.thumb)},
             {"scrollUp",whisperRect(layout.up)},{"scrollDown",whisperRect(layout.down)},{"scrollVisible",window->GetScrollModel().maximum>0}});
@@ -2515,7 +2561,7 @@ void PopulateChatAuxiliaryState(QtUiState* state, QtUiRowCache& cache)
             {"commandBoxVisible",job>=1000 && job<=1985},{"commandBoxColor",QStringLiteral("#e6e6fa")},
             {"edit",QVariantMap{{"visible",editVisible},{"x",editX},
                 {"y",editY},{"width",edit?edit->m_w:0},{"height",edit?edit->m_h:0},
-                {"text",editVisible?QString::fromUtf8(window->GetEditDisplayText().c_str()):QString()},
+                {"cursor",SourceCursorIndex(edit)},{"text",editVisible?QString::fromUtf8(window->GetEditDisplayText().c_str()):QString()},
                 {"focused",edit && g_windowMgr.GetFocusedCompanionNameEdit()==edit}}}};
         if (auto* menu = window->GetCommandMenu()) {
             window->RefreshCommandMenu();
@@ -2560,7 +2606,7 @@ void PopulateChatAuxiliaryState(QtUiState* state, QtUiRowCache& cache)
         QVariantMap nameEdit;
         if (const auto* edit = window->GetNameEdit()) {
             nameEdit = {{"visible", true}, {"x", edit->m_x - window->m_x}, {"y", edit->m_y - window->m_y},
-                {"width", edit->m_w}, {"height", edit->m_h}, {"text", ToQString(window->GetEditDisplayText())},
+                {"width", edit->m_w}, {"height", edit->m_h}, {"cursor", SourceCursorIndex(edit)}, {"text", ToQString(window->GetEditDisplayText())},
                 {"focused", g_windowMgr.GetFocusedCompanionNameEdit() == edit}};
         }
         companionStatus.push_back(QVariantMap{{"title",title},{"stats",stats},{"layer", chatLayer(window)},
@@ -2678,6 +2724,8 @@ void PopulateChatAuxiliaryState(QtUiState* state, QtUiRowCache& cache)
         const bool editing = g_windowMgr.m_editWindow == window && !g_windowMgr.m_modalWindow && popup < 0;
         settings.push_back(QVariantMap{{"visible",IsGameplayWindowVisible(state,window)},{"layer",chatLayer(window)},{"change",window->IsChange()},
             {"x",window->m_x},{"y",window->m_y},{"width",window->m_w},{"height",window->m_h},{"caption",ToQString(window->GetCaption())},
+            {"titleCursor",FieldCursorIndex(window->GetTitleText(),window->GetTitleCursor())},
+            {"passwordCursor",FieldCursorIndex(window->GetPasswordText(),window->GetPasswordCursor(),true)},
             {"title",ToQString(window->GetTitleText())},{"masked",QString(ToQString(window->GetPasswordText()).toUcs4().size(),QChar('*'))},
             {"private",window->IsPrivate()},{"publicLabel",ToQString(window->GetPrivacyLabel(false))},{"privateLabel",ToQString(window->GetPrivacyLabel(true))},
             {"privacy",QVariantMap{{"x",static_cast<int>(window->GetPrivacyBounds().left)},{"y",static_cast<int>(window->GetPrivacyBounds().top)},
@@ -2714,6 +2762,7 @@ void PopulateChatAuxiliaryState(QtUiState* state, QtUiRowCache& cache)
             {"x",dialog->m_x},{"y",dialog->m_y},{"width",dialog->m_w},{"height",dialog->m_h},
             {"id",static_cast<qulonglong>(dialog->GetRoomId())},{"prompt",ToQString(dialog->GetPrompt())},
             {"focused",g_windowMgr.m_editWindow == dialog && !g_windowMgr.m_modalWindow},
+            {"cursor",FieldCursorIndex(dialog->GetInputText(),dialog->GetInputCursor(),true)},
             {"masked",QString(ToQString(dialog->GetInputText()).toUcs4().size(),QChar('*'))},{"pressedOk",dialog->IsOkPressed()},{"okX",static_cast<int>(ok.left)},{"okY",static_cast<int>(ok.top)},
             {"okWidth",static_cast<int>(ok.right-ok.left)},{"okHeight",static_cast<int>(ok.bottom-ok.top)},
             {"okArtwork",QString::fromStdString(dialog->GetOkArtworkUri())},{"okImageWidth",dialog->GetOkArtworkWidth()},{"okImageHeight",dialog->GetOkArtworkHeight()}};
@@ -2724,6 +2773,7 @@ void PopulateChatAuxiliaryState(QtUiState* state, QtUiRowCache& cache)
         room.insert("visible",IsGameplayWindowVisible(state,window));room.insert("layer",chatLayer(window));
         room.insert("x",window->m_x);room.insert("y",window->m_y);room.insert("width",window->m_w);room.insert("height",window->m_h);
         room.insert("title",ToQString(window->GetTitle()));room.insert("focused",g_windowMgr.m_editWindow == window && !g_windowMgr.m_modalWindow);
+        room.insert("cursor",FieldCursorIndex(window->GetInputText(),window->GetInputCursor()));
         room.insert("input",ToQString(window->GetInputText()));
         room.insert("id",static_cast<qulonglong>(window->GetInfo().roomId));
         const auto rect=[](RECT r){return QVariantMap{{"x",static_cast<int>(r.left)},{"y",static_cast<int>(r.top)},
@@ -3143,6 +3193,7 @@ void PopulateStorageState(QtUiState* state, QtUiRowCache& cache)
     UIStorageWnd::DisplayData display{};
     QVariantMap data;
     if (storageWnd->GetDisplayDataForQt(&display)) {
+        data.insert(QStringLiteral("wholeStack"), UIStorageWnd::WholeStack());
         state->setStorageTab(display.currentTab);
         data.insert(QStringLiteral("title"), ToQString(display.title));
         data.insert(QStringLiteral("currentItemCount"), display.currentItemCount);
@@ -3279,9 +3330,11 @@ void PopulatePartySetupState(QtUiState* state)
     if (partySetupWnd->GetDisplayDataForQt(&display)) {
         data.insert(QStringLiteral("title"), ToQString(display.title));
         data.insert(QStringLiteral("showNameEdit"), display.showNameEdit);
+        const auto partyName = display.showNameEdit ? QString::fromLocal8Bit(display.nameValue.c_str()) : ToQString(display.nameValue);
+        data.insert("nameCursor", int(QString::fromLocal8Bit(display.nameValue.data(), display.nameCursor).size()));
         data.insert(QStringLiteral("nameFocused"), display.nameFocused);
         data.insert(QStringLiteral("nameLabel"), ToQString(display.nameLabel));
-        data.insert(QStringLiteral("nameValue"), ToQString(display.nameValue));
+        data.insert(QStringLiteral("nameValue"), partyName);
         data.insert(QStringLiteral("nameFieldX"), display.nameFieldX);
         data.insert(QStringLiteral("nameFieldY"), display.nameFieldY);
         data.insert(QStringLiteral("nameFieldWidth"), display.nameFieldWidth);
@@ -4407,14 +4460,21 @@ void PopulateStatusIconsState(QtUiState* state, QtUiRowCache& cache, int mouseX,
     const auto viewport = g_windowMgr.GetChatClientRect();
     const int width = (std::max)(1, int(viewport.right) - kQtStatusGroupMargin);
     const int height = (std::max)(1, int(viewport.bottom) - kQtStatusGroupMargin);
-    const int top = (std::min)(kQtStatusGroupTop, (std::max)(0, height - kQtStatusIconSize));
-    int size = kQtStatusIconSize;
-    const auto capacity = [](int space, int tile) {
-        return (std::max)(1, (space + kQtStatusIconSpacing) / (tile + kQtStatusIconSpacing));
+    // The overlay applies the global UI scale after this logical layout.
+    // Cancel it here so the icons and their hit boxes share one absolute scale.
+    const int uiPercent = GetConfiguredUiScalePercent();
+    const int buffPercent = GetConfiguredBuffScalePercent();
+    const auto scaled = [=](int value) { return (value * buffPercent + uiPercent / 2) / uiPercent; };
+    int size = (std::min)({scaled(kQtStatusIconSize), width, height});
+    const int spacing = scaled(kQtStatusIconSpacing);
+    const int top = (std::min)(kQtStatusGroupTop, height - size);
+    const auto capacity = [spacing](int space, int tile) {
+        return (std::max)(1, (space + spacing) / (tile + spacing));
     };
-    while (size > 16 && capacity(width, size) * capacity(height - top, size) < int(orderedIcons.size()))
-        size -= 2;
-    const int stride = size + kQtStatusIconSpacing;
+    const int minimum = scaled(16);
+    while (size > minimum && capacity(width, size) * capacity(height - top, size) < int(orderedIcons.size()))
+        size = (std::max)(minimum, size - 2);
+    const int stride = size + spacing;
     const int rows = capacity(height - top, size);
     const int right = width - size;
     for (size_t index : orderedIcons) {
@@ -4625,12 +4685,10 @@ QString ResolveGuildEmblem(CGameMode& mode,const CGameActor* actor)
             cached.decoded=true;
             QImage image=QImage::fromData(cached.bitmap.data(),static_cast<int>(cached.bitmap.size()),"BMP");
             if(image.width()==24 && image.height()==24) {
-                image=ro::guild::TransparentEmblemImage(image);
-                QByteArray png;QBuffer buffer(&png);buffer.open(QIODevice::WriteOnly);
-                if(image.save(&buffer,"PNG"))cached.imageUri="data:image/png;base64,"+png.toBase64().toStdString();
+                cached.artwork = ro::qtui::Artwork::publish(ro::guild::TransparentEmblemImage(image));
             }
         }
-        return QString::fromStdString(cached.imageUri);
+        return cached.artwork ? cached.artwork->url : QString{};
     }
     const u32 now=GetTickCount();
     const auto timer=mode.m_emblemRequestTicks.find(guild);

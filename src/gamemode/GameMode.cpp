@@ -14485,7 +14485,13 @@ msgresult_t CGameMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, ms
 
     case GameMsg_RequestNpcInputNumber: {
         const u32 npcId = static_cast<u32>(wparam);
-        if (!m_world || !m_world->GetGameActorByAID(npcId)
+        bool activeEditor = false;
+#if RO_ENABLE_QT6_UI
+        activeEditor = m_lastNaid == npcId && g_windowMgr.m_npcMenuWnd
+            && (g_windowMgr.m_npcMenuWnd->WaitingForStylist(npcId)
+                || g_windowMgr.m_npcMenuWnd->WaitingForRefine(npcId));
+#endif
+        if (!m_world || (!activeEditor && !m_world->GetGameActorByAID(npcId))
             || lparam < (std::numeric_limits<s32>::min)() || lparam > (std::numeric_limits<s32>::max)()) {
             return 0;
         }

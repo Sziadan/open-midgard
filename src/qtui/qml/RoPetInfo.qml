@@ -36,6 +36,9 @@ Item {
     Item {
         anchors.fill: parent; z: 6; clip: true
         Image {
+            objectName: "petPortrait"
+            asynchronous: false
+            cache: false
             x: 5; y: 21
             width: pet.petData.portrait ? pet.petData.portrait.width : 0
             height: pet.petData.portrait ? pet.petData.portrait.height : 0

@@ -1,4 +1,7 @@
 #include "UINpcMenuWnd.h"
+#include "UIStylist.h"
+#include "UIRefine.h"
+#include "DebugLog.h"
 
 #include "NpcDialogColoredText.h"
 #include "render/DC.h"
@@ -166,6 +169,16 @@ void UINpcMenuWnd::Move(int x, int y)
 
 void UINpcMenuWnd::StoreInfo()
 {
+#if RO_ENABLE_QT6_UI
+    if (m_refine) {
+        SaveUiWindowPlacement("Blacksmith", m_x, m_y);
+        return;
+    }
+    if (m_stylist) {
+        SaveUiWindowPlacement("Stylist", m_x, m_y);
+        return;
+    }
+#endif
     SaveUiWindowPlacement("NpcMenuDialog", m_x, m_y);
 }
 
@@ -326,11 +339,68 @@ void UINpcMenuWnd::OnDraw()
 
 void UINpcMenuWnd::SetMenu(u32 npcId, const std::vector<std::string>& options)
 {
+#if RO_ENABLE_QT6_UI
+    if (m_stylist && m_refreshing && m_npcId == npcId && m_options == options) {
+        // Only resume the saved appearance for an identical server offer.
+        m_refreshing = false;
+        m_stylist->waiting = false;
+        m_stylist->model["waiting"] = false;
+        m_openTick = GetTickCount();
+        StyleAction(UIStylist::Apply);
+        return;
+    }
+    if (IsQtUiRuntimeEnabled() && options.size() == 2 && options[1].rfind("OM-Forge-v1 ",0) == 0) {
+        auto forge = std::make_unique<UIRefine>();
+        const bool same = m_refine && m_npcId == npcId;
+        if (forge->load(options, same ? m_refine->selectedSlot() : 0)) {
+            if (!same) {
+                if (m_stylist || m_refine) HideMenu();
+                m_menuX = m_x;
+                m_menuY = m_y;
+                Resize(UIRefine::width, UIRefine::height);
+                const RECT client = g_windowMgr.GetChatClientRect();
+                int x = (client.right-m_w)/2, y = (client.bottom-m_h)/2;
+                LoadUiWindowPlacement("Blacksmith", &x, &y);
+                Move(x,y);
+            } else if (m_refine->phase == UIRefine::Reopening) {
+                forge->model["message"] = "Prices refreshed. Review before upgrading.";
+            }
+            m_npcId = npcId;
+            m_options = options;
+            m_refine = std::move(forge);
+            m_openTick = GetTickCount();
+            m_hoverIndex = -1;
+            SetShow(1);
+            Invalidate();
+            return;
+        }
+    }
+    if (m_stylist || m_refine) HideMenu();
+#endif
     m_npcId = npcId;
     m_options = options;
     m_selectedIndex = m_options.empty() ? -1 : 0;
     m_hoverIndex = -1;
     m_pressedTarget = ClickTarget::None;
+#if RO_ENABLE_QT6_UI
+    if (IsQtUiRuntimeEnabled() && options.size() == 4 && options.back().rfind("OM-Stylist-v1 ", 0) == 0) {
+        auto editor = std::make_unique<UIStylist>();
+        if (editor->open(options)) {
+            m_menuX = m_x;
+            m_menuY = m_y;
+            m_stylist = std::move(editor);
+            m_openTick = GetTickCount();
+            Resize(UIStylist::width, UIStylist::height);
+            const RECT client = g_windowMgr.GetChatClientRect();
+            int x = (client.right - m_w)/2, y = (client.bottom - m_h)/2;
+            LoadUiWindowPlacement("Stylist", &x, &y);
+            Move(x,y);
+            SetShow(1);
+            Invalidate();
+            return;
+        }
+    }
+#endif
     Resize(kMenuWidth, GetNpcMenuHeightForOptionCount(static_cast<int>(m_options.size())));
     Move(m_x, m_y);
     SetShow(1);
@@ -339,6 +409,15 @@ void UINpcMenuWnd::SetMenu(u32 npcId, const std::vector<std::string>& options)
 
 void UINpcMenuWnd::HideMenu()
 {
+#if RO_ENABLE_QT6_UI
+    if (m_stylist || m_refine) {
+        m_refine.reset();
+        m_refreshing = false;
+        m_stylist.reset();
+        Resize(kMenuWidth, kMenuHeight);
+        Move(m_menuX, m_menuY);
+    }
+#endif
     m_npcId = 0;
     m_options.clear();
     m_selectedIndex = -1;
@@ -346,6 +425,153 @@ void UINpcMenuWnd::HideMenu()
     m_pressedTarget = ClickTarget::None;
     SetShow(0);
 }
+
+#if RO_ENABLE_QT6_UI
+bool UINpcMenuWnd::WaitingForRefine(u32 npcId) const
+{
+    return npcId && m_show && m_npcId == npcId && m_refine && m_refine->phase == UIRefine::Prompt;
+}
+
+void UINpcMenuWnd::CloseRefine()
+{
+    if (m_refine->phase == UIRefine::Prompt)
+        g_modeMgr.SendMsg(CGameMode::GameMsg_RequestNpcInputNumber,m_npcId,0,0);
+    else
+        g_modeMgr.SendMsg(CGameMode::GameMsg_RequestNpcSelectMenu,m_npcId,0xff,0);
+    if (auto* mode = g_modeMgr.GetCurrentGameMode()) {
+        mode->ReleaseNpcConversationLock();
+        mode->m_lastNaid = 0;
+    }
+    g_windowMgr.CloseNpcDialogWindows();
+}
+
+void UINpcMenuWnd::RefineAction(int action)
+{
+    if (m_refine->phase != UIRefine::Ready) return;
+    if (action == UIRefine::Close) {
+        CloseRefine();
+        return;
+    }
+    const int request = m_refine->activate(action);
+    if (request) {
+        m_applyTick = GetTickCount();
+        // Never replay a paid request after expiry. Obtain a fresh quote.
+        if (u32(m_applyTick - m_openTick) >= 50000) {
+            if (!g_modeMgr.SendMsg(CGameMode::GameMsg_RequestNpcSelectMenu,m_npcId,0xff,0)) return;
+            if (!g_modeMgr.SendMsg(CGameMode::GameMsg_RequestNpcContact,m_npcId,0,0)) {
+                g_windowMgr.CloseNpcDialogWindows();
+                return;
+            }
+            m_refine->wait(UIRefine::Reopening);
+        } else if (g_modeMgr.SendMsg(CGameMode::GameMsg_RequestNpcSelectMenu,m_npcId,2,0)) {
+            m_refine->request = request;
+            m_refine->wait(UIRefine::Prompt);
+        }
+    }
+    Invalidate();
+}
+
+bool UINpcMenuWnd::SubmitRefineInput(u32 npcId)
+{
+    if (!WaitingForRefine(npcId)) return false;
+    if (g_modeMgr.SendMsg(CGameMode::GameMsg_RequestNpcInputNumber,npcId,m_refine->request,0)) {
+        m_refine->wait(UIRefine::Result);
+        m_applyTick = GetTickCount();
+    } else {
+        CloseRefine();
+        g_windowMgr.PushChatEvent("Could not send the upgrade request.", 0xFFFFCC00, 0);
+    }
+    return true;
+}
+
+void UINpcMenuWnd::StyleAction(int action)
+{
+    if (!m_stylist) return;
+    if (m_stylist->waiting) {
+        if (action == UIStylist::Cancel) FinishStylist(true);
+        return;
+    }
+    if (action == UIStylist::Cancel) {
+        SubmitSelection(0xFF);
+        return;
+    }
+    if (action == UIStylist::Apply) {
+        if (!m_stylist->changed()) return;
+        // rAthena can silently expire a select() without mes after 60s.
+        // Renew on demand, leaving the server's idle protection intact.
+        m_applyTick = GetTickCount();
+        const u32 age = m_applyTick - m_openTick;
+        if (age >= 50000) {
+            if (!g_modeMgr.SendMsg(CGameMode::GameMsg_RequestNpcSelectMenu, m_npcId, 0xff, 0)) return;
+            if (!g_modeMgr.SendMsg(CGameMode::GameMsg_RequestNpcContact, m_npcId, 0, 0)) {
+                g_windowMgr.CloseNpcDialogWindows();
+                return;
+            }
+            m_refreshing = true;
+        } else if (!g_modeMgr.SendMsg(CGameMode::GameMsg_RequestNpcSelectMenu, m_npcId, 4, 0)) {
+            return;
+        }
+        DbgAlways("[Stylist] apply npc=%u age=%u refresh=%d\n", m_npcId, age, int(m_refreshing));
+        m_stylist->waiting = true;
+        m_stylist->model["waiting"] = true;
+    } else {
+        m_stylist->activate(action);
+    }
+    Invalidate();
+}
+
+bool UINpcMenuWnd::WaitingForStylist(u32 npcId) const
+{
+    return npcId && m_show && m_npcId == npcId && m_stylist && m_stylist->waiting && !m_refreshing;
+}
+
+void UINpcMenuWnd::OnProcess()
+{
+    UIFrameWnd::OnProcess();
+    if (m_refine && m_refine->phase != UIRefine::Ready && u32(GetTickCount()-m_applyTick) >= 8000) {
+        DbgAlways("[Blacksmith] timeout npc=%u phase=%d request=%d\n", m_npcId, int(m_refine->phase), m_refine->request);
+        CloseRefine();
+        g_windowMgr.PushChatEvent("No reply from the blacksmith. Check your gear before retrying.", 0xFFFFCC00, 0);
+    }
+    if (m_stylist && m_stylist->waiting && u32(GetTickCount() - m_applyTick) >= 8000) {
+        DbgAlways("[Stylist] reply timed out npc=%u\n", m_npcId);
+        FinishStylist(true);
+        g_windowMgr.PushChatEvent("The Stylist did not respond. Please talk to the Stylist again.", 0xFFFFCC00, 0);
+    }
+}
+
+bool UINpcMenuWnd::SubmitStylistInput(u32 npcId)
+{
+    if (!WaitingForStylist(npcId)) return false;
+    FinishStylist(false);
+    return true;
+}
+
+void UINpcMenuWnd::FinishStylist(bool cancel)
+{
+    if (m_refreshing) {
+        g_modeMgr.SendMsg(CGameMode::GameMsg_RequestNpcSelectMenu, m_npcId, 0xff, 0);
+        g_windowMgr.CloseNpcDialogWindows();
+        return;
+    }
+    // Choice 4 has already been sent. The script now expects a number,
+    // with zero reserved for ending the edit without any setlook calls.
+    const int value = cancel ? 0 : m_stylist->packed();
+    const bool sent = g_modeMgr.SendMsg(CGameMode::GameMsg_RequestNpcInputNumber, m_npcId, value, 0) != 0;
+    DbgAlways("[Stylist] npc=%u input=%d sent=%d elapsed=%u ms\n",
+        m_npcId, value, int(sent), u32(GetTickCount() - m_applyTick));
+    if (!sent && !cancel) {
+        g_windowMgr.PushChatEvent("Could not send your style. Please talk to the Stylist again.", 0xFFFFCC00, 0);
+    }
+    // The script ends without a message window. Appearance updates come
+    // through the normal server look packets, never from the preview.
+    if (auto* mode = g_modeMgr.GetCurrentGameMode()) {
+        mode->ReleaseNpcConversationLock();
+        mode->m_lastNaid = 0;
+    }
+    g_windowMgr.CloseNpcDialogWindows();
+}
+#endif
 
 u8 UINpcMenuWnd::GetSelectedChoice() const
 {
@@ -377,6 +603,16 @@ msgresult_t UINpcMenuWnd::SendMsg(UIWindow* sender, int msg, msgparam_t wparam, 
     if (msg != 18 && msg != 19) {
         return UIFrameWnd::SendMsg(sender, msg, wparam, lparam, extra);
     }
+#if RO_ENABLE_QT6_UI
+    if (m_refine) {
+        RefineAction(msg == 18 ? UIRefine::Prev : UIRefine::Next);
+        return 0;
+    }
+    if (m_stylist) {
+        StyleAction(msg == 18 ? UIStylist::Prev : UIStylist::Next);
+        return 0;
+    }
+#endif
     const int next = msg == 18 ? (std::max)(0, m_selectedIndex - 1)
         : (std::min)(static_cast<int>(m_options.size()) - 1, m_selectedIndex + 1);
     if (!m_options.empty() && (msg == 19 || m_selectedIndex > 0) && next != m_selectedIndex) {
@@ -392,6 +628,22 @@ bool UINpcMenuWnd::HandleKeyDown(int virtualKey)
         return false;
     }
 
+#if RO_ENABLE_QT6_UI
+    if (m_refine) {
+        if (virtualKey == VK_ESCAPE)
+            RefineAction(m_refine->model.value("confirming").toBool() ? UIRefine::Back : UIRefine::Close);
+        if (virtualKey == VK_UP) RefineAction(UIRefine::Prev);
+        if (virtualKey == VK_DOWN) RefineAction(UIRefine::Next);
+        return true;
+    }
+    if (m_stylist) {
+        if (virtualKey == VK_ESCAPE) StyleAction(UIStylist::Cancel);
+        if (virtualKey == VK_RETURN) StyleAction(UIStylist::Apply);
+        if (virtualKey == VK_UP) StyleAction(UIStylist::Prev);
+        if (virtualKey == VK_DOWN) StyleAction(UIStylist::Next);
+        return true;
+    }
+#endif
     switch (virtualKey) {
     case VK_UP:
         if (!m_options.empty()) {
@@ -430,6 +682,15 @@ void UINpcMenuWnd::OnLBtnDown(int x, int y)
         return;
     }
 
+#if RO_ENABLE_QT6_UI
+    if (m_stylist || m_refine) {
+        int& pressed = m_refine ? m_refine->pressed : m_stylist->pressed;
+        pressed = m_refine ? m_refine->hit(x-m_x,y-m_y) : m_stylist->hit(x-m_x,y-m_y);
+        if (!pressed && y < m_y+33) StartDragging(x,y);
+        Invalidate();
+        return;
+    }
+#endif
     if (IsPointInRect(GetOkRect(), x, y)) {
         m_pressedTarget = ClickTarget::Ok;
         Invalidate();
@@ -465,6 +726,13 @@ void UINpcMenuWnd::OnMouseMove(int x, int y)
         return;
     }
 
+#if RO_ENABLE_QT6_UI
+    if (m_stylist || m_refine) {
+        const int hit = m_refine ? m_refine->hit(x-m_x,y-m_y) : m_stylist->hit(x-m_x,y-m_y);
+        if (hit != m_hoverIndex) { m_hoverIndex = hit; Invalidate(); }
+        return;
+    }
+#endif
     int hoverIndex = -1;
     for (size_t index = 0; index < m_options.size(); ++index) {
         if (IsPointInRect(GetOptionRect(static_cast<int>(index)), x, y)) {
@@ -489,6 +757,22 @@ void UINpcMenuWnd::OnLBtnUp(int x, int y)
         return;
     }
 
+#if RO_ENABLE_QT6_UI
+    if (m_refine) {
+        const int action = m_refine->pressed;
+        m_refine->pressed = 0;
+        if (action && action == m_refine->hit(x-m_x,y-m_y)) RefineAction(action);
+        Invalidate();
+        return;
+    }
+    if (m_stylist) {
+        const int action = m_stylist->pressed;
+        m_stylist->pressed = 0;
+        if (action && action == m_stylist->hit(x-m_x,y-m_y)) StyleAction(action);
+        Invalidate();
+        return;
+    }
+#endif
     const ClickTarget pressedTarget = m_pressedTarget;
     m_pressedTarget = ClickTarget::None;
     Invalidate();

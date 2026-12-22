@@ -556,7 +556,9 @@ msgresult_t CGameMode::ProcessSourceTalk(int type,const std::array<std::string,3
             if(type==107)g_session.SetTextType(static_cast<u8>(value),static_cast<u8>(value));
             g_windowMgr.SendMsg(3,0,0,0);
             SourceChatNotice((value!=0)!=toggle.inverse?toggle.on:toggle.off,"",6619135);
-            if(type==108)RefreshSourceOptions();return 1;
+            if(type==105)SaveSettingsIniInt("Option","m_isNoShift",value);
+            if(type==105 || type==108)RefreshSourceOptions();
+            return 1;
         }
         return 0;
     }

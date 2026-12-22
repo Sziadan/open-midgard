@@ -97,13 +97,13 @@ DeleteChoice ChooseDeletion(const std::string& name, const std::string& status, 
     QStringList labels;
     labels.resize(5);
     labels[int(DeleteChoice::Close)] = "Close";
-    labels[int(DeleteChoice::Immediate)] = "Delete immediately";
+    labels[int(DeleteChoice::Immediate)] = "Delete with email";
     labels[int(DeleteChoice::Reserve)] = "Schedule deletion";
     labels[int(DeleteChoice::Cancel)] = "Cancel reservation";
-    labels[int(DeleteChoice::Confirm)] = "Confirm deletion";
+    labels[int(DeleteChoice::Confirm)] = "Confirm with birth date";
     const auto choice = DeleteChoice(RunDialog("Delete character",
         QString::fromStdString(name + "\n" + status) +
-        "\n\nEmail for immediate deletion or birth date (YYMMDD) to confirm", labels, &input, true));
+        "\n\nEmail verification: enter your registered email.\nBirth date confirmation: enter YYMMDD.", labels, &input, true));
     if (choice == DeleteChoice::Confirm || choice == DeleteChoice::Immediate)
         key = input.toStdString();
     return choice;

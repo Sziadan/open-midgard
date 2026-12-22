@@ -146,6 +146,7 @@ private:
         DragMode_BgmSlider,
         DragMode_SoundSlider,
         DragMode_GuiScaleSlider,
+        DragMode_BuffScaleSlider,
     };
 
     enum GraphicsRowId {
@@ -203,6 +204,7 @@ private:
     RECT GetBgmSliderRect() const;
     RECT GetSoundSliderRect() const;
     RECT GetGuiScaleSliderRect() const;
+    RECT GetBuffScaleSliderRect() const;
     RECT GetAudioToggleRect(int toggleIndex) const;
     RECT GetGameToggleRect(int toggleIndex) const;
     RECT GetFogToggleRect() const;
@@ -248,6 +250,7 @@ private:
     UICheckBox* m_attackSnapCheckBox;
     UICheckBox* m_skillSnapCheckBox;
     UICheckBox* m_itemSnapCheckBox;
+    UICheckBox* m_noShiftCheckBox;
     UICheckBox* m_fogCheckBox;
     int m_orgHeight;
     int m_bgmVolume;
@@ -258,6 +261,7 @@ private:
     int m_fogEnabled;
     int m_guiScalePercent;
     int m_appliedGuiScalePercent;
+    int m_buffScalePercent;
     int m_collapsed;
     int m_activeTab;
     int m_captureShortcutBinding;

@@ -37,6 +37,7 @@ build_output*.txt
 !tools/
 tools/*
 !tools/ro_exe_resolve.py
+!tools/generate_clothing_palettes.py
 !tools/generate_skill_tables.py
 !tools/generate_vulkan_world_shader.py
 !tools/generate_vulkan_screen_shader.py
@@ -49,6 +50,7 @@ tools/*
 !tools/qtui_preview/README.md
 !tools/rathena/
 !tools/rathena/apply_openmidgard_patches.py
+!tools/rathena/install_refine.py
 !tools/rathena/patches/
 !tools/rathena/patches/*.patch
 !tools/generate_rageffect_catalog.py

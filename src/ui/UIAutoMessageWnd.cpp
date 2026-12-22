@@ -60,7 +60,7 @@ void UIAutoMessageWnd::SetInputText(const std::string& text)
         // with spaces to maxchar. Typed insertion uses a separate byte cap.
         m_input.append(100-m_input.size(),' ');
     }
-    m_pendingUtf8.clear();m_selected=false;Invalidate();
+    m_inputCursor = -1; m_pendingUtf8.clear();m_selected=false;Invalidate();
 }
 void UIAutoMessageWnd::FocusForDraw()
 {
@@ -110,10 +110,15 @@ void UIAutoMessageWnd::OnMouseHover(int x,int y)
 void UIAutoMessageWnd::OnMouseMove(int x,int y){if(m_dragging)Move(m_oldX+x-m_startX,m_oldY+y-m_startY);OnMouseHover(x,y);}
 void UIAutoMessageWnd::OnChar(char c)
 {
-    if (ro::chat::EditFieldByte(m_input, m_pendingUtf8, c, 100, &m_selected))
+    if (ro::chat::EditFieldByte(m_input, m_inputCursor, m_pendingUtf8, c, 100, &m_selected))
         Invalidate();
 }
-void UIAutoMessageWnd::OnKeyDown(int key){if(key==VK_RETURN)SubmitInput();else if(key==VK_ESCAPE)CancelInput();}
+void UIAutoMessageWnd::OnKeyDown(int key){
+    if (key != VK_BACK && ro::EditFieldKey(m_input, m_inputCursor, key, 65001, &m_selected)) {
+        Invalidate();
+        return;
+    }
+    if(key==VK_RETURN)SubmitInput();else if(key==VK_ESCAPE)CancelInput();}
 msgresult_t UIAutoMessageWnd::SendMsg(UIWindow*,int message,msgparam_t value,msgparam_t,msgparam_t)
 {
     if(message==6 && value==118)SubmitInput();return 0;

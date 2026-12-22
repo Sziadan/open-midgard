@@ -50,10 +50,23 @@ Item {
         thumbHeight: panel.contents.scrollThumbHeight || 0
     }
 
+    readonly property bool stackOption: contents.wholeStack !== undefined
+    RoCheckBox {
+        objectName: panel.stackOption ? "storageWholeStack" : ""
+        visible: panel.stackOption
+        z: 2
+        x: 8
+        anchors.bottom: parent.bottom
+        width: 112
+        height: 21
+        label: "Whole stack"
+        checked: !!panel.contents.wholeStack
+    }
     RoCapacityBar {
         z: 1
         anchors.bottom: parent.bottom
         width: parent.width
+        leftInset: panel.stackOption ? 120 : 0
         countName: panel.countName
         used: panel.contents.currentItemCount || 0
         capacity: panel.contents.maxItemCount || 0

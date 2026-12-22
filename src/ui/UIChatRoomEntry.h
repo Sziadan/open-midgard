@@ -6,7 +6,7 @@
 
 class CGameActor;
 shopui::BitmapPixels LoadChatRoomSkinBitmap(const char* name,bool applyTransparentKey=true);
-std::string ChatRoomBitmapUri(const shopui::BitmapPixels& bitmap);
+std::string ChatRoomBitmapUri(shopui::BitmapPixels& bitmap);
 
 // Managed by the UI manager, with a non-owning actor link cleared on either
 // teardown path. This keeps bulk UI deletion and actor deletion independent.
@@ -39,6 +39,7 @@ public:
     UIChatRoomPasswordWnd();
     void SetRoomId(u32 roomId) { m_roomId=roomId; }
     u32 GetRoomId() const { return m_roomId; }
+    int GetInputCursor() const { return m_inputCursor; }
     const std::string& GetInputText() const { return m_input; }
     const std::string& GetPrompt() const { return m_prompt; }
     bool IsOkPressed() const { return m_pressedOk; }
@@ -61,6 +62,7 @@ public:
     msgresult_t SendMsg(UIWindow*,int,msgparam_t,msgparam_t,msgparam_t) override;
 private:
     u32 m_roomId=0;
+    int m_inputCursor = -1;
     std::string m_input,m_pendingUtf8,m_prompt;
     shopui::BitmapPixels m_okBitmaps[3];
     std::string m_okUris[3];

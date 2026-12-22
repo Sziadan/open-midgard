@@ -4236,6 +4236,13 @@ void HandleNpcDialogNumberInput(CGameMode& mode, const PacketView& packet)
     }
 
     const u32 npcId = ReadLE32(packet.data + 2);
+#if RO_ENABLE_QT6_UI
+    // A reply belongs to the active editor even if its map sprite was
+    // unloaded or never entered the world's renderable actor list.
+    if (mode.m_lastNaid == npcId && g_windowMgr.m_npcMenuWnd
+        && (g_windowMgr.m_npcMenuWnd->SubmitStylistInput(npcId)
+            || g_windowMgr.m_npcMenuWnd->SubmitRefineInput(npcId))) return;
+#endif
     if (npcId == 0 || !mode.m_world || !mode.m_world->GetGameActorByAID(npcId)) {
         return;
     }
@@ -5552,6 +5559,15 @@ void HandleSkillCastAck(CGameMode& mode, const PacketView& packet)
         || srcGid == g_session.m_homunGID || srcGid == g_session.m_merGID;
     if (castTimeMs <= 0 && ownedCaster) {
         DbgLog("[GameMode] instant cast announcement deferred src=%u skill=%u\n", srcGid, skillId);
+        return;
+    }
+
+    // rAthena broadcasts MC_VENDING before opening the seller's setup UI.
+    // Observers get no skill result to release Ref's held state 8, even if
+    // the seller cancels. Keep the announcement and leave the pose alone.
+    constexpr u16 vendingSkillId = 41;
+    if (skillId == vendingSkillId && castTimeMs <= 0) {
+        mode.SendMsg(99, skillId, reinterpret_cast<msgparam_t>(sourceActor), 0);
         return;
     }
 

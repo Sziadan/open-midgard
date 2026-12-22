@@ -92,8 +92,13 @@ if party_hp_only:
 import socket
 import threading
 expected={
-    'inventory':bytes.fromhex('26010200030000002701020003000000'),
-    'storage-transfer':bytes.fromhex('280107000400000028010800010000002901020003000000'),
+    'inventory':bytes.fromhex('2601020003000000270102000300000026010200080000002701020014000000'),
+    'storage-transfer':bytes.fromhex(
+        '2801070004000000 2801080001000000 2901020003000000 '  # Prompted and single
+        '2801070008000000 2901020014000000 '                   # Whole stack checked
+        'f7000000000000000000000000000700000008000000 '       # Shift to inventory
+        '9400000000000002000008000000 '                       # Shift to storage
+        '2801070008000000 2901020014000000'),                  # Shift both cart directions
     'vending':b'',
     'trade':bytes.fromhex('e800020003000000eb00ef00'),
     'context':bytes.fromhex('e400e7030000'),
@@ -104,7 +109,7 @@ expected={
 if mail_only:
     expected = {'mail': expected['mail']}
 elif storage_transfer_only:
-    expected = {'storage-transfer': expected['storage-transfer']}
+    expected = {case: expected[case] for case in ('inventory', 'storage-transfer')}
 elif trade_activation_only:
     expected = {'context': expected['context']}
 for case,wire in expected.items():
@@ -143,7 +148,7 @@ for case,wire in expected.items():
         frame.save(target/'frame.png')
     # The hover fixture can also request its actor name using packetver23's
     # padded 11-byte 008c. Inspect every frame; exclude only that known request.
-    at=0;commerce_wire=bytearray();sizes={0x8c:11,0x126:8,0x127:8,0x128:8,0x129:8,0xe8:8,0xeb:2,0xef:2,0xe4:6,0x130:6,0x134:12,0x16b:10,0x247:8}
+    at=0;commerce_wire=bytearray();sizes={0x94:14,0xf7:22,0x8c:11,0x126:8,0x127:8,0x128:8,0x129:8,0xe8:8,0xeb:2,0xef:2,0xe4:6,0x130:6,0x134:12,0x16b:10,0x247:8}
     while at<len(captured):
         op=int.from_bytes(captured[at:at+2],'little');assert op in sizes,(case,captured.hex(),hex(op))
         size=sizes[op];assert at+size<=len(captured)

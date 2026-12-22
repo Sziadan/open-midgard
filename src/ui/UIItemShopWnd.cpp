@@ -1,6 +1,7 @@
 #include "UIItemShopWnd.h"
 
 #include "UINpcInputWnd.h"
+#include "core/SettingsIni.h"
 #include "UIShopCommon.h"
 #include "UIWindowMgr.h"
 #include "gamemode/GameMode.h"
@@ -17,12 +18,13 @@
 
 namespace {
 
-constexpr int kWindowWidth = 320;
-constexpr int kWindowHeight = 274;
-constexpr int kListTop = 22;
-constexpr int kListBottomMargin = 12;
-constexpr int kListSideMargin = 8;
-constexpr int kRowHeight = 18;
+using shopui::kWindowWidth;
+using shopui::kWindowHeight;
+using shopui::kListTop;
+using shopui::kListSideMargin;
+using shopui::kRowHeight;
+constexpr int kListBottomMargin = shopui::kCatalogFooter;
+constexpr char kWholeStackKey[] = "ShopWholeStack";
 constexpr int kShopDragThresholdSq = 16;
 constexpr int kShopUnlimitedStack = 30000;
 
@@ -129,7 +131,10 @@ void RequestNpcShopQuantityTransfer(int sourceRow, bool removeFromCart)
         return;
     }
 
-    if (!ShopItemUsesCountPrompt(row.itemInfo.m_itemType, limit)) {
+    // Only owned stacks can be moved wholesale. Buy limits can be synthetic.
+    const bool wholeStack = g_session.m_shopMode == NpcShopMode::Sell
+        && (g_windowMgr.m_isDragAll || (GetKeyState(VK_SHIFT) & 0x8000) != 0);
+    if (wholeStack || !ShopItemUsesCountPrompt(row.itemInfo.m_itemType, limit)) {
         g_session.AdjustNpcShopDealBySourceRow(static_cast<size_t>(sourceRow), removeFromCart ? -limit : limit);
         return;
     }
@@ -146,7 +151,7 @@ void RequestNpcShopQuantityTransfer(int sourceRow, bool removeFromCart)
         itemName.empty() ? "How many?" : itemName.c_str(),
         CGameMode::GameMsg_RequestShopAdjustDeal,
         static_cast<msgparam_t>(packed),
-        0,
+        g_session.m_shopMode == NpcShopMode::Sell ? static_cast<u32>(limit) : 1u,
         static_cast<u32>(limit),
         "amount");
 }
@@ -175,6 +180,12 @@ void UIItemShopWnd::SetShow(int show)
     const bool opening = show != 0 && m_show == 0;
     UIWindow::SetShow(show);
     if (opening) m_viewOffset = 0;
+    if (show && g_session.m_shopMode == NpcShopMode::Sell) {
+        int saved = 0;
+        if (TryLoadSettingsIniInt("UIWindows", kWholeStackKey, &saved))
+            g_windowMgr.m_isDragAll = saved != 0;
+    }
+    m_stackPressed = false;
     if (show == 0) {
         m_dragArmed = false;
         m_hoverRow = -1;
@@ -210,13 +221,69 @@ int UIItemShopWnd::GetVisibleRowCount() const
     return (std::max)(1, ((m_h - kListTop - kListBottomMargin) / kRowHeight) - 1);
 }
 
-int UIItemShopWnd::GetMaxViewOffset() const
+// Keep the server quote intact. Cart entries, drag payloads and amount
+// prompts all refer to the original source index, even as visible rows shift.
+std::vector<UIItemShopWnd::CatalogRow> UIItemShopWnd::CatalogRows() const
 {
-    const int visibleRows = GetVisibleRowCount();
-    if (static_cast<int>(g_session.m_shopRows.size()) <= visibleRows) {
-        return 0;
+    const bool selling = g_session.m_shopMode == NpcShopMode::Sell;
+    const auto key = [](const auto& row) {
+        return (static_cast<unsigned long long>(row.sourceItemIndex) << 32) | row.itemInfo.GetItemId();
+    };
+    std::unordered_map<unsigned long long, int> reserved;
+    if (selling) {
+        for (const auto& deal : g_session.m_shopDealRows)
+            reserved[key(deal)] = deal.quantity;
     }
-    return static_cast<int>(g_session.m_shopRows.size()) - visibleRows;
+
+    std::vector<CatalogRow> rows;
+    rows.reserve(g_session.m_shopRows.size());
+    for (size_t i = 0; i < g_session.m_shopRows.size(); ++i) {
+        const auto& row = g_session.m_shopRows[i];
+        int left = row.availableCount;
+        if (selling) {
+            const auto it = reserved.find(key(row));
+            if (it != reserved.end()) left -= it->second;
+            if (left <= 0) continue;
+        }
+        rows.push_back({static_cast<int>(i), left});
+    }
+    return rows;
+}
+
+int UIItemShopWnd::ClampOffset(int offset, int count) const
+{
+    return (std::max)(0, (std::min)(offset, count - GetVisibleRowCount()));
+}
+
+std::vector<UIItemShopWnd::CatalogRow> UIItemShopWnd::GetVisibleCatalogRows() const
+{
+    // Large buy catalogs never need filtering. Only visit the visible page.
+    if (g_session.m_shopMode != NpcShopMode::Sell) {
+        const int count = static_cast<int>(g_session.m_shopRows.size());
+        const int start = ClampOffset(m_viewOffset, count);
+        const int end = (std::min)(count, start + GetVisibleRowCount());
+        std::vector<CatalogRow> page;
+        page.reserve(end - start);
+        for (int i = start; i < end; ++i) page.push_back({i, g_session.m_shopRows[i].availableCount});
+        return page;
+    }
+    auto rows = CatalogRows();
+    const int start = ClampOffset(m_viewOffset, static_cast<int>(rows.size()));
+    rows.erase(rows.begin(), rows.begin() + start);
+    if (static_cast<int>(rows.size()) > GetVisibleRowCount()) rows.resize(GetVisibleRowCount());
+    return rows;
+}
+
+RECT UIItemShopWnd::WholeStackRect() const
+{
+    return shopui::MakeRect(m_x + 10, m_y + m_h - kListBottomMargin + 2, 112, 24);
+}
+
+bool UIItemShopWnd::HitWholeStack(int x, int y) const
+{
+    const RECT rect = WholeStackRect();
+    return g_session.m_shopMode == NpcShopMode::Sell && x >= rect.left && x < rect.right
+        && y >= rect.top && y < rect.bottom;
 }
 
 RECT UIItemShopWnd::GetListRect() const
@@ -233,9 +300,8 @@ int UIItemShopWnd::HitTestSourceRow(int x, int y) const
     // used by both native paint and the passive Qt projection.
     const int localRow = (y - listRect.top - 1) / kRowHeight - 1;
     if (localRow < 0 || localRow >= GetVisibleRowCount()) return -1;
-    const int rowIndex = GetViewOffset() + localRow;
-    if (rowIndex < 0 || rowIndex >= static_cast<int>(g_session.m_shopRows.size())) return -1;
-    return rowIndex;
+    const auto rows = GetVisibleCatalogRows();
+    return localRow < static_cast<int>(rows.size()) ? rows[localRow].sourceIndex : -1;
 }
 
 const shopui::BitmapPixels* UIItemShopWnd::GetItemIcon(const ITEM_INFO& item)
@@ -281,13 +347,16 @@ void UIItemShopWnd::OnDraw()
     }
     shopui::DrawWindowTextRect(hdc, shopui::MakeRect(headerRect.right - 78, headerRect.top + 1, 70, headerRect.bottom - headerRect.top - 2), "Price", RGB(30, 30, 30), DT_RIGHT | DT_VCENTER | DT_SINGLELINE);
 
-    const int visibleRows = GetVisibleRowCount();
-    const int startRow = GetViewOffset();
-    const int endRow = (std::min)(static_cast<int>(g_session.m_shopRows.size()), startRow + visibleRows);
-    for (int rowIndex = startRow; rowIndex < endRow; ++rowIndex) {
+    if (g_session.m_shopMode == NpcShopMode::Sell) {
+        shopui::DrawWindowTextRect(hdc, WholeStackRect(), g_windowMgr.m_isDragAll ? "[x] Whole stack" : "[ ] Whole stack",
+            RGB(28, 60, 98), DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+    }
+    const auto rows = GetVisibleCatalogRows();
+    for (int local = 0; local < static_cast<int>(rows.size()); ++local) {
+        const int rowIndex = rows[local].sourceIndex;
         const NPC_SHOP_ROW& row = g_session.m_shopRows[static_cast<size_t>(rowIndex)];
         RECT rowRect = shopui::MakeRect(listRect.left + 1,
-            listRect.top + 1 + (rowIndex - startRow + 1) * kRowHeight,
+            listRect.top + 1 + (local + 1) * kRowHeight,
             listRect.right - listRect.left - 2,
             kRowHeight);
         const bool selected = g_session.m_shopSelectedSourceRow == rowIndex;
@@ -298,14 +367,14 @@ void UIItemShopWnd::OnDraw()
             shopui::FillRectColor(hdc, rowRect, RGB(226, 234, 244));
         }
 
-        RECT iconRect = shopui::MakeRect(rowRect.left + 3, rowRect.top + 1, 16, 16);
+        RECT iconRect = shopui::MakeRect(rowRect.left + 5, rowRect.top + 2, 24, 24);
         if (const shopui::BitmapPixels* icon = GetItemIcon(row.itemInfo)) {
             shopui::DrawBitmapPixelsTransparent(hdc, *icon, iconRect);
         }
 
         const std::string itemName = shopui::GetItemDisplayName(row.itemInfo);
         shopui::DrawWindowTextRect(hdc,
-            shopui::MakeRect(rowRect.left + 24, rowRect.top + 1, 160, rowRect.bottom - rowRect.top - 2),
+            shopui::MakeRect(rowRect.left + 34, rowRect.top + 1, 150, rowRect.bottom - rowRect.top - 2),
             itemName,
             RGB(26, 26, 26),
             DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
@@ -313,7 +382,7 @@ void UIItemShopWnd::OnDraw()
         if (g_session.m_shopMode == NpcShopMode::Sell) {
             shopui::DrawWindowTextRect(hdc,
                 shopui::MakeRect(rowRect.left + 188, rowRect.top + 1, 38, rowRect.bottom - rowRect.top - 2),
-                FormatPrice(row.availableCount),
+                FormatPrice(rows[local].quantity),
                 RGB(48, 48, 48),
                 DT_CENTER | DT_VCENTER | DT_SINGLELINE);
         }
@@ -374,6 +443,11 @@ void UIItemShopWnd::OnRBtnDown(int x, int y)
 
 void UIItemShopWnd::OnLBtnDown(int x, int y)
 {
+    m_stackPressed = HitWholeStack(x, y);
+    if (m_stackPressed) {
+        m_dragArmed = false;
+        return;
+    }
     const int rowIndex = HitTestSourceRow(x, y);
     if (rowIndex >= 0) {
         g_session.m_shopSelectedSourceRow = rowIndex;
@@ -387,6 +461,8 @@ void UIItemShopWnd::OnLBtnDown(int x, int y)
 void UIItemShopWnd::OnLBtnDblClk(int x, int y)
 {
     m_dragArmed = false;
+    // The first click may have moved the next sellable item under the cursor.
+    if (g_session.m_shopMode == NpcShopMode::Sell) return;
     const int rowIndex = HitTestSourceRow(x, y);
     if (rowIndex >= 0) {
         RequestNpcShopQuantityTransfer(rowIndex, false);
@@ -395,10 +471,18 @@ void UIItemShopWnd::OnLBtnDblClk(int x, int y)
 
 void UIItemShopWnd::OnLBtnUp(int x, int y)
 {
-    (void)x;
-    (void)y;
+    if (m_stackPressed) {
+        m_stackPressed = false;
+        if (HitWholeStack(x, y)) {
+            g_windowMgr.m_isDragAll = !g_windowMgr.m_isDragAll;
+            SaveSettingsIniInt("UIWindows", kWholeStackKey, g_windowMgr.m_isDragAll);
+        }
+        return;
+    }
+    const bool clicked = m_dragArmed && HitTestSourceRow(x, y) == m_dragRow;
     m_dragArmed = false;
     UIFrameWnd::OnLBtnUp(x, y);
+    if (clicked) RequestNpcShopQuantityTransfer(m_dragRow, false);
 }
 
 void UIItemShopWnd::OnMouseMove(int x, int y)
@@ -430,46 +514,40 @@ void UIItemShopWnd::DragAndDrop(int x, int y, const DRAG_INFO* const info)
 void UIItemShopWnd::OnWheel(int delta)
 {
     const int step = delta > 0 ? -1 : 1;
-    m_viewOffset = (std::max)(0, (std::min)(GetMaxViewOffset(), GetViewOffset() + step));
+    const int count = static_cast<int>(CatalogRows().size());
+    m_viewOffset = ClampOffset(ClampOffset(m_viewOffset, count) + step, count);
 }
 
 void UIItemShopWnd::HandleKeyDown(int virtualKey)
 {
-    if (g_session.m_shopRows.empty()) {
+    const auto rows = CatalogRows();
+    if (rows.empty()) return;
+    const auto selected = std::lower_bound(rows.begin(), rows.end(), g_session.m_shopSelectedSourceRow,
+        [](const CatalogRow& row, int index) { return row.sourceIndex < index; });
+    const int count = static_cast<int>(rows.size());
+    int pos = static_cast<int>(selected - rows.begin());
+    if (virtualKey == VK_UP) {
+        pos = (std::max)(0, pos - 1);
+    } else if (virtualKey == VK_DOWN) {
+        if (selected != rows.end() && selected->sourceIndex == g_session.m_shopSelectedSourceRow) ++pos;
+        pos = (std::min)(count - 1, pos);
+    } else if (virtualKey == VK_RETURN) {
+        if (selected != rows.end() && selected->sourceIndex == g_session.m_shopSelectedSourceRow)
+            RequestNpcShopQuantityTransfer(selected->sourceIndex, false);
+        return;
+    } else {
         return;
     }
 
-    int selectedRow = g_session.m_shopSelectedSourceRow;
-    if (selectedRow < 0) {
-        selectedRow = 0;
-    }
-
-    switch (virtualKey) {
-    case VK_UP:
-        selectedRow = (std::max)(0, selectedRow - 1);
-        break;
-    case VK_DOWN:
-        selectedRow = (std::min)(static_cast<int>(g_session.m_shopRows.size()) - 1, selectedRow + 1);
-        break;
-    case VK_RETURN:
-        RequestNpcShopQuantityTransfer(selectedRow, false);
-        return;
-    default:
-        return;
-    }
-
-    g_session.m_shopSelectedSourceRow = selectedRow;
-    if (selectedRow < GetViewOffset()) {
-        m_viewOffset = selectedRow;
-    } else if (selectedRow >= GetViewOffset() + GetVisibleRowCount()) {
-        m_viewOffset = selectedRow - GetVisibleRowCount() + 1;
-    }
-    m_viewOffset = (std::max)(0, (std::min)(GetMaxViewOffset(), m_viewOffset));
+    g_session.m_shopSelectedSourceRow = rows[pos].sourceIndex;
+    m_viewOffset = ClampOffset(m_viewOffset, count);
+    if (pos < m_viewOffset) m_viewOffset = pos;
+    if (pos >= m_viewOffset + GetVisibleRowCount()) m_viewOffset = pos - GetVisibleRowCount() + 1;
 }
 
 int UIItemShopWnd::GetViewOffset() const
 {
-    return (std::max)(0, (std::min)(GetMaxViewOffset(), m_viewOffset));
+    return ClampOffset(m_viewOffset, static_cast<int>(CatalogRows().size()));
 }
 
 int UIItemShopWnd::GetHoverRow() const
@@ -502,6 +580,13 @@ unsigned long long UIItemShopWnd::BuildDisplayStateToken() const
         shopui::HashTokenValue(&hash, static_cast<unsigned long long>(row.price));
         shopui::HashTokenValue(&hash, static_cast<unsigned long long>(row.secondaryPrice));
         shopui::HashTokenValue(&hash, static_cast<unsigned long long>(row.availableCount));
+    }
+    if (g_session.m_shopMode == NpcShopMode::Sell) {
+        shopui::HashTokenValue(&hash, g_windowMgr.m_isDragAll);
+        for (const auto& deal : g_session.m_shopDealRows) {
+            shopui::HashTokenValue(&hash, deal.sourceItemIndex);
+            shopui::HashTokenValue(&hash, deal.quantity);
+        }
     }
     return hash;
 }

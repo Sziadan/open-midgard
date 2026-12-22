@@ -3628,31 +3628,20 @@ void UIWindowMgr::OnLBtnUp(int x, int y)
     if (CGameMode* gameMode = g_modeMgr.GetCurrentGameMode()) {
         if (gameMode->m_dragType != static_cast<int>(DragType::None)) {
             UIWindow* dropTarget = HitTestWindow(x, y);
-            const auto& cart = ro::commerce::state.cart;
-            bool dropOnCart = false;
-            if (!dropTarget && !m_modalWindow && cart.visible && IsQtUiRuntimeEnabled()
-                && gameMode->m_dragInfo.source == static_cast<int>(DragSource::StorageWindow)) {
-                RECT client{};
-                GetUiLogicalClientRectForScale(GetConfiguredUiScaleFactor(), &client);
-                const int cartX = (std::min)(cart.x, (std::max)(0, static_cast<int>(client.right) - cart.width));
-                const int cartY = (std::min)(cart.y, (std::max)(0, static_cast<int>(client.bottom) - cart.height));
-                dropOnCart = x >= cartX && x < cartX + cart.width
-                    && y >= cartY + 30 && y < cartY + cart.height;
-            }
+            // The Qt cart has a native hit-test proxy. Respect its actual
+            // stacking order so drops on overlapping windows stay with them.
+            const auto cart = m_commerceWindows.find("cart");
+            const bool dropOnCart = !m_modalWindow && ro::commerce::state.cart.visible
+                && gameMode->m_dragInfo.source == static_cast<int>(DragSource::StorageWindow)
+                && cart != m_commerceWindows.end() && dropTarget && dropTarget == cart->second
+                && y >= dropTarget->m_y + 30;
             if (gameMode->m_dragInfo.source == static_cast<int>(DragSource::ProductionMaterial)) {
                 if (m_skillSelectWnd) m_skillSelectWnd->FinishMaterialDrag(x, y, gameMode->m_dragInfo.itemIndex);
             } else if (dropOnCart) {
                 const auto& drag = gameMode->m_dragInfo;
                 const int amount = (std::min)(32767, drag.itemCount);
-                if (amount > 1) {
-                    if (auto* input = static_cast<UINpcInputWnd*>(MakeWindow(WID_NPCINPUTWND))) {
-                        input->OpenGameNumberPrompt("Enter amount to move to cart",
-                            CGameMode::GameMsg_RequestStorageToCart, drag.itemIndex,
-                            1, static_cast<u32>(amount), nullptr, drag.itemId);
-                    }
-                } else if (amount == 1) {
-                    gameMode->SendMsg(CGameMode::GameMsg_RequestStorageToCart, drag.itemIndex, 1, drag.itemId);
-                }
+                UIStorageWnd::TransferItem(CGameMode::GameMsg_RequestStorageToCart,
+                    drag.itemIndex, amount, drag.itemId);
             } else if (dropTarget) {
                 dropTarget->DragAndDrop(x, y, &gameMode->m_dragInfo);
             } else if (gameMode->m_dragInfo.type == static_cast<int>(DragType::ShortcutItem)
@@ -4479,6 +4468,8 @@ bool UIWindowMgr::OnQtKeyDown(int virtualKey, bool isAltDown, bool isCtrlDown, b
     if (auto* edit = GetFocusedCompanionNameEdit()) {
         if (virtualKey == VK_BACK) edit->OnChar('\b');
         else if (virtualKey == VK_RETURN || virtualKey == VK_ESCAPE) OnKeyDown(virtualKey);
+        else if (virtualKey == VK_LEFT || virtualKey == VK_RIGHT || virtualKey == VK_HOME ||
+                 virtualKey == VK_END || virtualKey == VK_DELETE) edit->OnKeyDown(virtualKey);
         else return false;
         return true;
     }
@@ -4564,7 +4555,7 @@ void UIWindowMgr::OnKeyDown(int virtualKey)
         return;
     }
     if (auto* edit = GetFocusedCompanionNameEdit()) {
-        if (virtualKey == VK_RETURN) edit->OnKeyDown(virtualKey);
+        if (virtualKey != VK_BACK) edit->OnKeyDown(virtualKey);
         if (virtualKey == VK_ESCAPE) {
             if (m_petInfoWnd && edit == m_petInfoWnd->GetNameEdit()) m_petInfoWnd->RefreshReceivedName();
             else if (m_homunInfoWnd) m_homunInfoWnd->RefreshReceivedName();
@@ -4587,7 +4578,17 @@ void UIWindowMgr::OnKeyDown(int virtualKey)
             static_cast<void*>(m_editWindow));
     }
 
+    if (auto* edit = dynamic_cast<UIEditCtrl*>(m_editWindow);
+        edit && edit->m_parent && (edit->m_parent == m_partyOptionWnd || edit->m_parent == m_auctionWnd)
+        && (virtualKey == VK_LEFT || virtualKey == VK_RIGHT || virtualKey == VK_DELETE ||
+            virtualKey == VK_HOME || virtualKey == VK_END || virtualKey == VK_BACK)) {
+        edit->OnKeyDown(virtualKey);
+        return;
+    }
     if (m_npcInputWnd && m_npcInputWnd->m_show != 0) {
+#if RO_PLATFORM_WINDOWS
+        if (virtualKey == VK_BACK) return; // WM_CHAR also carries Backspace for numeric prompts.
+#endif
         m_npcInputWnd->HandleKeyDown(virtualKey);
         return;
     }

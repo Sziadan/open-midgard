@@ -2,6 +2,7 @@
 #include "DebugLog.h"
 #include "core/Timer.h"
 #include "core/File.h"
+#include "gamemode/Commerce.h"
 #include "gamemode/GameMode.h"
 #include "gamemode/GameModePacket.h"
 #include "gamemode/Mode.h"
@@ -425,6 +426,30 @@ void ReplayCastAnnouncements(const std::string& fixturePath)
 
     CGameModePacketRouter router;
     RegisterDefaultGameModePacketHandlers(router);
+    {
+        Fixture fixture(fixturePath);
+        auto& seller = fixture.target;
+        seller.m_job = 5; // Merchant
+        const int action = seller.m_curAction;
+        // rAthena broadcasts the self-targeted ACK before shop setup. The
+        // seller may cancel the dialog without sending observers any result.
+        DispatchLiteralReplayPacket(router, fixture.mode, "3E0102000000020000000000000029000000000000000000");
+        Require(seller.m_stateId == 0 && seller.m_curAction == action
+            && !seller.m_skillRechargeEndTick && !seller.m_beginSpellEffect,
+            "remote Vending started a persistent cast during shop setup");
+        Require(fixture.mode.sentMessages.size() == 1 && fixture.mode.sentMessages.front().id == 99
+            && fixture.mode.sentMessages.front().wparam == 41,
+            "remote Vending lost the Ref skill announcement");
+
+        const std::string board = "31010200000053686F70" + std::string(76 * 2, '0');
+        DispatchLiteralReplayPacket(router, fixture.mode, board.c_str());
+        Require(ro::commerce::state.shopBoards.at(2) == "Shop" && seller.m_stateId == 0,
+            "opening the shop did not preserve the board and idle pose");
+        DispatchLiteralReplayPacket(router, fixture.mode, "320102000000");
+        Require(!ro::commerce::state.shopBoards.count(2) && seller.m_stateId == 0,
+            "closing the shop left the board or a cast pose behind");
+        std::cout << "PASS remote Vending setup, board and close preserve actor pose\n";
+    }
     {
         Fixture fixture(fixturePath);
         const u32 before = GetTickCount();

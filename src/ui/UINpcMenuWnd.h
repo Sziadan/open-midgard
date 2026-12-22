@@ -4,6 +4,9 @@
 
 #include <string>
 #include <vector>
+#include <memory>
+class UIStylist;
+class UIRefine;
 
 class UINpcMenuWnd : public UIFrameWnd {
 public:
@@ -20,6 +23,15 @@ public:
 
     void SetMenu(u32 npcId, const std::vector<std::string>& options);
     void HideMenu();
+#if RO_ENABLE_QT6_UI
+    const UIStylist* Stylist() const { return m_stylist.get(); }
+    const UIRefine* Refine() const { return m_refine.get(); }
+    bool WaitingForRefine(u32 npcId) const;
+    bool SubmitRefineInput(u32 npcId);
+    bool WaitingForStylist(u32 npcId) const;
+    bool SubmitStylistInput(u32 npcId);
+    void OnProcess() override;
+#endif
     msgresult_t SendMsg(UIWindow* sender, int msg, msgparam_t wparam, msgparam_t lparam, msgparam_t extra) override;
     bool HandleKeyDown(int virtualKey);
     u32 GetNpcId() const;
@@ -49,6 +61,18 @@ private:
     void SubmitSelection(u8 choice);
     void DrawButton(HDC hdc, const RECT& rect, const char* label, bool hovered, bool pressed) const;
 
+#if RO_ENABLE_QT6_UI
+    std::unique_ptr<UIRefine> m_refine;
+    void RefineAction(int action);
+    void CloseRefine();
+    std::unique_ptr<UIStylist> m_stylist;
+    int m_menuX = 0, m_menuY = 0;
+    void StyleAction(int action);
+    void FinishStylist(bool cancel);
+    friend struct StylistReplayAccess;
+    bool m_refreshing = false;
+    u32 m_openTick = 0, m_applyTick = 0;
+#endif
     u32 m_npcId;
     std::vector<std::string> m_options;
     int m_selectedIndex;

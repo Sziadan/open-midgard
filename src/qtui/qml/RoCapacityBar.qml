@@ -4,6 +4,7 @@ Rectangle {
     id: bar
     required property int used
     required property int capacity
+    property int leftInset: 0
     property int rightInset: 0
     property string status: ""
     property alias countName: countLabel.objectName
@@ -12,13 +13,13 @@ Rectangle {
     color: theme.rowAlt
     Rectangle { width: parent.width; height: 1; color: theme.divider }
     RoLabel {
-        x: 10; anchors.verticalCenter: parent.verticalCenter
-        width: Math.max(0, bar.width - bar.rightInset - 20)
+        x: bar.leftInset + 10; anchors.verticalCenter: parent.verticalCenter
+        width: Math.max(0, bar.width - bar.leftInset - bar.rightInset - 20)
         role: "caption"; text: bar.status || "Slots"; elide: Text.ElideRight
     }
     Rectangle {
         visible: !bar.status
-        x: 48; width: Math.max(0, bar.width - bar.rightInset - 132); height: 5; radius: 2
+        x: bar.leftInset + 48; width: Math.max(0, bar.width - bar.leftInset - bar.rightInset - 132); height: 5; radius: 2
         anchors.verticalCenter: parent.verticalCenter; color: theme.gaugeTrack
         Rectangle {
             width: parent.width * Math.min(1, bar.used / Math.max(1, bar.capacity))

@@ -1016,7 +1016,7 @@ void CView::OnRender()
     const DWORD hoverStart = groundEnd;
     const double hoverHiResStartMs = trackPerf ? QpcNowMs() : 0.0;
     if (m_world->IsMapCellWalkable(m_hoverAttrX, m_hoverAttrY)) {
-        m_world->m_ground->RenderAttrTile(m_viewMatrix, m_hoverAttrX, m_hoverAttrY, 0x70FFFFFFu);
+        m_world->m_ground->RenderAttrTile(m_viewMatrix, m_hoverAttrX, m_hoverAttrY, 0xFFFFFFFFu);
     }
     const DWORD hoverEnd = trackPerf ? GetTickCount() : 0;
     if (trackPerf) g_viewHiResStats.hoverMs += QpcNowMs() - hoverHiResStartMs;

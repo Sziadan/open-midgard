@@ -19,6 +19,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -26,12 +27,15 @@
 #pragma comment(lib, "msimg32.lib")
 #endif
 
+namespace ro::qtui { class Artwork; }
+
 namespace shopui {
 
 struct BitmapPixels {
     std::vector<unsigned int> pixels;
     int width = 0;
     int height = 0;
+    std::shared_ptr<const ro::qtui::Artwork> artwork;
 
     bool IsValid() const
     {
@@ -42,6 +46,7 @@ struct BitmapPixels {
 
     void Clear()
     {
+        artwork.reset();
         pixels.clear();
         width = 0;
         height = 0;

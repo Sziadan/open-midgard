@@ -71,7 +71,8 @@ public:
     int GetQtSystemButtonCount() const;
     bool GetQtSystemButtonDisplayForQt(int index, QtButtonDisplay* outData) const;
     bool BuildQtPreviewImage(QImage* outImage) const;
-    static bool BuildQtPreviewImage(QImage* outImage, const equipmentLayout::Appearance& look);
+    static bool BuildQtPreviewImage(QImage* outImage, const equipmentLayout::Appearance& look,
+                                    int direction = 0, bool headOnly = false);
     static std::vector<const ITEM_INFO*> AssignSlots(const std::vector<const ITEM_INFO*>& equipped);
 
 private:

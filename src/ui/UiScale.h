@@ -6,6 +6,8 @@ constexpr int kUiScaleDefaultPercent = 100;
 
 int ClampUiScalePercent(int percent);
 int GetConfiguredUiScalePercent();
+int GetConfiguredBuffScalePercent();
+void SaveConfiguredBuffScalePercent(int percent);
 float GetConfiguredUiScaleFactor();
 void SetRuntimeUiScalePercent(int percent);
 void SaveConfiguredUiScalePercent(int percent);

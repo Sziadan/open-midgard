@@ -194,9 +194,12 @@ static void RunMapCellRenderPreview(std::string_view scene)
         return;
     }
 
-    auto* map = g_resMgr.GetAs<C3dWorldRes>("data\\prontera.rsw");
+    const char* mapName = std::getenv("RO_HEAL_PREVIEW_MAP");
+    if (!mapName || !*mapName) mapName = "prontera";
+    const std::string mapPath = std::string("data\\") + mapName + ".rsw";
+    auto* map = g_resMgr.GetAs<C3dWorldRes>(mapPath.c_str());
     if (!map) {
-        DbgLog("[MapCellPreview] missing Prontera RSW\n");
+        DbgLog("[MapCellPreview] missing map RSW\n");
         return;
     }
     auto* attr = g_resMgr.GetAs<C3dAttr>(("data\\" + map->m_attrFile).c_str());
@@ -206,15 +209,20 @@ static void RunMapCellRenderPreview(std::string_view scene)
     if (!attr || !ground || !world.BuildGroundFromGnd(*ground, map->m_lightDir, map->m_diffuseCol,
             map->m_ambientCol, map->m_waterLevel, map->m_waterType, map->m_waterAnimSpeed,
             map->m_wavePitch, map->m_waveSpeed, map->m_waveHeight)) {
-        DbgLog("[MapCellPreview] missing Prontera GAT or GND\n");
+        DbgLog("[MapCellPreview] missing map GAT or GND\n");
         return;
     }
 
     g_session.m_playerPosX = 156;
     g_session.m_playerPosY = 184;
+    if (const char* cell = std::getenv("RO_MAP_CELL_POSITION"))
+        std::sscanf(cell, "%d,%d", &g_session.m_playerPosX, &g_session.m_playerPosY);
+    float angle = 0, tilt = -55, distance = 300;
+    if (const char* camera = std::getenv("RO_MAP_CELL_CAMERA"))
+        std::sscanf(camera, "%f,%f,%f", &angle, &tilt, &distance);
     CView view;
     view.SetWorld(&world);
-    view.SetInitialCamera(0.0f, 45.0f, 300.0f);
+    view.SetInitialCamera(angle, tilt, distance);
     view.OnCalcViewInfo();
     const int screenX = g_renderer.m_width / 2;
     const int screenY = g_renderer.m_height / 2;
@@ -242,13 +250,14 @@ static void RunMapCellRenderPreview(std::string_view scene)
 
     CGameMode mode;
     mode.m_world = &world;
-    std::snprintf(mode.m_rswName, sizeof(mode.m_rswName), "%s", "prontera.rsw");
+    std::snprintf(mode.m_rswName, sizeof(mode.m_rswName), "%s.rsw", mapName);
     CGameModePacketRouter router;
     RegisterDefaultGameModePacketHandlers(router);
     const auto applyType = [&](int type) {
         std::array<u8, 24> frame{0x92, 0x01, static_cast<u8>(x), static_cast<u8>(x >> 8),
             static_cast<u8>(y), static_cast<u8>(y >> 8), static_cast<u8>(type), 0};
-        constexpr std::string_view name = "prontera.gat";
+        const std::string name = std::string(mapName) + ".gat";
+        if (name.size() > frame.size() - 8) return false;
         std::copy(name.begin(), name.end(), frame.begin() + 8);
         PacketView packet{};
         int consumed = 0;
@@ -266,6 +275,45 @@ static void RunMapCellRenderPreview(std::string_view scene)
     if (scene != "no-hover") {
         view.UpdateHoverCellFromScreen(screenX, screenY);
     }
+    // Without a player actor GroundRange uses GND coordinates, whereas
+    // the camera above targets GAT cells (two per ground tile).
+    g_session.m_playerPosX = x / 2;
+    g_session.m_playerPosY = y / 2;
+
+    // Place an actor after camera setup so hover and no-hover captures align.
+    CPlayer player;
+    CPc other;
+    if (const char* actor = std::getenv("RO_MAP_CELL_ACTOR")) {
+        const std::string_view kind(actor);
+        CPc& sprite = kind == "self" ? static_cast<CPc&>(player) : other;
+        sprite.m_gid = 17;
+        sprite.m_isPc = kind == "self" || kind == "player";
+        if (sprite.m_isPc) sprite.m_job = 8;
+        else if (kind == "npc") sprite.m_job = 112;
+        else if (kind == "monster") sprite.m_job = 1023;
+        else if (kind == "pet") {
+            sprite.m_job = 1002;
+            sprite.m_objectType = 7;
+            sprite.m_headType = 100;
+            g_session.m_petStatus.actorId = sprite.m_gid;
+        } else if (kind == "homunculus") {
+            sprite.m_job = 6001;
+            g_session.m_homunGID = sprite.m_gid;
+        } else if (kind == "mercenary") {
+            sprite.m_job = 6017;
+            g_session.m_merGID = sprite.m_gid;
+        } else if (kind == "gr2") {
+            WaitForGr2Monsters();
+            sprite.m_job = 1286;
+        } else return;
+        sprite.m_head = sprite.m_sex = 1;
+        sprite.m_isVisible = sprite.m_isVisibleBody = 1;
+        sprite.m_pos.x = (x - attr->m_width * 0.5f + 1.0f) * attr->m_zoom;
+        sprite.m_pos.z = (y - attr->m_height * 0.5f - 0.5f) * attr->m_zoom;
+        sprite.m_pos.y = attr->GetHeight(sprite.m_pos.x, sprite.m_pos.z);
+        if (kind == "self") world.m_player = &player;
+        else world.RegisterActor(&other);
+    }
 
     DbgLog("[MapCellPreview] scene=%s x=%d y=%d base=%d effective=%d reachable=%d\n",
         scene.data(), x, y, baseType, world.GetMapCellType(x, y), canReach());
@@ -275,6 +323,8 @@ static void RunMapCellRenderPreview(std::string_view scene)
     view.OnRender();
     g_renderer.DrawScene();
     GetRenderDevice().Present(false);
+    world.UnregisterActor(&other);
+    world.m_player = nullptr;
 }
 
 static void RunSiegeEmblemRenderPreview(std::string_view scene)
@@ -1382,7 +1432,11 @@ void RunHealRenderPreview()
                     auto* inventoryTile = item("commerceTile_inventory_2");
                     const bool back=inventoryTile&&drag("commerceTile_cart_2",point(inventoryTile))&&quantity();
                     DbgLog("[CommerceInputPreview] toggle=%d inventoryToCart=%d cartToInventory=%d\n",toggled,there,back);
-                    result=toggled&&there&&back;
+                    const bool checked = click("cartWholeStack") && UIStorageWnd::WholeStack();
+                    const bool full = checked && drag("commerceTile_inventory_2",QPoint(550,260))
+                        && !item("commerceQuantity") && inventoryTile
+                        && drag("commerceTile_cart_2",point(inventoryTile)) && !item("commerceQuantity");
+                    result = toggled && there && back && full && click("cartWholeStack") && !UIStorageWnd::WholeStack();
                 }else if(type=="storage-transfer"){
                     // Use the application's WindowProc with an active game mode so
                     // a native storage drag can hand off to the Qt cart.
@@ -1478,13 +1532,34 @@ void RunHealRenderPreview()
                             const QRect overlap = cartBody.intersected(storageBounds);
                             const bool overlapKeptStorage = !overlap.isEmpty()
                                 && windowDrag(stackPosition, overlap.center()) && !hasNativePrompt();
+                            const bool checked = click("cartWholeStack") && UIStorageWnd::WholeStack();
+                            windowDrag(stackPosition, cartPosition);
+                            const bool wholeToCart = checked && !hasNativePrompt();
+                            windowDrag(cartPosition, stackPosition);
+                            const bool wholeToStorage = !item("commerceQuantity") && click("cartWholeStack")
+                                && !UIStorageWnd::WholeStack();
+                            auto* inventoryItem = item("commerceTile_inventory_2");
+                            if (!inventoryItem) return;
+                            const QPoint inventoryPosition = point(inventoryItem);
+#if RO_PLATFORM_WINDOWS
+                            BYTE savedKeys[256]{}, shiftKeys[256]{};
+                            if (!GetKeyboardState(savedKeys)) return;
+                            shiftKeys[VK_SHIFT] = 0x80;
+                            if (!SetKeyboardState(shiftKeys)) return;
+                            windowDrag(stackPosition, inventoryPosition);
+                            windowDrag(inventoryPosition, stackPosition);
+                            windowDrag(stackPosition, cartPosition);
+                            windowDrag(cartPosition, stackPosition);
+                            SetKeyboardState(savedKeys);
+#endif
                             const auto* stackItem = g_session.GetStorageItemByIndex(7);
                             const auto* singleItem = g_session.GetStorageItemByIndex(8);
                             const auto cartEntry = commerceState.cartItems.find(2);
                             const bool unchanged = stackItem && stackItem->m_num == 8
                                 && singleItem && singleItem->m_num == 1
                                 && cartEntry != commerceState.cartItems.end() && cartEntry->second.m_num == 20;
-                            result = stackConfirmed && singleImmediate && reverseConfirmed && overlapKeptStorage && unchanged;
+                            result = stackConfirmed && singleImmediate && reverseConfirmed && overlapKeptStorage
+                                && wholeToCart && wholeToStorage && unchanged;
                             DbgLog("[CommerceInputPreview] storageStack=%d storageSingle=%d cartToStorage=%d overlapKeptStorage=%d unchanged=%d\n",
                                 stackConfirmed, singleImmediate, reverseConfirmed, overlapKeptStorage, unchanged);
                         };

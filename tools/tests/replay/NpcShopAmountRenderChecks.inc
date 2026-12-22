@@ -88,7 +88,91 @@ void CheckNpcShopAmounts(QGuiApplication& app,QQuickView& view,QtUiState* uiStat
     // multiplies and accumulates in the session, including values above int.
     g_session.ClearNpcShopState();g_session.ClearInventoryItems();stock(3);
     open(0x12345a03);Dispatch(mode,sellList(3,0,1500000000u));sync();
+    const auto clickRow = [&](const QString& name) {
+        auto* row = find(name);
+        Require(row && row->isVisible(), "shop click target missing");
+        const auto point = row->mapToScene(QPointF(17, row->height()/2));
+        const LPARAM pos = MAKELPARAM(WORD(qRound(point.x())), WORD(qRound(point.y())));
+        WindowProc(nullptr, WM_LBUTTONDOWN, MK_LBUTTON, pos);
+        WindowProc(nullptr, WM_LBUTTONUP, 0, pos);
+        sync();
+    };
+    const auto stackChecked = [&] {
+        return uiState->itemShopData().value("wholeStack").toBool();
+    };
+    if (stackChecked()) clickRow("npcShopSourceWholeStack");
+    clickRow("npcShopSourceRow_0");
+    Require(uiState->npcInputVisible() && g_session.m_shopDealRows.empty(), "single click skipped amount");
+    Require(uiState->npcInputText() == "3", "sell quantity did not default to available stack");
+    g_windowMgr.OnChar('2');
+    sync();
+    Require(uiState->npcInputText() == "2", "typing did not replace default sell quantity");
+    g_windowMgr.m_npcInputWnd->HandleKeyDown(VK_ESCAPE);
+    sync();
+    Require(!uiState->npcInputVisible(), "cancel left shop quantity prompt open");
+    clickRow("npcShopSourceWholeStack");
+    Require(stackChecked(), "whole stack checkbox did not toggle");
+    auto* shop = g_windowMgr.m_itemShopWnd;
+    shop->SetShow(0);
+    g_windowMgr.m_isDragAll = 0;
+    shop->SetShow(1);
+    sync();
+    Require(stackChecked(), "whole stack setting not restored on reopen");
+
+    // Same item ID, different inventory indices. Removing a visible row must
+    // preserve the source identity of the row that slides up underneath it.
+    auto second = g_session.m_shopRows.front();
+    second.sourceItemIndex = 4;
+    second.availableCount = 7;
+    g_session.m_shopRows.push_back(second);
+    Require(g_session.AdjustNpcShopDealBySourceRow(0,1), "partial stack setup failed");
+    sync();
+    const auto quantityAt = [&](int row) {
+        return uiState->itemShopRows().value(row).toMap().value("quantity").toInt();
+    };
+    Require(quantityAt(0)==2 && quantityAt(1)==7, "sellable list did not subtract partial stack");
+    clickRow("npcShopSourceRow_0");
+    Require(uiState->itemShopRows().size()==1 && quantityAt(0)==7
+        && g_session.m_shopDealRows.front().quantity==3, "sold-out source still visible");
+    clickRow("npcShopSourceRow_0");
+    Require(uiState->itemShopRows().isEmpty() && g_session.m_shopDealRows.size()==2
+        && g_session.m_shopDealRows.back().sourceItemIndex==4, "filtered click resolved wrong stack");
+    clickRow("npcShopSellDealRow_0");
+    clickRow("npcShopSellDealRow_0");
+    Require(quantityAt(0)==3 && quantityAt(1)==7 && g_session.m_shopDealRows.empty(),
+        "returning stacks did not restore original order");
+    g_session.m_shopRows.pop_back();
+    clickRow("npcShopSourceWholeStack");
+    Require(!stackChecked(), "whole stack checkbox did not switch off");
+    Require(g_session.AdjustNpcShopDealBySourceRow(0,1), "partial stack setup failed");
+    sync();
+    clickRow("npcShopSourceRow_0");
+    Require(uiState->npcInputText()=="2", "partial sell did not default to remaining count");
+    g_windowMgr.m_npcInputWnd->HandleKeyDown(VK_ESCAPE);
+    Require(g_session.AdjustNpcShopDealBySourceRow(0,-1), "partial stack cleanup failed");
+    sync();
+#if RO_PLATFORM_WINDOWS
+    BYTE savedKeys[256]{}, shiftKeys[256]{};
+    Require(GetKeyboardState(savedKeys) != 0, "could not read modifier state");
+    shiftKeys[VK_SHIFT] = 0x80;
+    Require(SetKeyboardState(shiftKeys) != 0, "could not hold Shift");
+    clickRow("npcShopSourceRow_0");
+    Require(!uiState->npcInputVisible() && g_session.m_shopDealRows.size() == 1
+        && g_session.m_shopDealRows.front().quantity == 3, "Shift did not transfer whole stack");
+    clickRow("npcShopSellDealRow_0");
+    Require(!uiState->npcInputVisible() && g_session.m_shopDealRows.empty(), "Shift did not return whole stack");
+    Require(g_session.AdjustNpcShopDealBySourceRow(0,1), "partial stack setup failed");
+    clickRow("npcShopSourceRow_0");
+    Require(SetKeyboardState(savedKeys) != 0, "could not restore modifier state");
+#else
     Require(g_session.AdjustNpcShopDealBySourceRow(0,3),"1.5B source adjustment failed");sync();
+#endif
+    auto* cartIcon = Find(view.rootObject(), "npcShopSellIcon_0");
+    Require(uiState->itemSellButtons().size() == 2 && cartIcon && cartIcon->isVisible(),
+        "unexpected shop cart actions or missing icon");
+    const auto iconCenter = cartIcon->mapToScene(QPointF(cartIcon->width()/2, cartIcon->height()/2));
+    Require(view.grabWindow().pixelColor(iconCenter.toPoint()) == QColor("#dc781e"),
+        "identified item icon not painted in cart");
     Require(g_session.m_shopDealTotal==4500000000ull,"1.5B times three did not total exactly 4500000000");
     label("npcShopSellAmount_0",QStringLiteral("4500000000"));label("npcShopSellTotal",QStringLiteral("4500000000"));
     Require(!g_session.AdjustNpcShopDealBySourceRow(0,2147483647)

@@ -117,8 +117,8 @@ void UIChatRoomSettingsWnd::ChoosePeople(int index)
 {
     if(index<0 || index>=6)return;m_people=people[index];m_displayPeople=index;DismissPopup();Invalidate();
 }
-void UIChatRoomSettingsWnd::SetTitleText(const std::string& text){m_title=ro::chat::CleanInput(text,36,36);m_pendingUtf8.clear();m_selectTitle=false;Invalidate();}
-void UIChatRoomSettingsWnd::SetPasswordText(const std::string& text){m_password=ro::chat::CleanInput(text,8,8);m_pendingUtf8.clear();Invalidate();}
+void UIChatRoomSettingsWnd::SetTitleText(const std::string& text){m_titleCursor = -1; m_title=ro::chat::CleanInput(text,36,36);m_pendingUtf8.clear();m_selectTitle=false;Invalidate();}
+void UIChatRoomSettingsWnd::SetPasswordText(const std::string& text){m_passwordCursor = -1; m_password=ro::chat::CleanInput(text,8,8);m_pendingUtf8.clear();Invalidate();}
 void UIChatRoomSettingsWnd::SetPrivate(bool privacy){m_private=privacy;Invalidate();}
 void UIChatRoomSettingsWnd::SetInfo(const ro::chat::RoomInfo& info)
 {
@@ -263,7 +263,8 @@ void UIChatRoomSettingsWnd::OnMouseMove(int x,int y){if(m_dragging)Move(m_oldX+x
 void UIChatRoomSettingsWnd::OnWheel(int delta){if(m_popup==0){m_popupFirst=std::clamp(m_popupFirst+(delta<0?1:-1),0,3);Invalidate();}}
 void UIChatRoomSettingsWnd::OnChar(char c)
 {
-    if (ro::chat::EditFieldByte(m_passwordFocused ? m_password : m_title, m_pendingUtf8, c, m_passwordFocused ? 8 : 36,
+    if (ro::chat::EditFieldByte(m_passwordFocused ? m_password : m_title,
+                                m_passwordFocused ? m_passwordCursor : m_titleCursor, m_pendingUtf8, c, m_passwordFocused ? 8 : 36,
                                 m_passwordFocused ? nullptr : &m_selectTitle))
         Invalidate();
 }
@@ -276,6 +277,12 @@ void UIChatRoomSettingsWnd::OnKeyDown(int key)
         case VK_RETURN: SendMsg(nullptr, 39, m_popupSelection, 0, 0); return;
         case VK_ESCAPE: DismissPopup(); return;
         }
+    }
+    if (key != VK_BACK && ro::EditFieldKey(m_passwordFocused ? m_password : m_title,
+            m_passwordFocused ? m_passwordCursor : m_titleCursor, key, 65001,
+            m_passwordFocused ? nullptr : &m_selectTitle)) {
+        Invalidate();
+        return;
     }
     if(key==VK_RETURN){SubmitInput();return;}
     if(key==VK_TAB){m_passwordFocused=!m_passwordFocused;m_pendingUtf8.clear();Invalidate();}

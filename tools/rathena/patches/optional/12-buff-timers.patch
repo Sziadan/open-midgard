@@ -1,0 +1,36 @@
+diff --git a/src/map/clif.cpp b/src/map/clif.cpp
+--- a/src/map/clif.cpp
++++ b/src/map/clif.cpp
+@@ -6487,7 +6487,7 @@
+ 	if (flag && battle_config.display_status_timers)
+ 		WBUFW(buf,0) = 0x983;
+ 	else
+-#elif PACKETVER >= 20090121
++#elif PACKETVER >= 20090121 || (PACKETVER == 20080910 && PACKETVER_SAK_NUM == 20080910)
+ 	if (flag && battle_config.display_status_timers)
+ 		WBUFW(buf,0) = 0x43f;
+ 	else
+@@ -6507,7 +6507,7 @@
+ 		WBUFL(buf,21) = val2;
+ 		WBUFL(buf,25) = val3;
+ 	}
+-#elif PACKETVER >= 20090121
++#elif PACKETVER >= 20090121 || (PACKETVER == 20080910 && PACKETVER_SAK_NUM == 20080910)
+ 	if (flag && battle_config.display_status_timers) {
+ 		if (tick <= 0)
+ 			tick = 9999; // this is indeed what official servers do
+diff --git a/src/map/clif_packetdb.hpp b/src/map/clif_packetdb.hpp
+--- a/src/map/clif_packetdb.hpp
++++ b/src/map/clif_packetdb.hpp
+@@ -1151,6 +1151,11 @@
+ 	parseable_packet(0x0439,8,clif_parse_UseItem,2,4);
+ #endif
+ 
++// Open Midgard supports the extended status timer on the September Sakexe profile.
++#if PACKETVER == 20080910 && PACKETVER_SAK_NUM == 20080910
++	packet(0x043f,25);
++#endif
++
+ // 2008-11-13aSakexe
+ #if PACKETVER >= 20081113
+ 	packet(0x043e,-1);

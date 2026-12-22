@@ -536,6 +536,17 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
             "storage status did not reach the visible capacity label");
     };
     requireCapacity(QStringLiteral("0 / 600"));
+    auto* whole = Find(view.rootObject(), "storageWholeStack");
+    Require(whole && whole->isVisible(), "storage whole stack checkbox missing");
+    const auto center = whole->mapToScene(QPointF(whole->width()/2,whole->height()/2)).toPoint();
+    const bool original = UIStorageWnd::WholeStack();
+    for (bool expected : {!original, original}) {
+        storage->OnLBtnDown(center.x(),center.y());
+        storage->OnLBtnUp(center.x(),center.y());
+        sync();
+        Require(UIStorageWnd::WholeStack() == expected && whole->property("checked").toBool() == expected,
+            "storage checkbox did not track the shared transfer setting");
+    }
 
     std::vector<u8> addition(22,0);
     put16(addition,0,0x01c4);

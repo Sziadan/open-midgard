@@ -35,7 +35,17 @@ Choose your package from [GitHub Releases](https://github.com/Sziadan/open-midga
 | Linux x64 | `open-midgard-linux-qt-vulkan.tar.gz` | Extract the package contents into the game data folder and run `./open-midgard`. This launcher sets the Qt library, plugin, and QML paths. For a separate data folder, see [below](#using-a-separate-game-data-folder). |
 | macOS 15+ on Apple Silicon | `open-midgard-macos-arm64-experimental.dmg` | Follow the [experimental macOS instructions](#experimental-macos-client) to verify and copy the app. |
 
-All three packages include `data_hp.grf` with the Open Midgard login background, four loading screens, and the missing-item icon. Keep this archive alongside `data.grf` in the game data folder. For a source build, copy it from [assets/data_hp.grf](assets/data_hp.grf).
+All three packages include `data_hp.grf` with the Open Midgard login background, four loading screens, the missing-item icon, and 20 extra clothing dyes for classic jobs. Keep this archive alongside `data.grf` in the game data folder. For a source build, copy it from [assets/data_hp.grf](assets/data_hp.grf).
+
+To enable the extra dyes on rAthena, set `max_cloth_color: 27` in `conf/import/battle_conf.txt` and reload the battle configuration or restart the map server. Select IDs 8–27 at the Stylist. Everyone needs the updated archive to see the same colors. IDs 0–7 remain under the control of the original game data.
+
+| ID | Color | ID | Color | ID | Color | ID | Color |
+|---|---|---|---|---|---|---|---|
+| 8 | Crimson | 13 | Lime | 18 | Sky | 23 | Orchid |
+| 9 | Burgundy | 14 | Forest | 19 | Sapphire | 24 | Sakura |
+| 10 | Coral | 15 | Emerald | 20 | Midnight | 25 | Ivory |
+| 11 | Copper | 16 | Mint | 21 | Violet | 26 | Silver |
+| 12 | Amber | 17 | Teal | 22 | Lavender | 27 | Obsidian |
 
 ### Using a separate game data folder
 
@@ -92,6 +102,17 @@ python tools/rathena/apply_openmidgard_patches.py PATH_TO_RATHENA
 ```
 
 The auction inventory patch in that document is applied separately.
+
+### Optional Blacksmith and Stylist windows
+
+Servers with standard scripts keep their usual NPC dialogs. Servers running Open Midgard can enable either window independently. The commands below check and install both NPC patches without changing the core patches.
+
+```text
+python tools/rathena/apply_openmidgard_patches.py PATH_TO_RATHENA --only blacksmith stylist --check
+python tools/rathena/apply_openmidgard_patches.py PATH_TO_RATHENA --only blacksmith stylist
+```
+
+Omit either name to install just one window. See [NPC setup and rollback](rAthena_OpenMidgard_patch.md#optional-npc-windows) for prerequisites, clothing dye settings and reload commands.
 
 ## Requirements
 

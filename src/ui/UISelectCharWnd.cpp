@@ -782,6 +782,7 @@ bool UISelectCharWnd::GetVisibleSlotDisplay(int visibleIndex, VisibleSlotDisplay
     char nameBuf[25]{};
     CopyCharacterName(info, nameBuf);
     out->occupied = true;
+    out->deletionQueued = *GetScheduledDeletionText(info.GID) != 0;
     out->name = nameBuf;
     out->job = ResolveJobName(info.job);
     out->level = info.level;

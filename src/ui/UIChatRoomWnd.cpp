@@ -246,7 +246,7 @@ bool UIChatRoomWnd::WriteChatToFile(bool report)
     g_windowMgr.SendMsg(1,reinterpret_cast<msgparam_t>(notice.c_str()),65280);return true;
 }
 void UIChatRoomWnd::OnWheel(int delta){ScrollHistory(delta>=0?-3:3);}
-void UIChatRoomWnd::SetInputText(const std::string& text){m_pendingUtf8.clear();m_input=ro::chat::CleanInput(text,70,70);Invalidate();}
+void UIChatRoomWnd::SetInputText(const std::string& text){m_inputCursor = -1; m_pendingUtf8.clear();m_input=ro::chat::CleanInput(text,70,70);Invalidate();}
 bool UIChatRoomWnd::SubmitInput(){
     if(m_input.empty())return false;
     if(g_serviceType==ServiceAmerica && std::any_of(m_input.begin(),m_input.end(),[](unsigned char c){return c>=0x80;})){
@@ -259,15 +259,20 @@ bool UIChatRoomWnd::SubmitInput(){
         && m_memberRows[selected].name!=g_session.GetPlayerName())target=m_memberRows[selected].name;
     const bool sent=g_modeMgr.SendMsg(CGameMode::GameMsg_SubmitChat,reinterpret_cast<msgparam_t>(m_input.c_str()),reinterpret_cast<msgparam_t>(target.c_str()),reinterpret_cast<msgparam_t>(this))!=0;
     // Original UI stores history and clears after dispatch, independent of send result.
-    m_input.clear();m_pendingUtf8.clear();Invalidate();return sent;
+    m_input.clear();m_inputCursor = -1; m_pendingUtf8.clear();Invalidate();return sent;
 }
 void UIChatRoomWnd::OnChar(char c)
 {
-    if (ro::chat::EditFieldByte(m_input, m_pendingUtf8, c, 70))
+    if (ro::chat::EditFieldByte(m_input, m_inputCursor, m_pendingUtf8, c, 70))
         Invalidate();
 }
 
-void UIChatRoomWnd::OnKeyDown(int key){if(key==VK_RETURN)SubmitInput();}
+void UIChatRoomWnd::OnKeyDown(int key){
+    if (key != VK_BACK && ro::EditFieldKey(m_input, m_inputCursor, key)) {
+        Invalidate();
+        return;
+    }
+    if(key==VK_RETURN)SubmitInput();}
 msgresult_t UIChatRoomWnd::SendMsg(UIWindow* sender,int msg,msgparam_t value,msgparam_t detail,msgparam_t extra){
     switch(msg){
     case 49:OpenMemberMenu(m_x+GetLayout().members.left,m_y+GetLayout().members.top);return 0;

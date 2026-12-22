@@ -42,11 +42,13 @@ struct NamePair {
     std::string guildTitle;
 };
 
+namespace ro::qtui { class Artwork; }
+
 struct GuildEmblemImage {
     u32 version=0;
     std::vector<unsigned char> bitmap;
     bool decoded=false;
-    std::string imageUri;
+    std::shared_ptr<const ro::qtui::Artwork> artwork;
 };
 
 struct CellPos {

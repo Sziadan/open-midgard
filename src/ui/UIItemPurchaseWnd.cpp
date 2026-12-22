@@ -17,14 +17,13 @@
 
 namespace {
 
-constexpr int kWindowWidth = 240;
-constexpr int kWindowHeight = 274;
-constexpr int kListTop = 22;
-constexpr int kListBottomMargin = 58;
-constexpr int kListSideMargin = 8;
-constexpr int kRowHeight = 18;
-constexpr int kButtonWidth = 68;
-constexpr int kButtonHeight = 20;
+using shopui::kWindowWidth;
+using shopui::kWindowHeight;
+using shopui::kListTop;
+using shopui::kListSideMargin;
+using shopui::kRowHeight;
+constexpr int kListBottomMargin = shopui::kCartFooter;
+constexpr int kButtonHeight = 26;
 
 std::string FormatNumber(unsigned long long value)
 {
@@ -119,8 +118,8 @@ int UIItemPurchaseWnd::GetVisibleRowCount() const
 
 UIItemPurchaseWnd::FooterLayout UIItemPurchaseWnd::GetFooterLayout() const
 {
-    if (g_session.m_shopUsesCash) return {94, m_h - 92, m_h - 74};
-    return {kListBottomMargin, m_h - 75, 0};
+    if (g_session.m_shopUsesCash) return {shopui::kCashFooter, m_h - 78, m_h - 56};
+    return {kListBottomMargin, m_h - 60, 0};
 }
 
 int UIItemPurchaseWnd::GetMaxViewOffset() const
@@ -149,14 +148,10 @@ int UIItemPurchaseWnd::HitTestDealRow(int x, int y) const
 RECT UIItemPurchaseWnd::GetButtonRect(ButtonId buttonId) const
 {
     switch (buttonId) {
-    case ButtonAdd:
-        return shopui::MakeRect(m_x + 10, m_y + m_h - 52, kButtonWidth, kButtonHeight);
-    case ButtonRemove:
-        return shopui::MakeRect(m_x + 84, m_y + m_h - 52, kButtonWidth, kButtonHeight);
     case ButtonConfirm:
-        return shopui::MakeRect(m_x + 10, m_y + m_h - 28, 104, kButtonHeight);
+        return shopui::MakeRect(m_x + 8, m_y + m_h - 34, 188, kButtonHeight);
     case ButtonCancel:
-        return shopui::MakeRect(m_x + 124, m_y + m_h - 28, 104, kButtonHeight);
+        return shopui::MakeRect(m_x + 204, m_y + m_h - 34, 108, kButtonHeight);
     default:
         return shopui::MakeRect(0, 0, 0, 0);
     }
@@ -164,7 +159,7 @@ RECT UIItemPurchaseWnd::GetButtonRect(ButtonId buttonId) const
 
 UIItemPurchaseWnd::ButtonId UIItemPurchaseWnd::HitTestButton(int x, int y) const
 {
-    for (int id = ButtonAdd; id <= ButtonCancel; ++id) {
+    for (int id = ButtonConfirm; id <= ButtonCancel; ++id) {
         const RECT rect = GetButtonRect(static_cast<ButtonId>(id));
         if (x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom) {
             return static_cast<ButtonId>(id);
@@ -189,6 +184,7 @@ void UIItemPurchaseWnd::ActivateButton(ButtonId buttonId)
         }
         break;
     case ButtonConfirm:
+        if (g_session.m_shopDealRows.empty()) return;
         g_modeMgr.SendMsg(CGameMode::GameMsg_RequestShopBuyList, 0, 0, 0);
         break;
     case ButtonCancel:
@@ -225,8 +221,8 @@ void UIItemPurchaseWnd::DrawNativeToHdc(HDC hdc)
 
     const RECT headerRect = shopui::MakeRect(listRect.left + 1, listRect.top + 1, listRect.right - listRect.left - 2, kRowHeight - 1);
     shopui::FillRectColor(hdc, headerRect, RGB(222, 229, 237));
-    shopui::DrawWindowTextRect(hdc, shopui::MakeRect(headerRect.left + 4, headerRect.top + 1, 70, headerRect.bottom - headerRect.top - 2), "Item", RGB(30, 30, 30), DT_LEFT | DT_VCENTER | DT_SINGLELINE);
-    shopui::DrawWindowTextRect(hdc, shopui::MakeRect(headerRect.left + 78, headerRect.top + 1, 32, headerRect.bottom - headerRect.top - 2), "Qty", RGB(30, 30, 30), DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+    shopui::DrawWindowTextRect(hdc, shopui::MakeRect(headerRect.left + 4, headerRect.top + 1, 120, headerRect.bottom - headerRect.top - 2), "Item", RGB(30, 30, 30), DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+    shopui::DrawWindowTextRect(hdc, shopui::MakeRect(headerRect.left + 146, headerRect.top + 1, 42, headerRect.bottom - headerRect.top - 2), "Qty", RGB(30, 30, 30), DT_CENTER | DT_VCENTER | DT_SINGLELINE);
     shopui::DrawWindowTextRect(hdc, shopui::MakeRect(headerRect.right - 108, headerRect.top + 1, 100, headerRect.bottom - headerRect.top - 2), "Cost", RGB(30, 30, 30), DT_RIGHT | DT_VCENTER | DT_SINGLELINE);
 
     const int visibleRows = GetVisibleRowCount();
@@ -246,13 +242,19 @@ void UIItemPurchaseWnd::DrawNativeToHdc(HDC hdc)
             shopui::FillRectColor(hdc, rowRect, RGB(226, 234, 244));
         }
 
+        if (auto* shop = g_windowMgr.m_itemShopWnd) {
+            if (const auto* icon = shop->GetItemIcon(row.itemInfo)) {
+                shopui::DrawBitmapPixelsTransparent(hdc, *icon,
+                    shopui::MakeRect(rowRect.left + 5, rowRect.top + 2, 24, 24));
+            }
+        }
         shopui::DrawWindowTextRect(hdc,
-            shopui::MakeRect(rowRect.left + 4, rowRect.top + 1, 70, rowRect.bottom - rowRect.top - 2),
+            shopui::MakeRect(rowRect.left + 34, rowRect.top + 1, 110, rowRect.bottom - rowRect.top - 2),
             shopui::GetItemDisplayName(row.itemInfo),
             RGB(26, 26, 26),
             DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
         shopui::DrawWindowTextRect(hdc,
-            shopui::MakeRect(rowRect.left + 78, rowRect.top + 1, 32, rowRect.bottom - rowRect.top - 2),
+            shopui::MakeRect(rowRect.left + 146, rowRect.top + 1, 42, rowRect.bottom - rowRect.top - 2),
             FormatNumber(row.quantity),
             RGB(48, 48, 48),
             DT_CENTER | DT_VCENTER | DT_SINGLELINE);
@@ -265,7 +267,7 @@ void UIItemPurchaseWnd::DrawNativeToHdc(HDC hdc)
 
     const auto footer = GetFooterLayout();
     const RECT totalLabelRect = shopui::MakeRect(m_x + 10, m_y + footer.totalTop, 80, 16);
-    const RECT totalValueRect = shopui::MakeRect(m_x + 90, m_y + footer.totalTop, 138, 16);
+    const RECT totalValueRect = shopui::MakeRect(m_x + 90, m_y + footer.totalTop, m_w - 100, 16);
     shopui::DrawWindowTextRect(hdc, totalLabelRect, "Total", RGB(36, 36, 36), DT_LEFT | DT_VCENTER | DT_SINGLELINE);
     shopui::DrawWindowTextRect(hdc, totalValueRect, FormatNumber(g_session.m_shopDealTotal), RGB(28, 60, 98), DT_RIGHT | DT_VCENTER | DT_SINGLELINE);
     if (g_session.m_shopUsesCash) {
@@ -275,8 +277,6 @@ void UIItemPurchaseWnd::DrawNativeToHdc(HDC hdc)
         shopui::DrawWindowTextRect(hdc, balanceRect, balance, RGB(28, 60, 98), DT_LEFT | DT_VCENTER | DT_SINGLELINE);
     }
 
-    DrawButton(hdc, GetButtonRect(ButtonAdd), "Add", m_hoverButton == ButtonAdd, m_pressedButton == ButtonAdd);
-    DrawButton(hdc, GetButtonRect(ButtonRemove), "Remove", m_hoverButton == ButtonRemove, m_pressedButton == ButtonRemove);
     DrawButton(hdc, GetButtonRect(ButtonConfirm), "Buy", m_hoverButton == ButtonConfirm, m_pressedButton == ButtonConfirm);
     DrawButton(hdc, GetButtonRect(ButtonCancel), "Cancel", m_hoverButton == ButtonCancel, m_pressedButton == ButtonCancel);
 
@@ -347,25 +347,24 @@ void UIItemPurchaseWnd::OnLBtnDown(int x, int y)
 
 void UIItemPurchaseWnd::OnLBtnDblClk(int x, int y)
 {
+    // The first click may already have removed a row and shifted the next one up.
     m_dragArmed = false;
-    const int rowIndex = HitTestDealRow(x, y);
-    if (rowIndex < 0) {
-        return;
-    }
-
-    g_session.m_shopSelectedDealRow = rowIndex;
-    const NPC_SHOP_DEAL_ROW& row = g_session.m_shopDealRows[static_cast<size_t>(rowIndex)];
-    RequestNpcShopQuantityTransfer(FindNpcShopSourceRow(row.sourceItemIndex, row.itemInfo.GetItemId()), true);
+    (void)x;
+    (void)y;
 }
 
 void UIItemPurchaseWnd::OnLBtnUp(int x, int y)
 {
+    const bool clicked = m_dragArmed && HitTestDealRow(x, y) == m_dragRow;
     m_dragArmed = false;
     const ButtonId releasedButton = HitTestButton(x, y);
     const ButtonId pressedButton = m_pressedButton;
     m_pressedButton = ButtonNone;
     UIFrameWnd::OnLBtnUp(x, y);
-    if (pressedButton != ButtonNone && releasedButton == pressedButton) {
+    if (clicked) {
+        const auto& row = g_session.m_shopDealRows[static_cast<size_t>(m_dragRow)];
+        RequestNpcShopQuantityTransfer(FindNpcShopSourceRow(row.sourceItemIndex, row.itemInfo.GetItemId()), true);
+    } else if (pressedButton != ButtonNone && releasedButton == pressedButton) {
         ActivateButton(pressedButton);
     }
 }
@@ -469,7 +468,7 @@ int UIItemPurchaseWnd::GetPressedButton() const
 
 bool UIItemPurchaseWnd::GetButtonRectForQt(int buttonId, RECT* outRect) const
 {
-    if (!outRect || buttonId < ButtonAdd || buttonId > ButtonCancel) {
+    if (!outRect || buttonId < ButtonConfirm || buttonId > ButtonCancel) {
         return false;
     }
 

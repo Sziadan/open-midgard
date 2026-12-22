@@ -264,12 +264,22 @@ constexpr JobTokenEntry kJobTokens[] = {
     { 10, "\xC1\xA6\xC3\xB6\xB0\xF8" },
     { 11, "\xC7\xE5\xC5\xCD" },
     { 12, "\xBE\xEE\xBC\xBC\xBD\xC5" },
+    { 13, "\xC6\xE4\xC4\xDA\xC6\xE4\xC4\xDA_\xB1\xE2\xBB\xE7" },
     { 14, "\xC5\xA9\xB7\xE7\xBC\xBC\xC0\xCC\xB4\xF5" },
     { 15, "\xB8\xF9\xC5\xA9" },
     { 16, "\xBC\xBC\xC0\xCC\xC1\xF6" },
     { 17, "\xB7\xCE\xB1\xD7" },
     { 18, "\xBF\xAC\xB1\xDD\xBC\xFA\xBB\xE7" },
     { 19, "\xB9\xD9\xB5\xE5" },
+    { 20, "\xB9\xAB\xC8\xF1" },
+    { 21, "\xBD\xC5\xC6\xE4\xC4\xDA\xC5\xA9\xB7\xE7\xBC\xBC\xC0\xCC\xB4\xF5" },
+    { 23, "\xBD\xB4\xC6\xDB\xB3\xEB\xBA\xF1\xBD\xBA" },
+    { 24, "\xB0\xC7\xB3\xCA" },
+    { 25, "\xB4\xD1\xC0\xDA" },
+    { 4046, "\xC5\xC2\xB1\xC7\xBC\xD2\xB3\xE2" },
+    { 4047, "\xB1\xC7\xBC\xBA" },
+    { 4048, "\xB1\xC7\xBC\xBA\xC0\xB6\xC7\xD5" },
+    { 4049, "\xBC\xD2\xBF\xEF\xB8\xB5\xC4\xBF" },
 };
 
 #include "JobNameTable.generated.inc"
@@ -733,11 +743,19 @@ std::string ResolveExistingPlayerBodyJobToken(int job, int sex)
     return fallback;
 }
 
+// Baby jobs share the adult sprite and clothing palette. The baby
+// sequence skips the wedding costume before Super Novice.
+int SharedBodyJob(int job)
+{
+    if (job >= 4023 && job <= 4044) return job - 4023;
+    return job == 4045 ? 23 : job;
+}
+
 std::string ResolvePlayerResourceJobToken(int job)
 {
-    if (job == JT_G_MASTER) {
-        return std::string(GetJobToken(0));
-    }
+    job = SharedBodyJob(job);
+    // The GM outfit has its own body token. Keep the Novice fallback for
+    // animation metadata and palettes separate from the ACT/SPR lookup.
 
     // Ref's body table aliases slots 51..57 to jobs 0..6. Our token
     // table is keyed by base job, so resolve these before the generic _H suffix.
@@ -854,6 +872,15 @@ std::string ResolvePlayerImfJobToken(int job)
 
 std::string ResolvePlayerPaletteJobToken(int job)
 {
+    job = SharedBodyJob(job);
+    // These palette stems differ from the sprite stems.
+    switch (job) {
+    case 14: return "\xC5\xA9\xB7\xE7";
+    case 21: return "\xC6\xE4\xC4\xDA\xC6\xE4\xC4\xDA_\xC5\xA9\xB7\xE7";
+    case 4048: return GetJobToken(4047);
+    default: break;
+    }
+
     if (job == JT_G_MASTER) {
         return std::string(GetJobToken(0));
     }
@@ -882,7 +909,7 @@ std::string ResolvePlayerPaletteJobToken(int job)
     return ResolvePlayerResourceJobToken(job);
 }
 
-int NormalizeHeadValue(int head, int job)
+int NormalizeHeadValue(int head, int job, int sex)
 {
     if (head == 0) {
         switch (job) {
@@ -895,8 +922,20 @@ int NormalizeHeadValue(int head, int job)
         default: return 1;
         }
     }
-    if (head < 1 || head > 25) {
-        return 13;
+    // The local client data can include additional hairstyles past the
+    // original 25. Preserve the old fallback on installations without them.
+    if (head < 1 || head > 42) return 13;
+    if (head > 25) {
+        static thread_local bool available[2][43]{};
+        auto& found = available[sex ? 1 : 0][head];
+        if (found) return head;
+        const char* token = GetSexToken(sex);
+        char path[260];
+        for (const char* ext : {"act", "spr"}) {
+            std::sprintf(path, "%s%s\\%s\\%d_%s.%s", kHumanSpriteRoot, kHeadDir, token, head, token, ext);
+            if (!ResourceExistsLocalFirst(path)) return 13;
+        }
+        found = true;
     }
     return head;
 }
@@ -3026,7 +3065,7 @@ char* CSession::GetPlayerBodySprName(int job, int sex, int weaponItemId, char* b
 char* CSession::GetHeadActName(int job, int* head, int sex, char* buf)
 {
     const int normalizedJob = NormalizeJob(job);
-    const int resolvedHead = NormalizeHeadValue(head ? *head : 0, normalizedJob);
+    const int resolvedHead = NormalizeHeadValue(head ? *head : 0, normalizedJob, sex);
     if (head) {
         *head = resolvedHead;
     }
@@ -3038,7 +3077,7 @@ char* CSession::GetHeadActName(int job, int* head, int sex, char* buf)
 char* CSession::GetHeadSprName(int job, int* head, int sex, char* buf)
 {
     const int normalizedJob = NormalizeJob(job);
-    const int resolvedHead = NormalizeHeadValue(head ? *head : 0, normalizedJob);
+    const int resolvedHead = NormalizeHeadValue(head ? *head : 0, normalizedJob, sex);
     if (head) {
         *head = resolvedHead;
     }
@@ -3152,7 +3191,7 @@ char* CSession::GetBodyPaletteName(int job, int sex, int palNum, char* buf)
 char* CSession::GetHeadPaletteName(int head, int job, int sex, int palNum, char* buf)
 {
     const int normalizedJob = NormalizeJob(job);
-    const int resolvedHead = NormalizeHeadValue(head, normalizedJob);
+    const int resolvedHead = NormalizeHeadValue(head, normalizedJob, sex);
     const char* sexToken = GetSexToken(sex);
     std::sprintf(buf, "%s\xB8\xD3\xB8\xAE%d_%s_%d.pal", kHeadPaletteRoot, resolvedHead, sexToken, palNum);
     return buf;
@@ -3739,6 +3778,7 @@ void CSession::LoadSourceCommandOptions()
     m_bMakeMissEffect=LoadSettingsIniInt("Option","m_bMakeMissEffect",1)!=0;
     // Source auto-attack owner; the options view reads this live field.
     m_isNoCtrl=LoadSettingsIniInt("Option","m_isNoCtrl",0)!=0;
+    m_isNoShift=LoadSettingsIniInt("Option","m_isNoShift",0)!=0;
     m_isFixedCamera=LoadSettingsIniInt("Option","g_isFixedCamera",0)!=0;
     const auto loadSnap = [](const char* key, const char* legacyKey, bool enabledByDefault) {
         int value = 0;
@@ -3758,6 +3798,7 @@ bool CSession::SaveSourceCommandOptions() const
     bool saved=SaveSettingsIniInt("Option","isEffectOn",m_isEffectOn);
     saved=SaveSettingsIniInt("Option","m_bMakeMissEffect",m_bMakeMissEffect) && saved;
     saved=SaveSettingsIniInt("Option","m_isNoCtrl",m_isNoCtrl) && saved;
+    saved=SaveSettingsIniInt("Option","m_isNoShift",m_isNoShift) && saved;
     saved=SaveSettingsIniInt("Option","g_isFixedCamera",m_isFixedCamera) && saved;
     saved=SaveSourceSnapOptions() && saved;
     return SaveSettingsIniInt("OptionWnd","FogOn",m_fogOn) && saved;

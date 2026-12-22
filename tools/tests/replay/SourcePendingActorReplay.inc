@@ -54,9 +54,17 @@
             armSource(30,1);Require(!ReplayTrySourceSkillOnActor(mode,&target,true,false,false),"harmful monster skill ignored Shift");
             g_session.m_isNoShift=1;Require(ReplayTrySourceSkillOnActor(mode,&target,true,false,false),"NoShift failed monster override");
             player.SendMsg(nullptr,13,0,0,0);Require(!ReplayTrySourceSkillOnActor(mode,&target,false,true,false),"Alt allowed ordinary monster skill");
-            g_session.m_isNoShift=0;armSource(28,1);
-            Require(!ReplayTrySourceSkillOnActor(mode,&target,false,false,false) && ReplayTrySourceSkillOnActor(mode,&target,true,false,false),
-                "good monster skill did not invert source Shift policy");player.SendMsg(nullptr,13,0,0,0);
+            for (int id : {28, 34, 29}) { // Heal, Blessing, Increase AGI
+                g_session.m_isNoShift=0;armSource(id,1);
+                Require(!ReplayTrySourceSkillOnActor(mode,&target,false,false,false) && ReplayTrySourceSkillOnActor(mode,&target,true,false,false),
+                    "support skill did not require Shift on monsters");
+                player.SendMsg(nullptr,13,0,0,0);
+                g_session.m_isNoShift=1;armSource(id,1);
+                Require(ReplayTrySourceSkillOnActor(mode,&target,false,false,false) && player.m_skillId==id,
+                    "No Shift did not allow a support skill on a monster");
+                player.SendMsg(nullptr,13,0,0,0);
+            }
+            g_session.m_isNoShift=0;
             CPc pc;pc.m_isPc=1;pc.m_gid=0x77000003;g_session.m_aid=pc.m_gid;
             armSource(28,1);Require(!ReplayTrySourceSkillOnActor(mode,&pc,false,false,false),"single-character skill selected canonical self");
             armSource(28,1,3,4);Require(ReplayTrySourceSkillOnActor(mode,&pc,false,false,false),"source ALL selector failed canonical self override");

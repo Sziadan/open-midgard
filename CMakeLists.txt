@@ -488,6 +488,11 @@ if(RO_BUILD_PACKET_REPLAY_TESTS)
     set_tests_properties(packet_compass_checks PROPERTIES TIMEOUT 30
         ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-compass-settings")
     add_test(NAME packet_npc_dialogue_actions_checks COMMAND packet_stream_replay_checks --npc-dialogue-actions-only)
+    if(RO_ENABLE_QT6_UI)
+        add_test(NAME packet_refine_checks COMMAND packet_stream_replay_checks --refine-only)
+        set_tests_properties(packet_refine_checks PROPERTIES TIMEOUT 30
+            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-refine-settings")
+    endif()
     add_test(NAME packet_trade_checks COMMAND packet_stream_replay_checks --trade-only)
     set_tests_properties(packet_trade_checks PROPERTIES TIMEOUT 60
         ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-trade-settings")

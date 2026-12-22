@@ -59,7 +59,10 @@
             std::list<unsigned int> pickupList;u32 pickupTick;int ctrlLock,leftHeld,hasHeld,lastMoveX,lastMoveY;
             u32 moveTick,attackRequestTick;
             int noShift;u32 aid,gid;int uiScale;
+            int oldPlayerX = g_session.m_playerPosX, oldPlayerY = g_session.m_playerPosY;
             ~RestorePetCaptureWorldInput(){
+                g_session.m_playerPosX = oldPlayerX;
+                g_session.m_playerPosY = oldPlayerY;
                 world.UnregisterActor(&monster);world.UnregisterActor(&player);
                 world.m_player=nullptr;world.m_attr=nullptr;
                 mode.m_world=oldWorld;mode.m_view=oldView;mode.m_canRotateView=canRotate;mode.m_runtimeActors=std::move(actors);
@@ -404,20 +407,31 @@
         Require(direction[0] == 0x85 && direction[1] == 0 && noContact(),
             "Shift-click on an NPC did not use only the selected turn request");
 
-        const std::array<u8, 7> contact{0x90, 0, 0x02, 0, 0x33, 0, 1};
-        std::array<u8, 7> captured{};
+        // Ref Do_ContactNpc requests a turn before contact, including with Ctrl.
+        // Use the fixture player's actual tile instead of a previous session's position.
+        g_session.m_playerPosX = g_session.m_playerPosY = -1;
+        const auto expectConversation = [&](const char* failure) {
+            std::array<u8, 11> turn{};
+            receiveFrame(turn);
+            Require(turn[0] == 0x85 && turn[1] == 0, "NPC contact was not preceded by a direction request");
+            // Ignore randomized padding. The NPC is due east (6), allowing a head turn.
+            const int head = turn[7] | (turn[8] << 8);
+            const int body = turn[10];
+            const int facing = (body + (head == 1 ? -1 : head == 2 ? 1 : 0) + 8) % 8;
+            Require(head <= 2 && body <= 7 && facing == 6, "NPC turn did not face the selected actor");
+            const std::array<u8, 7> contact{0x90, 0, 0x02, 0, 0x33, 0, 1};
+            std::array<u8, 7> captured{};
+            receiveFrame(captured);
+            Require(captured == contact && noContact(), failure);
+        };
         clickActorWithKey(VK_CONTROL, MK_CONTROL);
-        receiveFrame(captured);
-        Require(captured == contact && noContact(),
-            "Ctrl-click on an NPC did not send exactly one selected contact frame");
+        expectConversation("Ctrl-click on an NPC did not send exactly one selected contact frame");
 
         mode.m_lastMonGid = monster.m_gid;
         mode.m_lastLockOnMonGid = monster.m_gid;
         mode.m_isAutoMoveClickOn = 1;
         clickActor();
-        receiveFrame(captured);
-        Require(captured == contact && noContact(),
-            "NPC billboard click did not send exactly one selected contact frame");
+        expectConversation("NPC billboard click did not send exactly one selected contact frame");
         Require(!mode.m_lastMonGid && !mode.m_lastLockOnMonGid && !mode.m_isAutoMoveClickOn
             && !mode.m_isLeftButtonHeld && !mode.m_hasHeldMoveTarget,
             "NPC contact did not clear attack and movement intent");

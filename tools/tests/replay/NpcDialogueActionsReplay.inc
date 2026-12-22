@@ -470,3 +470,144 @@ void NpcDialogueActionsReplay()
     SkillPacketReplayAccess::Restore(oldMode, oldModeType);
     std::cout << "{\"case_id\":\"npc_dialogue_actions_retry\",\"contract_id\":\"PK25.03\",\"fixture_id\":\"PK25-03-selected-20080910-dialogue-actions\",\"receive_path\":\"production packet loop/router; actual say/menu/input/shop windows\",\"failed_actions_retain_interaction\":true,\"next_wire_hex\":\"b90044332211\",\"close_wire_hex\":\"460144332211\",\"menu_cancel_wire_hex\":\"b80044332211ff\",\"sparse_menu_choice3_wire_hex\":\"b8004433221103\",\"numeric_zero_wire_hex\":\"43014433221100000000\",\"string_wire_hex\":\"d5010b0044332211486900\",\"string_max_70_accept_71_reject\":true,\"shop_cancel_local_only_say_text_retained_on_handoff\":true,\"outcome\":\"PASS\"}" << std::endl;
 }
+
+#if RO_ENABLE_QT6_UI
+// Run --stylist-only from the game directory with the clothing GRF installed.
+void StylistReplay()
+{
+    g_readFolderFirst = 1;
+    ro::RegisterClientArchives(false);
+    ro::RegisterClientResources();
+    g_session.m_playerJob = 1;
+    g_session.m_sex = 1;
+    CGameMode mode;
+    mode.m_world = &g_world;
+    SkillPacketReplayAccess::SetCurrent(&mode);
+    auto& router = GetProductionGameModePacketRouter();
+    router.Clear();
+    RegisterDefaultGameModePacketHandlers(router);
+    auto& connection = *CRagConnection::instance();
+    LoopbackPeer peer(connection);
+    constexpr char options[] = " ~ Cloth color: ~ Hairstyle: ~ Hair color:OM-Stylist-v1 1 1 0 42 8 27";
+    auto frame = NpcIdFrame(0xb7, 4, kDialogueNpcId, 8 + sizeof(options));
+    frame[2] = static_cast<u8>(frame.size());
+    std::memcpy(frame.data()+8, options, sizeof(options));
+    Require(!g_world.GetGameActorByAID(kDialogueNpcId), "expected absent actor");
+    enum Scenario { Apply, Expired, Cancel, Timeout };
+    for (auto scenario : {Apply, Expired, Cancel, Timeout}) {
+        FeedNpcDialoguePacket(mode, peer, frame);
+        auto* menu = g_windowMgr.m_npcMenuWnd;
+        Require(menu && menu->Stylist(), "expected Qt Stylist with local assets");
+        int thumbnails = 0;
+        for (const auto& entry : menu->Stylist()->model.value("controls").toList()) {
+            const auto tile = entry.toMap();
+            if (tile.value("action").toInt() < UIStylist::Choice) continue;
+            const auto url = tile.value("sample").toString();
+            const auto prefix = QStringLiteral("image://openmidgard/");
+            Require(url.startsWith(prefix + "art/") && !ro::qtui::Artwork::lookup(url.mid(prefix.size())).isNull(),
+                "Stylist hairstyle tile missing its direct image");
+            ++thumbnails;
+        }
+        Require(thumbnails > 0, "Stylist did not project any hairstyles");
+        auto click = [&](int x, int y) {
+            menu->OnLBtnDown(menu->m_x+x,menu->m_y+y);
+            menu->OnLBtnUp(menu->m_x+x,menu->m_y+y);
+        };
+        click(455,55); // Clothing
+        click(512,310); // second page
+        click(490,176); // dye 27
+        Require(menu->Stylist()->packed()==101027, "clothing preview did not select #27");
+        if (scenario == Expired) StylistReplayAccess::Expire(*menu);
+        click(470,350);
+        if (scenario == Expired) {
+            Require(peer.ReceiveExact(14)==std::vector<u8>({0xb8,0,0x44,0x33,0x22,0x11,255,
+                0x90,0,0x44,0x33,0x22,0x11,1}), "expired Stylist did not renew conversation");
+            FeedNpcDialoguePacket(mode, peer, frame);
+        }
+        Require(peer.ReceiveExact(7)==std::vector<u8>({0xb8,0,0x44,0x33,0x22,0x11,4}),
+            "expected editor menu selection");
+        Require(menu->WaitingForStylist(kDialogueNpcId) && !menu->WaitingForStylist(kDialogueNpcId+1),
+            "editor was not bound to the menu NPC");
+        if (scenario == Timeout) {
+            StylistReplayAccess::Timeout(*menu);
+            menu->OnProcess();
+        } else if (scenario == Cancel) menu->HandleKeyDown(VK_ESCAPE);
+        else FeedNpcDialoguePacket(mode, peer, NpcIdFrame(0x142,2,kDialogueNpcId,6));
+        auto expected = NpcIdFrame(0x143,2,kDialogueNpcId,10);
+        const u32 value = (scenario == Cancel || scenario == Timeout) ? 0 : 101027;
+        for(int i=0;i<4;i++) expected[6+i] = static_cast<u8>(value >> (8*i));
+        Require(peer.ReceiveExact(10)==expected, "wrong Stylist numeric input");
+        Require(!menu->m_show && !mode.m_isOnQuest && !mode.m_lastNaid,
+            "editor retained the NPC conversation");
+    }
+    connection.Disconnect();
+    SkillPacketReplayAccess::SetCurrent(nullptr);
+    std::cout << "Stylist apply and cancel passed\n";
+}
+#endif
+
+#if RO_ENABLE_QT6_UI
+void RefineReplay()
+{
+    CGameMode mode;
+    mode.m_world = &g_world;
+    SkillPacketReplayAccess::SetCurrent(&mode);
+    auto& router = GetProductionGameModePacketRouter();
+    router.Clear();
+    RegisterDefaultGameModePacketHandlers(router);
+    auto& connection = *CRagConnection::instance();
+    LoopbackPeer peer(connection);
+    auto menu = [&](const std::string& options) {
+        auto frame = NpcIdFrame(0xb7, 4, kDialogueNpcId, 9 + options.size());
+        frame[2] = static_cast<u8>(frame.size());
+        frame[3] = static_cast<u8>(frame.size() >> 8);
+        std::memcpy(frame.data()+8, options.c_str(), options.size()+1);
+        FeedNpcDialoguePacket(mode, peer, frame);
+    };
+    menu("Armor:Weapon");
+    auto* wnd = g_windowMgr.m_npcMenuWnd;
+    Require(wnd && !wnd->Refine(), "ordinary gear menu triggered forge");
+    auto click = [&](int x, int y) {
+        wnd->OnLBtnDown(wnd->m_x+x,wnd->m_y+y);
+        wnd->OnLBtnUp(wnd->m_x+x,wnd->m_y+y);
+    };
+    auto expect = [&](u8 request) {
+        Require(peer.ReceiveExact(7)==std::vector<u8>({0xb8,0,0x44,0x33,0x22,0x11,2}),
+            "expected one blacksmith selection");
+        FeedNpcDialoguePacket(mode,peer,NpcIdFrame(0x142,2,kDialogueNpcId,6));
+        auto input = NpcIdFrame(0x143,2,kDialogueNpcId,10);
+        input[6]=request;
+        Require(peer.ReceiveExact(10)==input, "incorrect upgrade request");
+        Require(wnd->Refine()->phase==UIRefine::Result, "not waiting for result");
+    };
+    menu("Close:OM-Forge-v1 10000 0 0 0 2 2321 1 4 100 2000 985 5 3 1151 2 5 100 5000 984 2");
+    Require(wnd->Refine() && wnd->Refine()->selectedSlot()==2,"armor not selected");
+    click(472,310);
+    click(472,310); // duplicate during handshake
+    expect(22);
+    menu("Close:OM-Forge-v1 4000 1 2321 4 2 2321 4 4 60 2000 985 2 3 1151 2 5 100 5000 984 2");
+    Require(wnd->m_show && wnd->Refine()->selectedSlot()==2,"did not retain armor");
+    click(90,148);
+    Require(wnd->Refine()->selectedSlot()==3 && !wnd->Refine()->hit(450,310)
+        && !wnd->Refine()->hit(330,310),"insufficient stock or Zeny allowed upgrade");
+    click(90,90);
+    click(480,310);
+    Require(wnd->Refine()->hit(480,310)==UIRefine::Back && wnd->Refine()->phase==UIRefine::Ready,
+        "risk could be confirmed by repeating review click");
+    click(330,310);
+    expect(23);
+    menu("Close:OM-Forge-v1 2000 2 2321 4 3 1151 2 5 100 500 984 2");
+    Require(wnd->m_show && !wnd->Refine()->selectedSlot(),"broken gear silently retargeted");
+    click(60,90);
+    Require(wnd->Refine()->hit(450,310)==0, "bulk action allowed without enough ore");
+    click(320,310);
+    expect(31);
+    menu("Close:OM-Forge-v1 1500 1 1151 3 3 1151 3 5 100 500 984 1");
+    Require(wnd->Refine()->selectedSlot()==3,"weapon not retained after single upgrade");
+    wnd->HandleKeyDown(VK_ESCAPE);
+    Require(peer.ReceiveExact(7).back()==255 && !wnd->m_show && !mode.m_isOnQuest,"forge did not close");
+    connection.Disconnect();
+    SkillPacketReplayAccess::SetCurrent(nullptr);
+    std::cout << "Blacksmith replay passed\n";
+}
+#endif

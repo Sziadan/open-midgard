@@ -30,6 +30,7 @@ void CheckNpcShopQuantityUi(QGuiApplication& app,QQuickView& view,QtUiState* sta
     Require(input&&input->m_show&&input->IsGameNumberPromptFor(CGameMode::GameMsg_RequestShopAdjustDeal)
         &&state->npcInputVisible()&&g_session.m_shopDealRows.empty(),"stackable delay-consume did not open its count prompt");
     Require(!state->npcInputLabel().isEmpty()&&state->npcInputPlaceholder()=="amount","actual Qt quantity prompt is missing its label/placeholder");
+    Require(state->npcInputText() == "1", "buy quantity did not default to one");
     save("npc-delay-consume-prompt");
     const LPARAM field = MAKELPARAM(WORD(input->m_x + 48), WORD(input->m_y + 36));
     WindowProc(nullptr, WM_LBUTTONDOWN, MK_LBUTTON, field);
@@ -42,6 +43,16 @@ void CheckNpcShopQuantityUi(QGuiApplication& app,QQuickView& view,QtUiState* sta
     sync();
     auto* value = Find(view.rootObject(), "npcInputValue");
     Require(value && value->property("text").toString() == "2", "typed amount was not displayed");
+    g_windowMgr.OnKeyDown(VK_LEFT);
+    sync();
+    Require(value->property("cursorPosition").toInt() == 0, "quantity caret ignored Left");
+    g_windowMgr.OnChar('1');
+    sync();
+    Require(value->property("text").toString() == "12" && value->property("cursorPosition").toInt() == 1,
+        "quantity insertion did not follow the caret");
+    g_windowMgr.OnKeyDown(VK_DELETE);
+    sync();
+    Require(value->property("text").toString() == "1", "quantity Delete removed the wrong digit");
     input->m_isDirty = 0;
     Require(input->HandleKeyDown(VK_BACK) && input->m_isDirty, "Backspace did not refresh the amount");
     g_windowMgr.OnChar('3');
@@ -50,6 +61,12 @@ void CheckNpcShopQuantityUi(QGuiApplication& app,QQuickView& view,QtUiState* sta
     Require(input->HandleKeyDown(VK_RETURN),"native count confirmation was not handled");sync();
     Require(!state->npcInputVisible()&&g_session.m_shopDealRows.size()==1
         &&g_session.m_shopDealRows[0].quantity==3&&g_session.m_shopDealRows[0].itemInfo.m_num==3,"typed count did not reach production deal adjustment");
+    auto* cartIcon = Find(view.rootObject(), "npcShopBuyIcon_0");
+    Require(state->itemPurchaseButtons().size() == 2 && cartIcon && cartIcon->isVisible(),
+        "unexpected shop cart actions or missing icon");
+    const auto iconCenter = cartIcon->mapToScene(QPointF(cartIcon->width()/2, cartIcon->height()/2));
+    Require(view.grabWindow().pixelColor(iconCenter.toPoint()) == QColor("#dc781e"),
+        "identified item icon not painted in cart");
     save("npc-delay-consume-selected");
 #if RO_PLATFORM_WINDOWS
     ArgbDibSurface surface;Require(surface.EnsureSize(Width,Height),"NPC quantity native surface failed");

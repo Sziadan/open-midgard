@@ -1,0 +1,182 @@
+diff --git a/npc/merchants/refine.txt b/npc/merchants/refine.txt
+--- a/npc/merchants/refine.txt
++++ b/npc/merchants/refine.txt
+@@ -532,7 +532,7 @@
+ 		refineui();
+ 		end;
+ 	}else{
+-		callfunc "refinemain","Hollgrehenn",0;
++		callfunc "OM_Refine";
+ 		end;
+ 	}
+ }
+@@ -547,7 +547,7 @@
+ 		refineui();
+ 		end;
+ 	}else{
+-		callfunc "refinemain","Aragham",0;
++		callfunc "OM_Refine";
+ 		end;
+ 	}
+ }
+@@ -560,7 +560,7 @@
+ 		refineui();
+ 		end;
+ 	}else{
+-		callfunc "refinemain","Antonio",0;
++		callfunc "OM_Refine";
+ 		end;
+ 	}
+ }
+@@ -574,7 +574,7 @@
+ 		refineui();
+ 		end;
+ 	}else{
+-		callfunc "refinemain","Fredrik",0;
++		callfunc "OM_Refine";
+ 		end;
+ 	}
+ }
+@@ -587,7 +587,7 @@
+ 		refineui();
+ 		end;
+ 	}else{
+-		callfunc "refinemain","Lambert",0;
++		callfunc "OM_Refine";
+ 		end;
+ 	}
+ }
+@@ -601,7 +601,7 @@
+ 		refineui();
+ 		end;
+ 	}else{
+-		callfunc "refinemain","Manthasman Pruhag",0;
++		callfunc "OM_Refine";
+ 		end;
+ 	}
+ }
+@@ -616,7 +616,7 @@
+ 		refineui();
+ 		end;
+ 	}else{
+-		callfunc "refinemain","Fulerr",0;
++		callfunc "OM_Refine";
+ 		end;
+ 	}
+ }
+@@ -629,6 +629,115 @@
+ //= If you enable this function, be sure to edit the value of
+ //= .@safe to the max safe refine in refine.yml as well.
+ //============================================================
++// Open Midgard classic blacksmiths. Install immediately before refinemain.
++// The window uses the legacy menu and numeric input packets. Only the server
++// chooses the material, price, chance, maximum and item to be changed.
++function	script	OM_RefinePrice	{
++	.@slot = getarg(0);
++	.@fee = getequiprefinecost(.@slot, REFINE_COST_NORMAL, REFINE_ZENY_COST);
++	if (.@fee < 0 || !VIP_SCRIPT) return .@fee;
++	if (vip_status(VIP_STATUS_ACTIVE)) return .@fee;
++	if (getiteminfo(getequipid(.@slot), ITEMINFO_TYPE) == IT_ARMOR) return .@fee * 10;
++	switch (getequipweaponlv(.@slot)) {
++	case 1: return .@fee * 40;
++	case 2: return .@fee * 50;
++	default: return .@fee * 2;
++	}
++}
++
++function	script	OM_Refine	{
++	disable_items;
++	setarray .@slots[1], EQI_HEAD_TOP, EQI_ARMOR, EQI_HAND_R, EQI_HAND_L, EQI_GARMENT,
++		EQI_SHOES, EQI_ACC_L, EQI_ACC_R, EQI_HEAD_MID, EQI_HEAD_LOW;
++	while (1) {
++		.@rows$ = "";
++		for (.@i = 1; .@i <= 10; ++.@i) {
++			.@id[.@i] = 0;
++			.@p = .@slots[.@i];
++			if (!getequipisequiped(.@p) || !getequipisenableref(.@p)) continue;
++			.@item = getequipid(.@p);
++			.@type = getiteminfo(.@item, ITEMINFO_TYPE);
++			if (.@type == IT_WEAPON) {
++				.@wl = getequipweaponlv(.@p);
++				if (.@wl < 1 || .@wl > 4) continue;
++				.@safe[.@i] = 8 - .@wl;
++			} else if (.@type == IT_ARMOR && getequiparmorlv(.@p) == 1) {
++				.@safe[.@i] = 4;
++			} else continue;
++			// A two-handed weapon or multi-slot headgear is one item.
++			.@uid$[.@i] = getequipuniqueid(.@p);
++			.@duplicate = 0;
++			for (.@j = 1; .@j < .@i; ++.@j) {
++				if (.@id[.@j] != .@item) continue;
++				if ((.@uid$[.@i] != "" && .@uid$[.@i] != "0" && .@uid$[.@i] == .@uid$[.@j]) ||
++				    (.@i == 4 && .@j == 3 && (getiteminfo(.@item, ITEMINFO_LOCATIONS) & EQP_Both_Hand) == EQP_Both_Hand) ||
++				    (.@i >= 9 && (.@j == 1 || .@j == 9))) .@duplicate = 1;
++			}
++			if (.@duplicate) continue;
++			.@lv[.@i] = getequiprefinerycnt(.@p);
++			.@ore[.@i] = 0;
++			.@fee[.@i] = 0;
++			.@rate[.@i] = 0;
++			.@owned = 0;
++			if (.@lv[.@i] < 10) {
++				.@ore[.@i] = getequiprefinecost(.@p, REFINE_COST_NORMAL, REFINE_MATERIAL_ID);
++				.@fee[.@i] = callfunc("OM_RefinePrice", .@p);
++				.@rate[.@i] = getequippercentrefinery(.@p);
++				if (.@ore[.@i] <= 0 || .@fee[.@i] < 0 || .@rate[.@i] <= 0) continue;
++				.@owned = countitem(.@ore[.@i]);
++			}
++			.@id[.@i] = .@item;
++			for (.@j = 0; .@j < 4; ++.@j)
++				.@cards[.@i*4+.@j] = getequipcardid(.@p,.@j);
++			.@rows$ += " " + .@i + " " + .@item + " " + .@lv[.@i] + " " + .@safe[.@i] +
++				" " + .@rate[.@i] + " " + .@fee[.@i] + " " + .@ore[.@i] + " " + .@owned;
++		}
++		.@menu$ = "Close:OM-Forge-v1 " + Zeny + " " + .@result + " " + .@last + " " + .@level + .@rows$;
++		if (select(.@menu$) != 2) end;
++		input .@request,0,104;
++		if (!.@request) end;
++		.@i = .@request / 10;
++		.@action = .@request % 10;
++		if (.@i < 1 || .@i > 10 || .@action < 1 || .@action > 3) end;
++		if (!.@id[.@i] || .@lv[.@i] >= 10) end;
++		.@p = .@slots[.@i];
++		.@last = .@id[.@i];
++		.@level = .@lv[.@i];
++		.@result = 3; // offer changed
++		// 1 = guaranteed single step, 2 = safe batch, 3 = confirmed risk.
++		.@steps = 1;
++		if (.@action == 2) .@steps = .@safe[.@i] - .@level;
++		if (.@steps < 1 || (.@action == 3) != (.@rate[.@i] < 100)) continue;
++		if (Zeny < .@steps * .@fee[.@i] || countitem(.@ore[.@i]) < .@steps) {
++			.@result = 4;
++			continue;
++		}
++		.@c = .@i * 4;
++		for (.@step = 0; .@step < .@steps; ++.@step) {
++			if (!getequipisequiped(.@p) || !getequipisenableref(.@p)) break;
++			if (getequipuniqueid(.@p) != .@uid$[.@i] || callfunc("F_IsEquipIDHack", .@p, .@last) ||
++			    callfunc("F_IsEquipRefineHack", .@p, .@level) ||
++			    callfunc("F_IsEquipCardHack", .@p, .@cards[.@c], .@cards[.@c+1], .@cards[.@c+2], .@cards[.@c+3])) break;
++			// Stop before charging if a new level has a different quote.
++			if (.@level >= 10 || getequippercentrefinery(.@p) != .@rate[.@i] ||
++			    callfunc("OM_RefinePrice", .@p) != .@fee[.@i] ||
++			    getequiprefinecost(.@p, REFINE_COST_NORMAL, REFINE_MATERIAL_ID) != .@ore[.@i] ||
++			    Zeny < .@fee[.@i] || countitem(.@ore[.@i]) < 1) break;
++			delitem .@ore[.@i],1;
++			Zeny -= .@fee[.@i];
++			if (.@action == 3 && rand(100) >= .@rate[.@i]) {
++				failedrefitem .@p;
++				.@result = 2;
++				break;
++			}
++			successrefitem .@p;
++			.@level += 1;
++			.@result = (.@step + 1 == .@steps) ? 1 : 5;
++		}
++	}
++}
++
++
+ function	script	refinemain	{
+ 	disable_items;
+ 	.@npc_name$ = getarg(0);

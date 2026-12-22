@@ -66,6 +66,7 @@ UIAuctionWnd::UIAuctionWnd(int windowId)
         return edit;
     };
     m_query = addEdit(54, 52, 164, 23);
+    m_query->m_inputCodePage = ro::SelectedSourceTextCodePage();
     m_price = addEdit(112, 205, 119, 10);
     m_startPrice = addEdit(66, 52, 100, 10);
     m_buyNow = addEdit(237, 52, 100, 10);
@@ -165,6 +166,7 @@ QVariantMap UIAuctionWnd::QtDisplayData()
     for (auto* edit : {m_query, m_price, m_startPrice, m_buyNow, m_hours}) {
         if (!edit->m_show) continue;
         fields.append(QVariantMap{{"x",edit->m_x-m_x},{"y",edit->m_y-m_y},{"w",edit->m_w},{"h",edit->m_h},
+            {"cursor",int(QString::fromStdString(DisplayName(edit->m_text.substr(0, edit->CursorByte()))).size())},
             {"focused",g_windowMgr.m_editWindow == edit},{"text",QString::fromStdString(DisplayName(edit->GetText()))}});
     }
     if (m_sell) {

@@ -20,7 +20,7 @@
             {10,120},{0,121},{-1,107},{0,60},{11,164},{12,166}};
         Require(snapshot.m_cmdOnOffSet==live,"source23 live values/inversion/raw integers or fixed-zero entries differ");
         snapshot.LoadSourceCommandOptions();
-        Require(snapshot.m_isEffectOn && snapshot.m_bMakeMissEffect==1 && snapshot.m_isNoCtrl==0 && snapshot.m_isBattle==5
+        Require(snapshot.m_isEffectOn && snapshot.m_bMakeMissEffect==1 && snapshot.m_isNoCtrl==0 && !snapshot.m_isNoShift && snapshot.m_isBattle==5
             && !snapshot.m_isFixedCamera && snapshot.m_monsterSnapOnSkill
             && !snapshot.m_monsterSnapOnAttack && !snapshot.m_isItemSnap,
             "missing source preferences did not use selected defaults or reset unrelated state");
@@ -32,21 +32,21 @@
         Require(SaveSettingsIniInt("OptionWnd","SkillSnap",1) && SaveSettingsIniInt("OptionWnd","AttackSnap",0)
             && SaveSettingsIniInt("OptionWnd","ItemSnap",0),"conflicting legacy snap option setup failed");
         Require(SaveSettingsIniInt("Option","isEffectOn",-7) && SaveSettingsIniInt("Option","m_bMakeMissEffect",0)
-            && SaveSettingsIniInt("Option","m_isNoCtrl",9) && SaveSettingsIniInt("OptionWnd","NoCtrl",0)
+            && SaveSettingsIniInt("Option","m_isNoShift",1) && SaveSettingsIniInt("Option","m_isNoCtrl",9) && SaveSettingsIniInt("OptionWnd","NoCtrl",0)
             && SaveSettingsIniInt("OptionWnd","FogOn",0) && SaveSettingsIniInt("Option","g_isFixedCamera",-1)
             && SaveSettingsIniInt("Option","m_monsterSnapOn_Skill",0)
             && SaveSettingsIniInt("Option","m_monsterSnapOn_NoSkill",3)
             && SaveSettingsIniInt("Option","m_isItemSnap",-2),
             "source flag settings setup failed");
         snapshot.LoadSourceCommandOptions();
-        Require(snapshot.m_isEffectOn && snapshot.m_bMakeMissEffect==0 && snapshot.m_isNoCtrl==1 && !snapshot.m_fogOn
+        Require(snapshot.m_isEffectOn && snapshot.m_bMakeMissEffect==0 && snapshot.m_isNoCtrl==1 && snapshot.m_isNoShift==1 && !snapshot.m_fogOn
             && snapshot.m_isFixedCamera && !snapshot.m_monsterSnapOnSkill
             && snapshot.m_monsterSnapOnAttack && snapshot.m_isItemSnap,
             "source option normalization/ownership differs from reference");
-        snapshot.m_isEffectOn=false;snapshot.m_bMakeMissEffect=7;snapshot.m_isNoCtrl=-3;
+        snapshot.m_isEffectOn=false;snapshot.m_bMakeMissEffect=7;snapshot.m_isNoCtrl=-3;snapshot.m_isNoShift=0;
         Require(snapshot.SaveSourceCommandOptions(),"source command option save failed");
         CSession reloaded;reloaded.LoadSourceCommandOptions();
-        Require(!reloaded.m_isEffectOn && reloaded.m_bMakeMissEffect==1 && reloaded.m_isNoCtrl==1 && !reloaded.m_fogOn
+        Require(!reloaded.m_isEffectOn && reloaded.m_bMakeMissEffect==1 && reloaded.m_isNoCtrl==1 && !reloaded.m_isNoShift && !reloaded.m_fogOn
             && reloaded.m_isFixedCamera && LoadSettingsIniInt("Option","g_isFixedCamera",0)==1
             && !reloaded.m_monsterSnapOnSkill && reloaded.m_monsterSnapOnAttack && reloaded.m_isItemSnap
             && LoadSettingsIniInt("Option","m_monsterSnapOn_NoSkill",0)==1
@@ -55,7 +55,7 @@
         struct RestoreFlags {
             bool effect=g_session.m_isEffectOn,fog=g_session.m_fogOn,fixedCamera=g_session.m_isFixedCamera;
             bool skillSnap=g_session.m_monsterSnapOnSkill,attackSnap=g_session.m_monsterSnapOnAttack,itemSnap=g_session.m_isItemSnap;
-            int miss=g_session.m_bMakeMissEffect,noCtrl=g_session.m_isNoCtrl,sound=g_isSoundOn,soundMode=g_soundMode;
+            int miss=g_session.m_bMakeMissEffect,noCtrl=g_session.m_isNoCtrl,noShift=g_session.m_isNoShift,sound=g_isSoundOn,soundMode=g_soundMode;
             bool paused=CAudio::GetInstance()->IsBgmPaused();
             float volume=CAudio::GetInstance()->GetVolume();int bgm=CAudio::GetInstance()->GetBgmVolume();
             decltype(g_session.m_cmdOnOffSet) flags=g_session.m_cmdOnOffSet;
@@ -65,7 +65,7 @@
                 if(ownedTip)g_windowMgr.DeleteWindow(ownedTip);
                 if(ownedCommands)g_windowMgr.DeleteWindow(ownedCommands);
                 g_windowMgr.m_tipOfTheDayWnd=tip;g_windowMgr.m_commandListWnd=commands;
-                g_session.m_isEffectOn=effect;g_session.m_fogOn=fog;g_session.m_bMakeMissEffect=miss;g_session.m_isNoCtrl=noCtrl;
+                g_session.m_isEffectOn=effect;g_session.m_fogOn=fog;g_session.m_bMakeMissEffect=miss;g_session.m_isNoCtrl=noCtrl;g_session.m_isNoShift=noShift;
                 g_session.m_isFixedCamera=fixedCamera;
                 g_session.m_monsterSnapOnSkill=skillSnap;g_session.m_monsterSnapOnAttack=attackSnap;g_session.m_isItemSnap=itemSnap;
                 g_isSoundOn=sound;g_soundMode=soundMode;g_session.m_cmdOnOffSet=std::move(flags);

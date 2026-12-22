@@ -17,6 +17,7 @@ public:
     std::vector<PetInfoText> GetDisplayTexts() const;
     std::vector<PetInfoArtwork> GetFramePieces() const;
     const PetInfoArtwork& GetPortrait();
+    const shopui::BitmapPixels& GetPreparedPortrait() const { return m_portrait.bitmap; }
     UIPetCommandMenu* GetCommandMenu() const {return m_menu;}
     void RefreshReceivedName();
     void ShowCommandMenu();

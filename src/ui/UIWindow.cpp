@@ -1,4 +1,5 @@
 #include "UIWindow.h"
+#include "FieldCursor.h"
 #include "UIWindowMgr.h"
 
 #include "audio/Audio.h"
@@ -769,13 +770,14 @@ void UIEditCtrl::SetFrameColor(int r, int g, int b)
 void UIEditCtrl::SetText(const char* text)
 {
     const std::string nextText = text ? text : "";
-    if (m_text == nextText) {
+    if (m_text == nextText && CursorByte() == nextText.size()) {
         return;
     }
     m_text = nextText;
     if (m_maxchar > 0 && static_cast<int>(m_text.size()) > m_maxchar) {
         m_text.resize(static_cast<size_t>(m_maxchar));
     }
+    m_selectionCursor = static_cast<int>(m_text.size());
     Invalidate();
 }
 
@@ -793,43 +795,40 @@ void UIEditCtrl::OnLBtnDown(int x, int y)
     }
 }
 
+std::size_t UIEditCtrl::CursorByte() const
+{
+    return ro::FieldOffset(m_text, m_selectionCursor);
+}
+
+void UIEditCtrl::InsertText(std::string_view unit)
+{
+    if (unit.empty() || (m_maxchar > 0 && m_text.size() + unit.size() > static_cast<std::size_t>(m_maxchar)))
+        return;
+    if (m_type == 1 && unit.find_first_not_of("0123456789") != std::string_view::npos) return;
+    ro::InsertFieldText(m_text, m_selectionCursor, unit);
+    Invalidate();
+}
+
 void UIEditCtrl::OnChar(char c)
 {
-    const std::string before = m_text;
     if (c == '\b') {
-        if (!m_text.empty()) {
-            m_text.pop_back();
-        }
-    } else if (static_cast<unsigned char>(c) >= 0x20u) {
-        if (m_type == 1 && (c < '0' || c > '9')) {
-            return;
-        }
-        if (m_maxchar <= 0 || static_cast<int>(m_text.size()) < m_maxchar) {
-            m_text += c;
-        }
-    }
-    if (m_text != before) {
+        ro::EditFieldKey(m_text, m_selectionCursor, VK_BACK, m_utf8Text ? 65001 : m_inputCodePage);
         Invalidate();
+    } else if (static_cast<unsigned char>(c) >= 0x20u && c != 0x7f) {
+        InsertText(std::string_view(&c, 1));
     }
 }
 
 void UIEditCtrl::OnKeyDown(int virtualKey)
 {
-    switch(virtualKey)
-    {
-        case VK_BACK:
-        {
-            // Backspace
-            if (!m_text.empty())
-            {
-                m_text.pop_back();
-                Invalidate();
-            }
-        }
-        break;
-        default:
-            break;
+    if (virtualKey == VK_BACK) {
+#if !RO_PLATFORM_WINDOWS
+        OnChar('\b');
+#endif
+        return; // Windows sends WM_CHAR separately.
     }
+    if (ro::EditFieldKey(m_text, m_selectionCursor, virtualKey, m_utf8Text ? 65001 : m_inputCodePage))
+        Invalidate();
 }
 
 bool UIEditCtrl::CanReceiveKeyInput() const

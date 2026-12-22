@@ -4,3 +4,6 @@ build-mingw-preset-debug/open-midgard.exe filter=lfs diff=lfs merge=lfs -text
 # Qt resource files are embedded byte for byte.
 src/qtui/qml/**/*.qml text eol=lf
 src/qtui/data/skill_tree_catalog.json text eol=lf
+
+# Keep unified diffs portable and preserve their context prefixes.
+tools/rathena/patches/optional/*.patch text eol=lf whitespace=-space-before-tab,-blank-at-eol

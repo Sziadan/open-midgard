@@ -79,6 +79,23 @@ RoFrame {
         source: panel.visible ? "image://openmidgard/charselectpanel?rev=" + (panel.details.imageRevision || "0")
             + "&quality=" + (panel.details.spriteQuality || 0) : ""
     }
+    // Keep reservation badges above the shared sprite image, including on unselected cards.
+    Repeater {
+        model: characterSlots.entries.length
+        delegate: Rectangle {
+            required property int index
+            readonly property var entry: characterSlots.entries[index] || ({})
+            visible: !!entry.deletionQueued
+            x: entry.x - panel.x + 8; y: entry.y - panel.y + 9
+            width: 98; height: 18; radius: 6
+            color: "#992f41"; border.color: "#ffc4af"
+            RoLabel {
+                anchors.centerIn: parent
+                text: "Deletion queued"
+                font.pixelSize: 10; font.bold: true; color: "#ffffff"
+            }
+        }
+    }
     Repeater {
         id: pageButtons
         readonly property var entries: uiState.charSelectPageButtons || []

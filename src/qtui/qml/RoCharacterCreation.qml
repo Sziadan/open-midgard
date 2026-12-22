@@ -43,7 +43,10 @@ RoFrame {
         x: 62; y: 244; width: 100; height: 18
         editing: uiState.makeCharNameFocused
         RoFieldText {
+            objectName: "creationName"
+            caretName: "creationNameCaret"
             text: uiState.makeCharName
+            caretIndex: uiState.makeCharPanelData.nameCursor ?? text.length
         }
     }
 

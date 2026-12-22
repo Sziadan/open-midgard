@@ -110,6 +110,8 @@ class QtUiState : public QObject {
     Q_PROPERTY(QString cutinImageName READ cutinImageName NOTIFY cutinChanged)
     Q_PROPERTY(int cutinType READ cutinType NOTIFY cutinChanged)
     Q_PROPERTY(int cutinRevision READ cutinRevision NOTIFY cutinChanged)
+    Q_PROPERTY(QVariantMap refine READ refine NOTIFY refineChanged)
+    Q_PROPERTY(QVariantMap stylist READ stylist NOTIFY stylistChanged)
     Q_PROPERTY(bool npcMenuVisible READ npcMenuVisible NOTIFY npcMenuVisibleChanged)
     Q_PROPERTY(int npcMenuX READ npcMenuX NOTIFY npcMenuGeometryChanged)
     Q_PROPERTY(int npcMenuY READ npcMenuY NOTIFY npcMenuGeometryChanged)
@@ -140,6 +142,7 @@ class QtUiState : public QObject {
     Q_PROPERTY(int npcInputWidth READ npcInputWidth NOTIFY npcInputGeometryChanged)
     Q_PROPERTY(int npcInputHeight READ npcInputHeight NOTIFY npcInputGeometryChanged)
     Q_PROPERTY(QString npcInputLabel READ npcInputLabel NOTIFY npcInputTextChanged)
+    Q_PROPERTY(int npcInputCursor READ npcInputCursor NOTIFY npcInputTextChanged)
     Q_PROPERTY(QString npcInputText READ npcInputText NOTIFY npcInputTextChanged)
     Q_PROPERTY(QString npcInputPlaceholder READ npcInputPlaceholder NOTIFY npcInputTextChanged)
     Q_PROPERTY(bool npcInputOkPressed READ npcInputOkPressed NOTIFY npcInputButtonsChanged)
@@ -454,6 +457,18 @@ public:
     int npcMenuHoverIndex() const { return m_npcMenuHoverIndex; }
     bool npcMenuOkPressed() const { return m_npcMenuOkPressed; }
     bool npcMenuCancelPressed() const { return m_npcMenuCancelPressed; }
+    const QVariantMap& refine() const { return m_refine; }
+    void setRefine(const QVariantMap& value) {
+        if (m_refine == value) return;
+        m_refine = value;
+        emit refineChanged();
+    }
+    const QVariantMap& stylist() const { return m_stylist; }
+    void setStylist(const QVariantMap& value) {
+        if (m_stylist == value) return;
+        m_stylist = value;
+        emit stylistChanged();
+    }
     const QVariantList& npcMenuOptions() const { return m_npcMenuOptions; }
     const QVariantList& npcMenuButtons() const { return m_npcMenuButtons; }
     bool sayDialogVisible() const { return m_sayDialogVisible; }
@@ -475,6 +490,7 @@ public:
     int npcInputWidth() const { return m_npcInputWidth; }
     int npcInputHeight() const { return m_npcInputHeight; }
     const QString& npcInputLabel() const { return m_npcInputLabel; }
+    int npcInputCursor() const { return m_npcInputCursor; }
     const QString& npcInputText() const { return m_npcInputText; }
     const QString& npcInputPlaceholder() const { return m_npcInputPlaceholder; }
     bool npcInputOkPressed() const { return m_npcInputOkPressed; }
@@ -1181,11 +1197,12 @@ public:
         emit npcInputGeometryChanged();
     }
 
-    void setNpcInputText(const QString& label, const QString& text, const QString& placeholder = QString()) {
-        if (m_npcInputLabel == label && m_npcInputText == text && m_npcInputPlaceholder == placeholder) {
+    void setNpcInputText(const QString& label, const QString& text, const QString& placeholder = QString(), int cursor = -1) {
+        if (m_npcInputCursor == cursor && m_npcInputLabel == label && m_npcInputText == text && m_npcInputPlaceholder == placeholder) {
             return;
         }
         m_npcInputLabel = label;
+        m_npcInputCursor = cursor;
         m_npcInputText = text;
         m_npcInputPlaceholder = placeholder;
         emit npcInputTextChanged();
@@ -2301,6 +2318,8 @@ signals:
     void npcMenuSelectionChanged();
     void npcMenuHoverIndexChanged();
     void npcMenuButtonsChanged();
+    void refineChanged();
+    void stylistChanged();
     void npcMenuOptionsChanged();
     void sayDialogVisibleChanged();
     void sayDialogGeometryChanged();
@@ -2509,6 +2528,8 @@ private:
     int m_npcMenuHoverIndex = -1;
     bool m_npcMenuOkPressed = false;
     bool m_npcMenuCancelPressed = false;
+    QVariantMap m_refine;
+    QVariantMap m_stylist;
     QVariantList m_npcMenuOptions;
     QVariantList m_npcMenuButtons;
     bool m_sayDialogVisible = false;
@@ -2530,6 +2551,7 @@ private:
     int m_npcInputWidth = 0;
     int m_npcInputHeight = 0;
     QString m_npcInputLabel;
+    int m_npcInputCursor = -1;
     QString m_npcInputText;
     QString m_npcInputPlaceholder;
     bool m_npcInputOkPressed = false;

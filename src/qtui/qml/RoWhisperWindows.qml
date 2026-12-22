@@ -40,7 +40,7 @@ Item {
                 editing: !!window.modelData.focused
                 objectName: window.objectName+"Edit"
                 x: bounds.x; y: bounds.y; width: bounds.width; height: bounds.height; clip: true
-                RoFieldText { text: window.modelData.input; color: theme.ink; textFormat: Text.PlainText; font.family: theme.fontFamily; font.pixelSize: 12 }
+                RoFieldText { caretIndex: window.modelData.cursor ?? text.length; text: window.modelData.input; color: theme.ink; font.family: theme.fontFamily; font.pixelSize: 12 }
             }
             RoChromeButton { x: window.modelData.close.x; y: 3; width: window.modelData.close.width || 12; height: 12; label: "X"; titleControl: true }
             RoResizeGrip { x: window.modelData.resizer.x; y: window.modelData.resizer.y }

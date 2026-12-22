@@ -866,7 +866,7 @@ void UIItemWnd::OnLBtnDblClk(int x, int y)
 bool UIItemWnd::TryActivateItem(const ITEM_INFO& item)
 {
     if (g_session.IsStorageOpen()) {
-        return g_modeMgr.SendMsg(
+        return UIStorageWnd::TransferItem(
             CGameMode::GameMsg_RequestStorageStoreItem,
             static_cast<int>(item.m_itemIndex),
             (std::max)(1, item.m_num),
@@ -1129,24 +1129,8 @@ void UIItemWnd::DragAndDrop(int x, int y, const DRAG_INFO* const dragInfo)
     }
 
     if (dragInfo->source == static_cast<int>(DragSource::StorageWindow)) {
-        const int withdrawAmount = (std::max)(1, dragInfo->itemCount);
-        if (withdrawAmount > 1) {
-            if (auto* inputWnd = static_cast<UINpcInputWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_NPCINPUTWND))) {
-                inputWnd->OpenGameNumberPrompt(
-                    "Enter amount to retrieve",
-                    CGameMode::GameMsg_RequestStorageWithdrawItem,
-                    static_cast<msgparam_t>(dragInfo->itemIndex),
-                    static_cast<u32>(withdrawAmount),
-                    static_cast<u32>(withdrawAmount), nullptr, dragInfo->itemId);
-            }
-            return;
-        }
-
-        if (g_modeMgr.SendMsg(
-                CGameMode::GameMsg_RequestStorageWithdrawItem,
-                static_cast<int>(dragInfo->itemIndex),
-                withdrawAmount,
-                dragInfo->itemId) != 0) {
+        if (UIStorageWnd::TransferItem(CGameMode::GameMsg_RequestStorageWithdrawItem,
+                dragInfo->itemIndex, dragInfo->itemCount, dragInfo->itemId)) {
             Invalidate();
             if (g_windowMgr.m_storageWnd) {
                 g_windowMgr.m_storageWnd->Invalidate();

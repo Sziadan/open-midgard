@@ -78,6 +78,10 @@ add_library(ro_ui STATIC
     UISayDialogWnd.cpp
     UINpcMenuWnd.h
     UINpcMenuWnd.cpp
+    UIRefine.cpp
+    UIRefine.h
+    UIStylist.cpp
+    UIStylist.h
     UIPlayerContextMenuWnd.h
     UIPlayerContextMenuWnd.cpp
     UIJoinPartyAcceptWnd.h

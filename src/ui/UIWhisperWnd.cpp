@@ -137,7 +137,7 @@ bool UIWhisperWnd::WriteChatToFile(bool report)
     const auto notice=path.u8string()+" is Saved.";g_windowMgr.SendMsg(3,0,0,0);
     g_windowMgr.SendMsg(1,reinterpret_cast<msgparam_t>(notice.c_str()),65280);return true;
 }
-void UIWhisperWnd::SetInputText(const std::string& text){m_input=ro::chat::CleanInput(text,70,70);m_pendingUtf8.clear();Invalidate();}
+void UIWhisperWnd::SetInputText(const std::string& text){m_input=ro::chat::CleanInput(text,70,70);m_inputCursor = -1; m_pendingUtf8.clear();Invalidate();}
 bool UIWhisperWnd::SubmitInput()
 {
     const auto text=m_input;
@@ -199,11 +199,15 @@ void UIWhisperWnd::OnLBtnUp(int x,int y)
 void UIWhisperWnd::OnWheel(int delta){ScrollHistory(delta>=0?-3:3);}
 void UIWhisperWnd::OnChar(char c)
 {
-    if (ro::chat::EditFieldByte(m_input, m_pendingUtf8, c, 70))
+    if (ro::chat::EditFieldByte(m_input, m_inputCursor, m_pendingUtf8, c, 70))
         Invalidate();
 }
 void UIWhisperWnd::OnKeyDown(int key)
 {
+    if (key != VK_BACK && ro::EditFieldKey(m_input, m_inputCursor, key)) {
+        Invalidate();
+        return;
+    }
     if(key==VK_RETURN){SubmitInput();return;}
     if(key==VK_UP && m_historyBrowse>0)SetInputText(m_inputHistory[--m_historyBrowse]);
     else if(key==VK_DOWN && m_historyBrowse<static_cast<int>(m_inputHistory.size())){

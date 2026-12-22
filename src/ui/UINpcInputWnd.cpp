@@ -46,6 +46,12 @@ public:
         m_highSurrogate = 0;
     }
 
+    void SetShopDefault(const char* value)
+    {
+        SetText(value);
+        m_defaultSelected = true;
+    }
+
     void OnUtf16Character(char16_t character)
     {
         if (character >= 0xd800 && character <= 0xdbff) {
@@ -76,21 +82,11 @@ public:
             for (int shift = 6 * (count - 2), index = 1; shift >= 0; shift -= 6, ++index)
                 bytes[index] = static_cast<char>(0x80 | ((codePoint >> shift) & 0x3f));
         }
-        m_text.append(bytes, static_cast<std::size_t>(count));
-        Invalidate();
+        InsertText(std::string_view(bytes, static_cast<std::size_t>(count)));
     }
 
     void OnChar(char c) override
     {
-        if (m_utf8Text && c == '\b') {
-            if (!m_text.empty()) {
-                auto start = m_text.size() - 1;
-                while (start && (static_cast<unsigned char>(m_text[start]) & 0xc0) == 0x80) --start;
-                m_text.resize(start);
-                Invalidate();
-            }
-            return;
-        }
         if (c == '\b' || static_cast<unsigned char>(c) >= 0x20u) {
             ReplaceDefault();
         }
@@ -99,11 +95,11 @@ public:
 
     void OnKeyDown(int virtualKey) override
     {
-        if (m_utf8Text && virtualKey == VK_BACK) {
+        if (virtualKey == VK_BACK) {
             OnChar('\b');
             return;
         }
-        if (virtualKey == VK_BACK || virtualKey == VK_DELETE) {
+        if (virtualKey == VK_DELETE) {
             ReplaceDefault();
         } else if (virtualKey == VK_LEFT || virtualKey == VK_RIGHT || virtualKey == VK_HOME || virtualKey == VK_END) {
             m_defaultSelected = false;
@@ -113,14 +109,15 @@ public:
 
     void OnLBtnDown(int x, int y) override
     {
-        m_defaultSelected = false;
+        if (!m_owner.IsGameNumberPromptFor(CGameMode::GameMsg_RequestShopAdjustDeal))
+            m_defaultSelected = false;
         UIEditCtrl::OnLBtnDown(x, y);
     }
 
 private:
     void ReplaceDefault()
     {
-        if (m_defaultSelected && m_text == "0") SetText("");
+        if (m_defaultSelected) SetText("");
         m_defaultSelected = false;
     }
 
@@ -504,7 +501,8 @@ void UINpcInputWnd::OpenGameNumberPrompt(const char* label, int gameMessage, msg
     m_allowZero = allowZero;
     m_inputPlaceholder = placeholder ? placeholder : "";
 
-    if (!m_inputPlaceholder.empty()) {
+    const bool shopAmount = gameMessage == CGameMode::GameMsg_RequestShopAdjustDeal;
+    if (!shopAmount && !m_inputPlaceholder.empty()) {
         m_editCtrl->SetText("");
         return;
     }
@@ -512,7 +510,8 @@ void UINpcInputWnd::OpenGameNumberPrompt(const char* label, int gameMessage, msg
     char valueText[32]{};
     const u32 clampedInitialValue = maxValue > 0 ? (std::max)(allowZero ? 0u : 1u, (std::min)(initialValue, maxValue)) : initialValue;
     std::snprintf(valueText, sizeof(valueText), "%u", static_cast<unsigned int>(clampedInitialValue));
-    m_editCtrl->SetText(valueText);
+    if (shopAmount) static_cast<NpcPromptEditor*>(m_editCtrl)->SetShopDefault(valueText);
+    else m_editCtrl->SetText(valueText);
 }
 
 void UINpcInputWnd::HideInput()

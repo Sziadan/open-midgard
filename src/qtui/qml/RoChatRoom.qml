@@ -53,7 +53,7 @@ Item {
         objectName: "sourceChatRoomEdit"
         x: bounds.x || 0; y: bounds.y || 0; width: bounds.width || 0; height: bounds.height || 0
         clip: true
-        RoFieldText { text: room.roomData.input || ""; textFormat: Text.PlainText; color: theme.ink; font.pixelSize: 12 }
+        RoFieldText { caretIndex: room.roomData.cursor ?? text.length; text: room.roomData.input || ""; color: theme.ink; font.pixelSize: 12 }
     }
     RoChromeButton { x: (room.roomData.close || {}).x || 0; y: 3; width: 12; height: 12; label: "X"; titleControl: true }
     RoResizeGrip { x: (room.roomData.resizer || {}).x || 0; y: (room.roomData.resizer || {}).y || 0 }

@@ -624,6 +624,12 @@ bool UIMakeCharWnd::GetMakeCharDisplay(MakeCharDisplay* out) const
     MakeCharDisplay display{};
     display.name = m_nameEditCtrl && m_nameEditCtrl->GetText() ? m_nameEditCtrl->GetText() : "";
     display.nameFocused = m_nameEditCtrl && m_nameEditCtrl->m_hasFocus;
+#if RO_ENABLE_QT6_UI
+    if (m_nameEditCtrl) {
+        const auto bytes = m_nameEditCtrl->CursorByte();
+        display.nameCursor = static_cast<int>(QString::fromUtf8(display.name.data(), bytes).size());
+    }
+#endif
     for (int i = 0; i < 6; ++i) {
         display.stats[i] = m_stats[i];
     }
@@ -1259,7 +1265,7 @@ void UIMakeCharWnd::OnKeyDown(int virtualKey)
         SendMsg(nullptr, 6, 118, 0, 0);
     } else if (virtualKey == VK_ESCAPE) {
         SendMsg(nullptr, 6, 119, 0, 0);
-    } else if(m_nameEditCtrl->m_hasFocus) {
+    } else if (m_nameEditCtrl && m_nameEditCtrl->m_hasFocus) {
         m_nameEditCtrl->OnKeyDown(virtualKey);
     }
 }

@@ -12,6 +12,7 @@ public:
     UIWhisperWnd(std::string name,std::string title);
     const std::string& GetName() const { return m_name; }
     const std::string& GetTitle() const { return m_title; }
+    int GetInputCursor() const { return m_inputCursor; }
     const std::string& GetInputText() const { return m_input; }
     const std::vector<SubChatRow>& GetRows() const { return m_rows; }
     const std::vector<std::string>& GetInputHistory() const { return m_inputHistory; }
@@ -43,6 +44,7 @@ public:
     void OnKeyDown(int key) override;
     msgresult_t SendMsg(UIWindow*,int,msgparam_t,msgparam_t,msgparam_t) override;
 private:
+    int m_inputCursor = -1;
     std::string m_name,m_title,m_input,m_pendingUtf8;
     std::vector<SubChatRow> m_rows;
     std::vector<std::string> m_inputHistory;

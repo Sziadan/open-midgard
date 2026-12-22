@@ -4,6 +4,7 @@
 #include <list>
 #include <vector>
 #include <string>
+#include <string_view>
 
 void PlayUiButtonSound();
 bool LoadUiWindowPlacement(const char* windowName, int* x, int* y);
@@ -164,6 +165,9 @@ public:
     void SetFrameColor(int r, int g, int b);
     void SetText(const char* text);
     const char* GetText() const;
+    std::size_t CursorByte() const;
+    void InsertText(std::string_view unit);
+    int m_inputCodePage = 0;
     void OnDraw() override;
     void DrawNativeToHdc(HDC hdc);
     void OnLBtnDown(int x, int y) override;

@@ -42,6 +42,8 @@ public:
     bool IsPopupAtPoint(int x, int y) const;
     void DismissPopup();
     void ChoosePeople(int index);
+    int GetTitleCursor() const { return m_titleCursor; }
+    int GetPasswordCursor() const { return m_passwordCursor; }
     void SetTitleText(const std::string& text);
     void SetPasswordText(const std::string& text);
     void SetPrivate(bool privacy);
@@ -68,6 +70,7 @@ private:
     int m_people=20,m_displayPeople=5,m_popup=-1,m_popupFirst=0,m_pressed=0,m_hover=0,m_popupPressed=-1;
     int m_popupSelection = -1;
     int m_startX=0,m_startY=0,m_oldX=0,m_oldY=0;
+    int m_titleCursor = -1, m_passwordCursor = -1;
     std::string m_caption,m_title,m_password,m_suffix,m_classLabel,m_publicLabel,m_privateLabel,m_pendingUtf8;
     shopui::BitmapPixels m_titlebar,m_background;
     std::string m_titlebarUri,m_backgroundUri;

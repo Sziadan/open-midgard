@@ -1,0 +1,34 @@
+diff --git a/npc/custom/stylist.txt b/npc/custom/stylist.txt
+--- a/npc/custom/stylist.txt
++++ b/npc/custom/stylist.txt
+@@ -22,7 +22,29 @@
+ 		LOOK_CLOTHES_COLOR,
+ 		LOOK_HAIR,
+ 		LOOK_HAIR_COLOR;
+-	set .@s, select(" ~ Cloth color: ~ Hairstyle: ~ Hair color");
++	// The first three options retain the original flow for classic clients.
++	// Open Midgard edits locally, selecting option 4 only when Apply is pressed.
++	.@editor$ = "OM-Stylist-v1 " + getlook(LOOK_HAIR) + " " + getlook(LOOK_HAIR_COLOR) + " " + getlook(LOOK_CLOTHES_COLOR)
++		+ " " + .@Styles[2] + " " + .@Styles[3] + " " + .@Styles[1];
++	.@s = select(" ~ Cloth color: ~ Hairstyle: ~ Hair color:" + .@editor$);
++	if (.@s == 4) {
++		input .@value,0,10000000;
++		if (.@value <= 0 || .@value >= 10000000) end;
++		.@hair = .@value / 100000;
++		.@color = (.@value / 1000) % 100;
++		.@cloth = .@value % 1000;
++		// Validate the full appearance before changing any part of it.
++		if (.@hair < getbattleflag("min_hair_style") || .@hair > getbattleflag("max_hair_style") ||
++		    .@color < getbattleflag("min_hair_color") || .@color > getbattleflag("max_hair_color") ||
++		    .@cloth < getbattleflag("min_cloth_color") || .@cloth > getbattleflag("max_cloth_color")) {
++			message strcharinfo(0),"That style is no longer available.";
++			end;
++		}
++		if (.@hair != getlook(LOOK_HAIR)) setlook LOOK_HAIR,.@hair;
++		if (.@color != getlook(LOOK_HAIR_COLOR)) setlook LOOK_HAIR_COLOR,.@color;
++		if (.@cloth != getlook(LOOK_CLOTHES_COLOR)) setlook LOOK_CLOTHES_COLOR,.@cloth;
++		end;
++	}
+ 	set .@Revert, getlook(.@Look[.@s]);
+ 	set .@Style,1;
+ 	while(1) {

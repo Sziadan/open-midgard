@@ -77,14 +77,25 @@ RoFrame {
         id: auctionFields
         readonly property var entries: panel.auction.fields || []
         model: entries.length
-        RoDraftField {
+        RoField {
             required property int index
             readonly property var modelData: auctionFields.entries[index] || ({})
-            draft: modelData
-            scrollToEnd: true
+            readonly property var draft: modelData
+            editing: !!draft.focused
             x: draft.x; y: draft.y
             width: draft.w; height: draft.h
-            placeholder: draft.w === 164 ? "Item name or price" : ""
+            RoFieldText {
+                text: parent.draft.text || ""
+                caretIndex: parent.draft.cursor ?? text.length
+            }
+            RoLabel {
+                x: theme.textInset
+                anchors.verticalCenter: parent.verticalCenter
+                visible: parent.draft.w === 164 && !parent.draft.text && !parent.editing
+                text: "Item name or price"
+                color: theme.muted
+                font.pixelSize: theme.numberSize
+            }
         }
     }
     Rectangle {

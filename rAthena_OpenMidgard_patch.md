@@ -14,10 +14,47 @@ python tools/rathena/apply_openmidgard_patches.py PATH_TO_RATHENA
 
 The command checks every patch before it writes anything. A patch that is already present is skipped. If one patch does not match the tree, nothing is changed. `--check` only reports that result, and `--reverse` removes patches that are already applied.
 
-The series was taken from rAthena commit `b8a07a165e807fe9e250c31696ea586ed776c706` (2026-03-09). A newer rAthena still applies when the surrounding lines are unchanged. Git has to be installed. The rAthena directory does not have to be a clone.
+The core series was taken from rAthena commit `b8a07a165e807fe9e250c31696ea586ed776c706` (2026-03-09). A newer rAthena still applies when the surrounding lines are unchanged. Git has to be installed. The rAthena directory does not have to be a clone.
 
 The auction inventory patch at the end of this document is not part of that command.
 
+
+## Optional NPC windows
+
+The [Blacksmith](tools/rathena/patches/optional/10-blacksmith.patch) and [Stylist](tools/rathena/patches/optional/11-stylist.patch) patches are independent of the nine core patches. The helper skips both by default. These are server script changes for the Open Midgard Qt client. Ordinary rAthena dialogs still work on servers that leave their scripts unchanged.
+
+From the Open Midgard source root, run the following commands. Use either name alone for a single window.
+
+```text
+python tools/rathena/apply_openmidgard_patches.py PATH_TO_RATHENA --only blacksmith stylist --check
+python tools/rathena/apply_openmidgard_patches.py PATH_TO_RATHENA --only blacksmith stylist
+```
+
+Back up local NPC customizations before installing. The helper checks the selected patches together, skips installed patches and stops on conflicting edits.
+
+- **Blacksmith** updates `npc/merchants/refine.txt` for Hollgrehenn and six other standard smiths. It uses the classic script path with `feature.refineui` disabled. Check customized refine tables against the script’s safe limits of +4 for armor and +7, +6, +5 and +4 for weapon levels 1 through 4. Each safe step rechecks the price, material and success chance. Risky attempts require individual confirmation and can destroy the item and its cards.
+- **Stylist** updates `npc/custom/stylist.txt`. Ensure `npc: npc/custom/stylist.txt` is enabled in `npc/scripts_custom.conf`. To offer the extra dyes, set `max_cloth_color: 27` in `conf/import/battle_conf.txt` and distribute the updated `data_hp.grf` to players. The patches leave server configuration untouched.
+
+Restart the map server after installation or rollback. For already loaded scripts, use `@reloadnpcfile npc/merchants/refine.txt` and `@reloadnpcfile npc/custom/stylist.txt` as applicable. Run `@reloadbattleconf` if the dye limit changed.
+
+To remove both script patches, run the following command and revert any configuration changes you made separately.
+
+```text
+python tools/rathena/apply_openmidgard_patches.py PATH_TO_RATHENA --only blacksmith stylist --reverse
+```
+
+## Optional buff timers
+
+The [buff timer patch](tools/rathena/patches/optional/12-buff-timers.patch) enables countdowns for Open Midgard servers using the 20080910 Sakexe profile. Install it only if all clients on that profile accept the 25-byte `0x043f` packet. Unmodified September 2008 clients may lose packet synchronization.
+
+```text
+python tools/rathena/apply_openmidgard_patches.py PATH_TO_RATHENA --only buff-timers --check
+python tools/rathena/apply_openmidgard_patches.py PATH_TO_RATHENA --only buff-timers
+```
+
+Rebuild and restart the map server with `display_status_timers: yes`. Apply or refresh a timed buff such as Increase AGI. Its tooltip shows the remaining time and the icon fills clockwise during the final minute. Untimed statuses still show **Active**. Removal uses `0x0196` even when the status ends early.
+
+To disable the extension, set `display_status_timers: no` and reload the battle configuration. To remove the code, use `--only buff-timers --reverse`, rebuild and restart the map server.
 
 ## Packet Version Setup
 

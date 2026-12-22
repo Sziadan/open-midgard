@@ -11,6 +11,7 @@ Item {
     property var windowLayers: ({})
     property var view: uiState.commerceData || ({})
     property var dragItem: ({})
+    property bool shiftAtDrop: false
     property string dragFrom: ""
     property bool dragging: false
     readonly property var pending: view.quantityTransfer || null
@@ -73,11 +74,12 @@ Item {
         return "transfer"
     }
     function transfer(from, to, item) {
-        if (item.count > 1) {
+        const moveAll = (from === "cart" || to === "cart") && (view.wholeStack || shiftAtDrop)
+        if (item.count > 1 && !moveAll) {
             quantity.text = "1"
             send("quantityStart", {from:from, to:to, index:item.index, id:item.id})
         }
-        else send(transferAction(to), {from:from, to:to, index:item.index, id:item.id, amount:1})
+        else send(transferAction(to), {from:from, to:to, index:item.index, id:item.id, amount:moveAll ? item.count : 1})
     }
     function drop(to) {
         if (dragFrom === "cart" && to === "vending") send("offerVend", {index:dragItem.index})
@@ -165,8 +167,10 @@ Item {
             onReleased: function(event) {
                 if (hub.dragging) {
                     var p=mapToItem(hub,event.x,event.y)
+                    hub.shiftAtDrop = !!(event.modifiers & Qt.ShiftModifier)
                     if (!hub.dropAt(p.x,p.y) && hub.dragFrom==="inventory")
                         hub.send("externalDrop",{index:hub.dragItem.index,id:hub.dragItem.id,x:p.x,y:p.y})
+                    hub.shiftAtDrop = false
                     hub.dragging=false
                 }
                 else if (event.button===Qt.RightButton) { var p=mapToItem(hub,event.x,event.y);hub.send("describe",{from:tile.sourceKind,index:tile.item.index,id:tile.item.id,x:p.x+12,y:p.y+12}) }
@@ -244,6 +248,21 @@ Item {
                             label: ["Use", "Eqp", "Etc"][index]
                             onClicked: hub.send("inventoryTab", {tab:index})
                         }
+                    }
+                }
+                RoCheckBox {
+                    visible: bag.kind === "cart"
+                    objectName: visible ? "cartWholeStack" : ""
+                    x: 4; y: 4; width: 112; height: 24
+                    checked: !!hub.view.wholeStack
+                    label: "Whole stack"
+                    hovered: stackMouse.containsMouse
+                    pressed: stackMouse.pressed
+                    MouseArea {
+                        id: stackMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        onClicked: hub.send("toggleWholeStack", {})
                     }
                 }
                 RoFlickable {

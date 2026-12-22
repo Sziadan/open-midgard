@@ -32,6 +32,9 @@
 #if RO_ENABLE_QT6_UI
 #include "qtui/QtUiState.h"
 #include "qtui/QtUiRuntime.h"
+#include "main/ClientStartup.h"
+#include "ui/UIStylist.h"
+#include "ui/UIRefine.h"
 #include "qtui/GuildEmblemUpload.h"
 #include "world/Gr2Monster.h"
 #include "ui/UITransBalloonText.h"
@@ -121,6 +124,13 @@
 struct GroundItemReplayAccess {
     static void Update(CGameMode& mode) { mode.UpdateGroundItems(); }
 };
+
+#if RO_ENABLE_QT6_UI
+struct StylistReplayAccess {
+    static void Expire(UINpcMenuWnd& menu) { menu.m_openTick -= 61000; }
+    static void Timeout(UINpcMenuWnd& menu) { menu.m_applyTick -= 8100; }
+};
+#endif
 
 struct SkillPacketReplayAccess {
     static CMode* Current() { return g_modeMgr.m_curMode; }
@@ -3949,7 +3959,7 @@ void LoginCharacterDeletionReplay()
     }
     struct Refusal { u8 code; const char* message; };
     const Refusal refusals[] = {
-        {0, "Character deletion failed. The server reported a delete-key, eligibility, or database failure."},
+        {0, "The server refused deletion. Check the deletion key and any required waiting period. The server may also restrict deletion by level or have a database error."},
         {1, "Character deletion failed because the slot is no longer valid."},
         {2, "Character deletion is restricted by party or guild membership."},
         {255, "Character deletion failed (code 255)."}
@@ -18336,6 +18346,18 @@ int main(int argc,char** argv){try{
         CConnection::Cleanup();
         return 0;
     }
+#if RO_ENABLE_QT6_UI
+    if(argc>1 && std::string(argv[1])=="--refine-only") {
+        RefineReplay();
+        CConnection::Cleanup();
+        return 0;
+    }
+    if(argc>1 && std::string(argv[1])=="--stylist-only") {
+        StylistReplay();
+        CConnection::Cleanup();
+        return 0;
+    }
+#endif
     if(argc>1 && std::string(argv[1])=="--npc-dialogue-actions-only") { NpcDialogueActionsReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--guild-departure-only") { GuildDepartureReplay();CConnection::Cleanup();return 0; }
 #if RO_ENABLE_QT6_UI

@@ -8,6 +8,7 @@
 #include "session/Session.h"
 #include "ui/UIWindowMgr.h"
 #include "ui/UIItemWnd.h"
+#include "ui/UIStorageWnd.h"
 #include "ui/UIEquipWnd.h"
 #include "EquipmentLayoutForQt.h"
 #include "ui/UIItemInfoWnd.h"
@@ -266,6 +267,7 @@ void PopulateCommerceUi(QtUiState* ui,CGameMode& gameMode,bool suppressed){
         data.insert(QStringLiteral("quantityTransfer"), QVariantMap{{"item", row(*item)}, {"to", str(s.quantityTransfer->to)}});
     }
     data.insert(QStringLiteral("cart"), rows.cartWindow.get(s.cart, suppressed));
+    data.insert(QStringLiteral("wholeStack"), UIStorageWnd::WholeStack());
     data.insert(QStringLiteral("cartItems"), rows.cart.finish());
     data.insert(QStringLiteral("hasCart"), s.hasCart);
     data.insert(QStringLiteral("cartCount"), s.cartCount);
@@ -413,6 +415,10 @@ void PopulateCommerceUi(QtUiState* ui,CGameMode& gameMode,bool suppressed){
 void BindCommerceUi(QtUiState* ui){
     QObject::connect(ui,&QtUiState::commerceActionRequested,[](const QString& action,const QVariantMap& args){
         using namespace ro::commerce;
+        if (action == "toggleWholeStack") {
+            if (state.cart.visible) UIStorageWnd::ToggleWholeStack();
+            return;
+        }
         if(action=="describeCardSlot"){
             const int x=args.value("x").toInt(),y=args.value("y").toInt();
             g_windowMgr.OnRBtnDown(x,y);g_windowMgr.OnRBtnUp(x,y);return;

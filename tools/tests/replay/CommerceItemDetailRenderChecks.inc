@@ -251,6 +251,14 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
     receiveCart(cartStatus);
     expectCartFooter(QStringLiteral("1 / 100 slots · Weight 42 / 8000"));
     auto* overlay = Find(view.rootObject(), "commerceOverlay");
+    auto* stackOption = Find(view.rootObject(), "cartWholeStack");
+    Require(stackOption && stackOption->isVisible(), "cart whole stack checkbox missing");
+    const bool wasChecked = stackOption->property("checked").toBool();
+    for (bool expected : {!wasChecked, wasChecked}) {
+        uiState->commerceAction("toggleWholeStack", {});
+        sync();
+        Require(stackOption->property("checked").toBool() == expected, "cart whole stack toggle failed");
+    }
     auto* quantityDialog = Find(view.rootObject(), "commerceQuantityDialog");
     Require(overlay && quantityDialog && QMetaObject::invokeMethod(overlay, "transfer", Qt::DirectConnection,
         Q_ARG(QVariant, QVariant("cart")), Q_ARG(QVariant, QVariant("inventory")),

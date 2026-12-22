@@ -43,7 +43,7 @@ Item {
             x: 15; y: 22; width: 90; height: 16; clip: true
             RoFieldText {
                 objectName: "sourceChatRoomPasswordMask"
-                text: entries.passwordData.masked || ""; color: theme.ink; font.pixelSize: 12; font.family: theme.fontFamily; textFormat: Text.PlainText
+                caretIndex: entries.passwordData.cursor ?? text.length; text: entries.passwordData.masked || ""; color: theme.ink; font.pixelSize: 12; font.family: theme.fontFamily
             }
         }
         RoTextButton {

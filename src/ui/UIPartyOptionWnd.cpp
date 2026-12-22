@@ -214,6 +214,11 @@ UIPartyOptionWnd::UIPartyOptionWnd()
     Create(kWindowWidth, kWindowHeight);
     m_nameEditCtrl->Create(kNameFieldWidth, kNameFieldHeight);
     m_nameEditCtrl->m_maxchar = 23;
+#if RO_PLATFORM_WINDOWS
+    m_nameEditCtrl->m_inputCodePage = GetACP();
+#else
+    m_nameEditCtrl->m_inputCodePage = 65001;
+#endif
     m_nameEditCtrl->m_textR = 0;
     m_nameEditCtrl->m_textG = 0;
     m_nameEditCtrl->m_textB = 0;
@@ -507,6 +512,7 @@ bool UIPartyOptionWnd::GetDisplayDataForQt(DisplayData* outData) const
 
     outData->title = m_mode == ModeCreate ? "Create Party" : "Configure Party";
     outData->showNameEdit = m_mode == ModeCreate;
+    outData->nameCursor = m_mode == ModeCreate && m_nameEditCtrl ? static_cast<int>(m_nameEditCtrl->CursorByte()) : 0;
     outData->nameFocused = m_nameEditCtrl ? m_nameEditCtrl->m_hasFocus : false;
     outData->nameLabel = m_mode == ModeCreate ? "Party Name" : "Current Party";
     outData->nameValue = m_mode == ModeCreate
@@ -855,6 +861,7 @@ unsigned long long UIPartyOptionWnd::BuildVisualStateToken() const
     HashTokenValue(&hash, static_cast<unsigned long long>(m_x));
     HashTokenValue(&hash, static_cast<unsigned long long>(m_y));
     if (m_nameEditCtrl) {
+        HashTokenValue(&hash, m_nameEditCtrl->CursorByte());
         HashTokenString(&hash, m_nameEditCtrl->GetText());
         HashTokenValue(&hash, static_cast<unsigned long long>(m_nameEditCtrl->m_hasFocus ? 1 : 0));
     }

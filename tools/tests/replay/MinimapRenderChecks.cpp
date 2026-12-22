@@ -1,4 +1,5 @@
 #include "gamemode/GameMode.h"
+#include "gamemode/View.h"
 #include "gamemode/GameModePacket.h"
 #include "gamemode/LoginMode.h"
 #include "gamemode/Mode.h"
@@ -11,6 +12,10 @@
 #include "render3d/RenderBackend.h"
 #include "session/Session.h"
 #include "ui/UIMinimapWnd.h"
+#include "ui/UIOptionWnd.h"
+#include "ui/UIMakeCharWnd.h"
+#include "ui/UiScale.h"
+#include "core/SettingsIni.h"
 #include "ui/UIBasicInfoWnd.h"
 #include <chrono>
 #include "ui/UIInstanceWnd.h"
@@ -294,7 +299,15 @@ int main(int argc, char** argv) {
         view.resize(240,180);
         view.show();
         {
-            g_session.SetActiveStatusIcon(8, true, 0);
+            // Stock September Sakexe sends only an on/off flag. The optional
+            // server extension supplies the real duration in the 25-byte form.
+            Dispatch(mode, {0x96, 1, 12, 0, 1, 0, 0, 0, 1});
+            const auto timedBuff = [&](u32 duration) {
+                std::vector<u8> packet{0x3f, 4, 12, 0, 1, 0, 0, 0, 1};
+                packet.resize(25);
+                for (int i = 0; i < 4; ++i) packet[9 + i] = static_cast<u8>(duration >> (8 * i));
+                Dispatch(mode, packet);
+            };
             const auto syncBuff = [&](int x, int y) {
                 Require(adapter.syncGameplay(mode, RenderBackendType::LegacyDirect3D7,
                     RenderBackendType::LegacyDirect3D7, x, y), "buff sync failed");
@@ -307,7 +320,7 @@ int main(int argc, char** argv) {
             auto* group = view.rootObject()->findChild<QQuickItem*>("statusIconGroup");
             QPointer<QQuickItem> delegate;
             for (auto* item : group->childItems())
-                if (item->objectName() == "statusIcon8") delegate = item;
+                if (item->objectName() == "statusIcon12") delegate = item;
             Require(!delegate.isNull(), "buff delegate missing");
             const int x = first.value("x").toInt(), y = first.value("y").toInt();
             map.Move(60, 35);
@@ -316,13 +329,96 @@ int main(int argc, char** argv) {
             const auto hidden = syncBuff(x + 5, y + 5);
             Require(hidden.value("hovered").toBool() && hidden.value("x") == first.value("x")
                 && hidden.value("y") == first.value("y"), "hiding the map broke buff placement or hover");
-            g_session.SetActiveStatusIcon(8, true, 30000);
+            {
+                CView camera;
+                auto* previous = mode.m_view;
+                mode.m_view = &camera;
+                const auto checkHover = [&](const QString& line) {
+                    const auto icon = syncBuff(x + 5, y + 5);
+                    const auto expected = icon.value("name").toString() + "\n" + line;
+                    for (const auto& anchor : state->anchors())
+                        if (anchor.toMap().value("text").toString() == expected) return;
+                    Require(false, "buff tooltip missing or stale");
+                };
+                checkHover("Active");
+                timedBuff(9999);
+                checkHover("Active");
+                timedBuff(90000);
+                checkHover("Time left: 1:30");
+                timedBuff(3661000);
+                checkHover("Time left: 1:01:01");
+                mode.m_view = previous;
+            }
+            timedBuff(30000);
             const auto timed = syncBuff(0, 0);
             Require(delegate && delegate->parentItem() == group &&
                 delegate->property("modelData").toMap() == timed && timed.value("timed").toBool() &&
                 !timed.value("hovered").toBool() && timed.value("remainingMs").toInt() > 0,
                 "buff timer or hover update replaced the delegate or left stale data");
-            g_session.ClearActiveStatusIcons();
+            {
+                auto row = timed;
+                row["x"] = 20;
+                row["y"] = 20;
+                row["size"] = 64;
+                const auto capture = [&](int ms) {
+                    row["remainingMs"] = ms;
+                    state->setStatusIcons({row});
+                    return QtImage(app, view);
+                };
+                const auto clear = capture(60000);
+                const QPoint corners[] = {{72,32}, {72,72}, {32,72}, {32,32}};
+                for (int quarters = 1; quarters <= 4; ++quarters) {
+                    const auto frame = capture((4 - quarters) * 15000);
+                    for (int i = 0; i < 4; ++i) {
+                        const auto before = clear.pixelColor(corners[i]);
+                        const auto after = frame.pixelColor(corners[i]);
+                        Require(i < quarters ? after.red() > before.red() && after.blue() < before.blue()
+                                             : after == before, "buff countdown did not fill clockwise from noon");
+                    }
+                }
+                const auto refreshed = capture(90000);
+                for (auto point : corners)
+                    Require(refreshed.pixel(point) == clear.pixel(point), "refreshed buff retained countdown");
+            }
+            {
+                UIOptionWnd options;
+                options.SetShow(1);
+                UIOptionWnd::DisplayData display;
+                Require(options.GetDisplayDataForQt(&display) && display.sliders.size() == 2 &&
+                    display.sliders[1].label == "Buff icons", "missing independent buff slider");
+                const int ui = GetConfiguredUiScalePercent();
+                const int oldBuff = GetConfiguredBuffScalePercent();
+                const auto slider = display.sliders[1];
+                const int newBuff = oldBuff == 50 ? 200 : 50;
+                const int end = slider.x + (newBuff == 50 ? 1 : slider.width - 1);
+                options.OnLBtnDown(slider.x + slider.width / 2, slider.y + 2);
+                options.OnMouseMove(end, slider.y + 2);
+                options.OnLBtnUp(end, slider.y + 2);
+                Require(options.GetDisplayDataForQt(&display) && display.applyButton.visible &&
+                    display.sliders[1].value == newBuff && GetConfiguredBuffScalePercent() == oldBuff,
+                    "buff slider did not stage its change");
+                options.OnLBtnDown(display.applyButton.x + 2, display.applyButton.y + 2);
+                Require(GetConfiguredUiScalePercent() == ui && GetConfiguredBuffScalePercent() == newBuff &&
+                    LoadSettingsIniInt("OptionWnd", "BuffIconScalePercent", -1) == newBuff,
+                    "buff-only Apply changed UI scale or failed to save");
+                for (int scale : {50, 100, 125, 150, 200}) {
+                    SetRuntimeUiScalePercent(scale);
+                    const auto icon = syncBuff(0, 0);
+                    const int size = icon.value("size").toInt();
+                    const int right = icon.value("x").toInt() + size;
+                    const int mid = icon.value("y").toInt() + size / 2;
+                    const int rawRight = (right * scale + 99) / 100;
+                    const int rawMid = UiScaleLogicalToRawCoordinate(mid);
+                    Require(std::abs(size * scale - 56 * newBuff) <= scale / 2 &&
+                        syncBuff(rawRight - 1, rawMid).value("hovered").toBool() &&
+                        !syncBuff(rawRight, rawMid).value("hovered").toBool(), "buff size or hover changed with UI scale");
+                }
+                SetRuntimeUiScalePercent(ui);
+                SaveConfiguredBuffScalePercent(oldBuff);
+                std::cerr << "minimap-render: independent buff scaling passed\n";
+            }
+            Dispatch(mode, {0x96, 1, 12, 0, 1, 0, 0, 0, 0});
+            Require(!g_session.IsStatusIconActive(12), "early removal left a timed buff active");
             map.Move(0, 0);
             map.SetShow(1);
             adapter.syncGameplay(mode, RenderBackendType::LegacyDirect3D7, RenderBackendType::LegacyDirect3D7, 0, 0);
@@ -789,7 +885,10 @@ int main(int argc, char** argv) {
         Require(adapter.syncMenu(RenderBackendType::LegacyDirect3D7, RenderBackendType::LegacyDirect3D7),
             "Qt scheduled deletion reservation did not sync");
         const auto queuedCharacter = QtImage(app, view);
-        Require(visibleText(visibleText, view.rootObject(), QStringLiteral("Deletion queued")),
+        Require(state->charSelectSlots()[0].toMap().value("deletionQueued").toBool()
+            && !state->charSelectSlots()[1].toMap().value("deletionQueued").toBool()
+            && !state->charSelectSlots()[2].toMap().value("deletionQueued").toBool()
+            && visibleText(visibleText, view.rootObject(), QStringLiteral("Deletion queued")),
             "Qt selector did not show the selected character's deletion reservation");
         SaveImage(queuedCharacter, output + "/scheduled-deletion-queued.qt.png");
         characterMode.ApplyScheduledDeletionReply(0x082c, 1, {0x2c, 8, 1, 0, 0, 0, 1, 0, 0, 0});
@@ -881,6 +980,47 @@ int main(int argc, char** argv) {
         SaveImage(deletionImage, output + "/deleted-character-slot.qt.png");
         cases.push_back(QJsonObject{{"case","deleted character slot is selected and available in Qt"},{"outcome","PASS"}});
         g_windowMgr.DeleteWindow(g_windowMgr.m_selectCharWnd);
+        {
+            auto* creation = g_windowMgr.MakeWindow(UIWindowMgr::WID_MAKECHARWND);
+            creation->OnCreate(1024, 768);
+            const auto typeName = [](const std::string& value) {
+                for (char c : value) g_windowMgr.OnChar(c);
+            };
+            const auto checkName = [&](const std::string& value, int position) {
+                Require(adapter.syncMenu(RenderBackendType::LegacyDirect3D7, RenderBackendType::LegacyDirect3D7),
+                    "character name did not sync");
+                QtImage(app, view);
+                auto* field = view.rootObject()->findChild<QQuickItem*>("creationName");
+                auto* caret = view.rootObject()->findChild<QQuickItem*>("creationNameCaret");
+                Require(field && caret && caret->isVisible() && field->property("text").toString().toStdString() == value
+                    && caret->property("position").toInt() == position, "character name or caret position differs");
+                const auto rect = field->property("cursorRectangle").toRectF();
+                Require(rect.x() >= 0 && rect.x() <= field->width() + 1, "character name cursor scrolled out of view");
+                return caret->x();
+            };
+            const std::string name = "A\xc3\xa9" "B";
+            typeName(name);
+            const auto end = checkName(name, 3);
+            g_windowMgr.OnKeyDown(VK_LEFT);
+            Require(checkName(name, 2) < end, "left arrow did not move the name caret");
+            g_windowMgr.OnKeyDown(VK_LEFT);
+            checkName(name, 1);
+            g_windowMgr.OnChar('x');
+            checkName("Ax\xc3\xa9" "B", 2);
+            g_windowMgr.OnKeyDown(VK_RIGHT);
+            g_windowMgr.OnChar('\b');
+            checkName("AxB", 2);
+            g_windowMgr.OnKeyDown(VK_DELETE);
+            checkName("Ax", 2);
+            typeName(std::string(22, 'W'));
+            const auto longName = "Ax" + std::string(22, 'W');
+            checkName(longName, 24);
+            g_windowMgr.OnKeyDown(VK_HOME);
+            checkName(longName, 0);
+            g_windowMgr.OnKeyDown(VK_END);
+            checkName(longName, 24);
+            g_windowMgr.DeleteWindow(creation);
+        }
         SkillPacketReplayAccess::SetCurrent(&mode);
         cases.push_back(QJsonObject{{"case","character list opens populated and empty selection screens"},{"outcome","PASS"}});
         auto* wait = static_cast<UIWaitWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_WAITWND));

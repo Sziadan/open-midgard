@@ -72,6 +72,8 @@ RoFrame {
                 emphasize: true
                 RoFieldText {
                     x: 10
+                    caretName: loginField.password ? "loginPasswordCaret" : "loginAccountCaret"
+                    caretIndex: (loginField.password ? panel.info.passwordCursor : panel.info.accountCursor) ?? text.length
                     text: loginField.password ? panel.passwordMask.replace(/\*/g, "\u2022") : panel.accountId
                     font.pixelSize: 13
                     showCaret: parent.editing && panel.caretVisible

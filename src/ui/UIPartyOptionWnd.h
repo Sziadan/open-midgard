@@ -65,6 +65,7 @@ public:
     struct DisplayData {
         std::string title;
         bool showNameEdit = false;
+        int nameCursor = 0;
         bool nameFocused = false;
         std::string nameLabel;
         std::string nameValue;

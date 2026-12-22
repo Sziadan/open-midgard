@@ -4,7 +4,6 @@ import QtQuick
 RoField {
     id: field
     required property var draft
-    property bool scrollToEnd: false
     property string placeholder: ""
     RoTheme { id: theme }
     editing: !!draft.focused
@@ -23,7 +22,7 @@ RoField {
         }
         RoLabel {
             id: draftText
-            x: field.scrollToEnd ? Math.min(3, parent.width - width - 2) : 1
+            x: 1
             anchors.verticalCenter: parent.verticalCenter
             text: field.draft.text || ""
         }
@@ -39,7 +38,7 @@ RoField {
             active: field.hasCaret
             value: draftText.text
             position: field.draft.cursor || 0
-            x: field.scrollToEnd ? draftText.x + draftText.width : field.draft.cursor - 2
+            x: field.draft.cursor - 2
             anchors.verticalCenter: parent.verticalCenter
             width: 1
             height: Math.min(15, parent.height)

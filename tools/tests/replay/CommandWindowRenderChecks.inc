@@ -768,7 +768,7 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
         for (size_t index=0; index<std::size(options); ++index) {
             const auto& entry = options[index];
             const bool initial = g_session.*entry.setting;
-            Require(option->GetDisplayDataForQt(&display) && display.toggles.size()==4,
+            Require(option->GetDisplayDataForQt(&display) && display.toggles.size()==5,
                 "Game tab did not expose the three snap checkboxes");
             const auto toggle = display.toggles[index+1];
             Require(toggle.checked==initial,"native Options checkbox did not reflect the shared snap preference");
@@ -782,7 +782,7 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
             Require(adapter.syncGameplay(mode,RenderBackendType::LegacyDirect3D7,
                 RenderBackendType::LegacyDirect3D7,0,0),"Options snap projection failed");
             const auto rows = state->optionData().value("toggles").toList();
-            Require(rows.size()==4 && rows[static_cast<qsizetype>(index+1)].toMap().value("checked").toBool()==initial,
+            Require(rows.size()==5 && rows[static_cast<qsizetype>(index+1)].toMap().value("checked").toBool()==initial,
                 "passive Qt checkbox did not refresh after the snap alias");
         }
         g_windowMgr.DeleteWindow(option);

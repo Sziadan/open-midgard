@@ -121,6 +121,22 @@ constexpr int kCheckIdAttack = 404;
 constexpr int kCheckIdSkill = 405;
 constexpr int kCheckIdItem = 406;
 constexpr int kCheckIdFog = 407;
+constexpr int kCheckIdNoShift = 408;
+constexpr int kNoShiftRow = 4;
+constexpr char kNoShiftLabel[] = "No Shift (support skills on enemies)";
+
+void SetNoShiftOption(bool enabled)
+{
+    g_session.m_isNoShift = enabled;
+    for (auto& flag : g_session.m_cmdOnOffSet) {
+        if (flag.second == 105) { // /noshift
+            flag.first = enabled;
+            break;
+        }
+    }
+    if (g_windowMgr.m_commandListWnd) g_windowMgr.m_commandListWnd->Invalidate();
+}
+
 
 constexpr std::array<RenderBackendType, 4> kRendererEntries = {
     RenderBackendType::LegacyDirect3D7,
@@ -597,6 +613,7 @@ UIOptionWnd::UIOptionWnd()
       m_attackSnapCheckBox(nullptr),
       m_skillSnapCheckBox(nullptr),
       m_itemSnapCheckBox(nullptr),
+      m_noShiftCheckBox(nullptr),
       m_fogCheckBox(nullptr),
       m_orgHeight(kDefaultHeight),
       m_bgmVolume(100),
@@ -605,8 +622,9 @@ UIOptionWnd::UIOptionWnd()
       m_soundEnabled(1),
       m_noCtrl(0),
       m_fogEnabled(1),
-            m_guiScalePercent(GetConfiguredUiScalePercent()),
-            m_appliedGuiScalePercent(GetConfiguredUiScalePercent()),
+      m_guiScalePercent(GetConfiguredUiScalePercent()),
+      m_appliedGuiScalePercent(GetConfiguredUiScalePercent()),
+      m_buffScalePercent(GetConfiguredBuffScalePercent()),
       m_collapsed(0),
       m_activeTab(TabId_Game),
       m_captureShortcutBinding(-1),
@@ -903,6 +921,7 @@ void UIOptionWnd::LoadSettings()
     m_activeTab = LoadSettingsIniInt(kOptionWndSection, kOptionWndTabValue, m_activeTab);
     m_guiScalePercent = GetConfiguredUiScalePercent();
     m_appliedGuiScalePercent = m_guiScalePercent;
+    m_buffScalePercent = GetConfiguredBuffScalePercent();
 
     RefreshSourceControls();
     // A login-to-world transition can recreate Options before the client
@@ -986,6 +1005,7 @@ void UIOptionWnd::SaveSettings() const
     SaveSettingsIniInt(kOptionWndSection, kOptionWndSoundOnValue, m_soundEnabled != 0 ? 1 : 0);
     SaveSettingsIniInt(kOptionWndSection, kOptionWndNoCtrlValue, m_noCtrl != 0 ? 1 : 0);
     SaveSettingsIniInt("Option", "m_isNoCtrl", g_session.m_isNoCtrl);
+    SaveSettingsIniInt("Option", "m_isNoShift", g_session.m_isNoShift);
     g_session.SaveSourceSnapOptions();
     SaveSettingsIniInt(kOptionWndSection, kOptionWndFogOnValue, m_fogEnabled != 0 ? 1 : 0);
     SaveSettingsIniInt(kOptionWndSection, kOptionWndCollapsedValue, m_collapsed != 0 ? 1 : 0);
@@ -997,20 +1017,23 @@ void UIOptionWnd::SaveSettings() const
 
 bool UIOptionWnd::HasPendingUiScaleApply() const
 {
-    return ClampUiScalePercent(m_guiScalePercent) != ClampUiScalePercent(m_appliedGuiScalePercent);
+    return ClampUiScalePercent(m_guiScalePercent) != ClampUiScalePercent(m_appliedGuiScalePercent)
+        || m_buffScalePercent != GetConfiguredBuffScalePercent();
 }
 
 void UIOptionWnd::ApplyPendingUiScale()
 {
     const int nextPercent = ClampUiScalePercent(m_guiScalePercent);
     const int previousPercent = ClampUiScalePercent(m_appliedGuiScalePercent);
-    if (nextPercent == previousPercent) {
-        return;
-    }
+    if (!HasPendingUiScaleApply()) return;
 
-    m_appliedGuiScalePercent = nextPercent;
-    g_windowMgr.RepositionManagedWindowsForUiScale(previousPercent, nextPercent);
-    SetRuntimeUiScalePercent(nextPercent);
+    // Save even on a UI-only change to pin the original icon size across restarts.
+    SaveConfiguredBuffScalePercent(m_buffScalePercent);
+    if (nextPercent != previousPercent) {
+        m_appliedGuiScalePercent = nextPercent;
+        g_windowMgr.RepositionManagedWindowsForUiScale(previousPercent, nextPercent);
+        SetRuntimeUiScalePercent(nextPercent);
+    }
     LayoutControls();
     Invalidate();
     SaveSettings();
@@ -1019,7 +1042,8 @@ void UIOptionWnd::ApplyPendingUiScale()
 void UIOptionWnd::DiscardPendingUiScale()
 {
     const int appliedPercent = ClampUiScalePercent(m_appliedGuiScalePercent);
-    if (m_guiScalePercent != appliedPercent) {
+    if (HasPendingUiScaleApply()) {
+        m_buffScalePercent = GetConfiguredBuffScalePercent();
         m_guiScalePercent = appliedPercent;
         Invalidate();
     }
@@ -1093,6 +1117,12 @@ void UIOptionWnd::LayoutControls()
         m_itemSnapCheckBox->SetShow(showGame ? 1 : 0);
         m_itemSnapCheckBox->SetCheck(g_session.m_isItemSnap);
     }
+    if (m_noShiftCheckBox) {
+        const RECT toggleRect = GetGameToggleRect(kNoShiftRow);
+        m_noShiftCheckBox->Move(toggleRect.left, toggleRect.top);
+        m_noShiftCheckBox->SetShow(showGame ? 1 : 0);
+        m_noShiftCheckBox->SetCheck(g_session.m_isNoShift);
+    }
     if (m_fogCheckBox) {
         const RECT toggleRect = GetFogToggleRect();
         m_fogCheckBox->Move(toggleRect.left, toggleRect.top);
@@ -1153,7 +1183,8 @@ int UIOptionWnd::SliderValueFromMouseX(int mouseX) const
         sliderRect = GetSoundSliderRect();
         break;
     case DragMode_GuiScaleSlider:
-        sliderRect = GetGuiScaleSliderRect();
+    case DragMode_BuffScaleSlider:
+        sliderRect = m_dragMode == DragMode_BuffScaleSlider ? GetBuffScaleSliderRect() : GetGuiScaleSliderRect();
         minValue = kUiScaleMinPercent;
         maxValue = kUiScaleMaxPercent;
         break;
@@ -1325,9 +1356,17 @@ RECT UIOptionWnd::GetSoundSliderRect() const
 RECT UIOptionWnd::GetGuiScaleSliderRect() const
 {
     RECT contentRect = GetContentRect();
-    if (IsQtUiRuntimeEnabled()) return {contentRect.left + 20, contentRect.top + 245, contentRect.right - 62, contentRect.top + 263};
-    RECT rc = { contentRect.left + 66, contentRect.top + 120, contentRect.right - 52, contentRect.top + 134 };
-    return rc;
+    if (IsQtUiRuntimeEnabled()) return {contentRect.left + 102, contentRect.top + 220, contentRect.right - 62, contentRect.top + 238};
+    return {contentRect.left + 88, contentRect.top + 120, contentRect.right - 52, contentRect.top + 134};
+}
+
+RECT UIOptionWnd::GetBuffScaleSliderRect() const
+{
+    RECT rect = GetGuiScaleSliderRect();
+    const int offset = IsQtUiRuntimeEnabled() ? 30 : 26;
+    rect.top += offset;
+    rect.bottom += offset;
+    return rect;
 }
 
 RECT UIOptionWnd::GetAudioToggleRect(int toggleIndex) const
@@ -1341,7 +1380,7 @@ RECT UIOptionWnd::GetAudioToggleRect(int toggleIndex) const
 RECT UIOptionWnd::GetGameToggleRect(int toggleIndex) const
 {
     const RECT contentRect = GetContentRect();
-    const int top = contentRect.top + (IsQtUiRuntimeEnabled() ? 44 + toggleIndex * 32 : 16 + toggleIndex * 26);
+    const int top = contentRect.top + (IsQtUiRuntimeEnabled() ? 44 + toggleIndex * 26 : 12 + toggleIndex * 21);
     RECT rc = { contentRect.left + 16, top, contentRect.left + 16 + kToggleSize, top + kToggleSize };
     return rc;
 }
@@ -1387,9 +1426,9 @@ void UIOptionWnd::DrawSlider(HDC hdc,
     SetBkMode(hdc, TRANSPARENT);
     SetTextColor(hdc, RGB(0, 0, 0));
 #if RO_ENABLE_QT6_UI
-    DrawUiOptionText(hdc, sliderRect.left - 44, sliderRect.top - 1, label, RGB(0, 0, 0));
+    DrawUiOptionText(hdc, m_activeTab == TabId_Game ? GetContentRect().left + 12 : sliderRect.left - 44, sliderRect.top - 1, label, RGB(0, 0, 0));
 #else
-    TextOutA(hdc, sliderRect.left - 44, sliderRect.top - 1, label, static_cast<int>(std::strlen(label)));
+    TextOutA(hdc, m_activeTab == TabId_Game ? GetContentRect().left + 12 : sliderRect.left - 44, sliderRect.top - 1, label, static_cast<int>(std::strlen(label)));
 #endif
 
     if (valueText && *valueText) {
@@ -1731,6 +1770,7 @@ void UIOptionWnd::OnCreate(int cx, int cy)
         m_attackSnapCheckBox = makeCheckBox(kCheckIdAttack, g_session.m_monsterSnapOnAttack);
         m_skillSnapCheckBox = makeCheckBox(kCheckIdSkill, g_session.m_monsterSnapOnSkill);
         m_itemSnapCheckBox = makeCheckBox(kCheckIdItem, g_session.m_isItemSnap);
+        m_noShiftCheckBox = makeCheckBox(kCheckIdNoShift, g_session.m_isNoShift);
         m_fogCheckBox = makeCheckBox(kCheckIdFog, m_fogEnabled);
     }
 
@@ -1857,6 +1897,14 @@ void UIOptionWnd::OnDraw()
 #endif
             }
 
+            if (m_noShiftCheckBox) {
+#if RO_ENABLE_QT6_UI
+                DrawUiOptionText(hdc, m_noShiftCheckBox->m_x + 18, m_noShiftCheckBox->m_y - 1, kNoShiftLabel, RGB(0, 0, 0));
+#else
+                TextOutA(hdc, m_noShiftCheckBox->m_x + 18, m_noShiftCheckBox->m_y - 1, kNoShiftLabel, sizeof(kNoShiftLabel) - 1);
+#endif
+            }
+
             const std::string guiScaleText = FormatPercentText(m_guiScalePercent);
             DrawSlider(hdc,
                 GetGuiScaleSliderRect(),
@@ -1865,6 +1913,8 @@ void UIOptionWnd::OnDraw()
                 kUiScaleMaxPercent,
                 "UI scale",
                 guiScaleText.c_str());
+            DrawSlider(hdc, GetBuffScaleSliderRect(), m_buffScalePercent,
+                kUiScaleMinPercent, kUiScaleMaxPercent, "Buff icons", FormatPercentText(m_buffScalePercent).c_str());
 
             if (HasPendingUiScaleApply()) {
                 DrawHeaderButton(hdc, GetApplyButtonRect(), "Apply");
@@ -1974,12 +2024,13 @@ bool UIOptionWnd::UsesHandCursor(int x, int y) const
         if (hit(GetTabRect(i))) return true;
     if (hit(GetRestartButtonRect()) && HasPendingGraphicsRestart()) return true;
     if (m_activeTab == TabId_Game) {
-        for (int i = 0; i < 4; ++i) {
+        for (int i = 0; i <= kNoShiftRow; ++i) {
             RECT toggle = GetGameToggleRect(i);
             if (IsQtUiRuntimeEnabled()) toggle.right = GetContentRect().right - 16;
             if (hit(toggle)) return true;
         }
-        return hit(GetApplyButtonRect()) && HasPendingUiScaleApply();
+        return hit(GetGuiScaleSliderRect()) || hit(GetBuffScaleSliderRect())
+            || (hit(GetApplyButtonRect()) && HasPendingUiScaleApply());
     }
     if (m_activeTab == TabId_Audio) {
         for (int i = 0; i < 2; ++i) {
@@ -2141,14 +2192,13 @@ void UIOptionWnd::OnLBtnDown(int x, int y)
             return;
         }
 
-        if (m_activeTab == TabId_Game && PointInRectXY(GetGuiScaleSliderRect(), x, y)) {
-            m_dragMode = DragMode_GuiScaleSlider;
-            const int nextPercent = SliderValueFromMouseX(x);
-            if (m_guiScalePercent != nextPercent) {
-                m_guiScalePercent = nextPercent;
-                Invalidate();
+        if (m_activeTab == TabId_Game) {
+            if (PointInRectXY(GetGuiScaleSliderRect(), x, y)) m_dragMode = DragMode_GuiScaleSlider;
+            else if (PointInRectXY(GetBuffScaleSliderRect(), x, y)) m_dragMode = DragMode_BuffScaleSlider;
+            if (m_dragMode == DragMode_GuiScaleSlider || m_dragMode == DragMode_BuffScaleSlider) {
+                OnMouseMove(x, y);
+                return;
             }
-            return;
         }
 
         if (HandleQtToggleClick(x, y)) {
@@ -2228,10 +2278,12 @@ void UIOptionWnd::OnMouseMove(int x, int y)
     }
 
     case DragMode_GuiScaleSlider:
+    case DragMode_BuffScaleSlider:
     {
+        int& percent = m_dragMode == DragMode_BuffScaleSlider ? m_buffScalePercent : m_guiScalePercent;
         const int nextPercent = SliderValueFromMouseX(x);
-        if (m_guiScalePercent != nextPercent) {
-            m_guiScalePercent = nextPercent;
+        if (percent != nextPercent) {
+            percent = nextPercent;
             Invalidate();
         }
         break;
@@ -2306,7 +2358,8 @@ bool UIOptionWnd::HandleQtToggleClick(int x, int y)
         &g_session.m_isItemSnap,
     };
 
-    for (int index = 0; index <= static_cast<int>(std::size(snapToggleValues)); ++index) {
+    static_assert(kNoShiftRow == std::size(snapToggleValues) + 1);
+    for (int index = 0; index <= kNoShiftRow; ++index) {
         RECT hit = GetGameToggleRect(index);
         if (IsQtUiRuntimeEnabled()) hit.right = GetContentRect().right - 16;
         if (!PointInRectXY(hit, x, y)) {
@@ -2316,6 +2369,8 @@ bool UIOptionWnd::HandleQtToggleClick(int x, int y)
         if (index == 0) {
             m_noCtrl = !m_noCtrl;
             g_session.m_isNoCtrl = m_noCtrl;
+        } else if (index == kNoShiftRow) {
+            SetNoShiftOption(!g_session.m_isNoShift);
         } else {
             auto& enabled = *snapToggleValues[index-1];
             enabled = !enabled;
@@ -2373,6 +2428,8 @@ msgresult_t UIOptionWnd::SendMsg(UIWindow* sender, int msg, msgparam_t wparam, m
         g_session.m_monsterSnapOnSkill = lparam != 0;
     } else if (sender == m_itemSnapCheckBox) {
         g_session.m_isItemSnap = lparam != 0;
+    } else if (sender == m_noShiftCheckBox) {
+        SetNoShiftOption(lparam != 0);
     } else if (sender == m_fogCheckBox) {
         m_fogEnabled = (lparam != 0) ? 1 : 0;
     } else {
@@ -2564,6 +2621,7 @@ bool UIOptionWnd::GetDisplayDataForQt(DisplayData* outData) const
                 { 1, g_session.m_monsterSnapOnAttack, "Attack target snap" },
                 { 2, g_session.m_monsterSnapOnSkill, "Skill target snap" },
                 { 3, g_session.m_isItemSnap, "Item target snap" },
+                { kNoShiftRow, g_session.m_isNoShift != 0, kNoShiftLabel },
             };
             for (const ToggleDef& def : toggleDefs) {
                 const RECT toggleRect = GetGameToggleRect(def.index);
@@ -2577,18 +2635,21 @@ bool UIOptionWnd::GetDisplayDataForQt(DisplayData* outData) const
                 data.toggles.push_back(std::move(toggle));
             }
 
-            const RECT guiScaleRect = GetGuiScaleSliderRect();
-            DisplaySlider guiScale{};
-            guiScale.x = guiScaleRect.left;
-            guiScale.y = guiScaleRect.top;
-            guiScale.width = guiScaleRect.right - guiScaleRect.left;
-            guiScale.height = guiScaleRect.bottom - guiScaleRect.top;
-            guiScale.value = m_guiScalePercent;
-            guiScale.minValue = kUiScaleMinPercent;
-            guiScale.maxValue = kUiScaleMaxPercent;
-            guiScale.label = "UI scale";
-            guiScale.valueText = FormatPercentText(m_guiScalePercent);
-            data.sliders.push_back(std::move(guiScale));
+            const auto addScale = [&](RECT rect, int percent, const char* label) {
+                DisplaySlider slider{};
+                slider.x = rect.left;
+                slider.y = rect.top;
+                slider.width = rect.right - rect.left;
+                slider.height = rect.bottom - rect.top;
+                slider.value = percent;
+                slider.minValue = kUiScaleMinPercent;
+                slider.maxValue = kUiScaleMaxPercent;
+                slider.label = label;
+                slider.valueText = FormatPercentText(percent);
+                data.sliders.push_back(std::move(slider));
+            };
+            addScale(GetGuiScaleSliderRect(), m_guiScalePercent, "UI scale");
+            addScale(GetBuffScaleSliderRect(), m_buffScalePercent, "Buff icons");
 
             if (HasPendingUiScaleApply()) {
                 const RECT applyRect = GetApplyButtonRect();

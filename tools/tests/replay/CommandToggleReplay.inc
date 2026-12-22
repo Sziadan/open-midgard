@@ -130,6 +130,15 @@
         option->GetDisplayDataForQt(&display);Require(display.toggles[0].checked && display.toggles[0].label=="Auto attack without Ctrl","noctrl live view/meaning differs");
         const auto noCtrl=display.toggles[0];option->OnLBtnDown(noCtrl.x+2,noCtrl.y+2);
         Require(g_session.m_isNoCtrl==0 && LoadSettingsIniInt("Option","m_isNoCtrl",-1)==0,"noctrl UI did not change/persist canonical source owner");
+        g_session.m_isNoShift=0;
+        Require(mode.SendMsg(47,105,0,0) && LoadSettingsIniInt("Option","m_isNoShift",-1)==1,
+            "No Shift command did not persist");
+        option->GetDisplayDataForQt(&display);
+        Require(display.toggles.size()==5 && display.toggles.back().checked,"No Shift checkbox did not follow command");
+        const auto noShift=display.toggles.back();
+        option->OnLBtnDown(noShift.x+2,noShift.y+2);
+        Require(!g_session.m_isNoShift && LoadSettingsIniInt("Option","m_isNoShift",-1)==0,
+            "No Shift checkbox did not update and persist the command setting");
         tab(1);
         if (display.toggles.empty()) {
             // Effects is page 2 in both the three- and four-page graphics layouts.

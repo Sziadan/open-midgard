@@ -322,6 +322,18 @@ void CheckLoginProviderUi(QGuiApplication& app, QQuickView& view, CGameMode& mod
     };
     g_serviceType = ServiceAmerica;
     refresh();
+    if (!login->IsPasswordFocused()) g_windowMgr.OnKeyDown(VK_TAB);
+    auto* password = dynamic_cast<UIEditCtrl*>(g_windowMgr.m_editWindow);
+    Require(password && login->IsPasswordFocused(), "login password did not receive focus");
+    password->SetText("a\xc3\xa9" "b");
+    g_windowMgr.OnKeyDown(VK_LEFT);
+    refresh();
+    auto* loginCaret = Find(view.rootObject(), "loginPasswordCaret");
+    Require(loginCaret && loginCaret->property("position").toInt() == 2 &&
+        loginCaret->property("value").toString() == QString(3, QChar(0x2022)), "login caret or password mask mismatch");
+    g_windowMgr.OnChar('\b');
+    Require(password->m_text == "ab", "login password split a multibyte character");
+    password->SetText("");
     auto* button = Find(view.rootObject(), "loginProviderButton");
     Require(button && !button->isVisible(), "non-Korean login exposed its provider");
     g_serviceType = ServiceKorea;
@@ -439,6 +451,30 @@ void CheckGuildRankUi(QGuiApplication& app, QQuickView& view, QtUiState* state, 
             "could not write emblem render fixture");
     }
     state->guildAction("tab", {{"tab", 0}});
+    {
+        CPlayer player;
+        player.m_gid = g_session.m_gid;
+        auto* previous = mode.m_world->m_player;
+        mode.m_world->m_player = &player;
+        g_session.m_localGuild.emblemVersion = 2;
+        emblem.setPixel(0, 0, qRgb(255, 0, 255));
+        QBuffer bmp;
+        bmp.open(QIODevice::WriteOnly);
+        Require(emblem.save(&bmp, "BMP"), "could not prepare guild emblem");
+        const auto* bytes = reinterpret_cast<const unsigned char*>(bmp.data().constData());
+        mode.m_guildEmblems[77] = {2, std::vector<unsigned char>(bytes, bytes + bmp.size())};
+        refresh();
+        mode.m_world->m_player = previous;
+        const auto url = state->guildWindow().value("emblem").toString();
+        const auto prefix = QStringLiteral("image://openmidgard/");
+        Require(url.startsWith(prefix + "art/"), "guild emblem did not use the artwork provider");
+        const std::unique_ptr<QQuickImageProvider> provider(CreateQtUiImageProvider());
+        const auto pixels = provider->requestImage(url.mid(prefix.size()), nullptr, QSize());
+        Require(pixels.size() == QSize(24, 24) && pixels.pixel(0, 0) == 0 && pixels.pixel(1, 1) == 0xff315464u,
+            "guild emblem transparency or color changed");
+        mode.m_guildEmblems.erase(77);
+        g_session.m_localGuild.emblemVersion = 0;
+    }
     refresh();
     Click(app, view, Find(view.rootObject(), "guildEmblemButton"));
     refresh();
@@ -794,10 +830,11 @@ void CheckOptionSkinComboUi(QGuiApplication& app, QQuickView& view, CGameMode& m
         && room->GetFrameUri(true) != basicRoomTitle && !room->GetFrameUri(true).empty()
         && room->GetTitleText() == "Skin change draft",
         "live skin change lost the override, an existing fallback, or the room draft");
-    const auto verifyImage = [](const QString& uri, QRgb color) {
-        const auto prefix = QStringLiteral("data:image/png;base64,");
-        Require(uri.startsWith(prefix), "Qt skin bitmap URI missing");
-        const auto bitmap = QImage::fromData(QByteArray::fromBase64(uri.mid(prefix.size()).toLatin1()), "PNG");
+    const std::unique_ptr<QQuickImageProvider> artworkProvider(CreateQtUiImageProvider());
+    const auto verifyImage = [&](const QString& uri, QRgb color) {
+        const auto prefix = QStringLiteral("image://openmidgard/");
+        Require(uri.startsWith(prefix + "art/"), "Qt skin bitmap URI missing");
+        const auto bitmap = artworkProvider->requestImage(uri.mid(prefix.size()), nullptr, QSize());
         Require(!bitmap.isNull() && bitmap.pixel(0, 0) == color, "Qt projected the wrong live skin bitmap");
     };
     adapter.syncChat();

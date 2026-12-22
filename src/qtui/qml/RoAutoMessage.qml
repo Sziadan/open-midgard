@@ -13,7 +13,7 @@ Item {
         editing: !!editor.editorData.focused
         objectName: "sourceAutoEdit"; x: 15; y: 22; width: 203; height: 16; clip: true
         Rectangle { x: input.x; y: 1; width: Math.min(input.width, input.implicitWidth); height: parent.height - 2; color: theme.focus; visible: !!editor.editorData.selected && input.text.length > 0 }
-        RoFieldText { id: input; text: editor.editorData.input || ""; textFormat: Text.PlainText; color: editor.editorData.selected?theme.titleText:theme.ink; font.family: theme.fontFamily; font.pixelSize: 12 }
+        RoFieldText { id: input; caretIndex: editor.editorData.cursor ?? text.length; text: editor.editorData.input || ""; color: editor.editorData.selected?theme.titleText:theme.ink; font.family: theme.fontFamily; font.pixelSize: 12 }
     }
     RoNativeButton {
         objectName: "sourceAutoOK"

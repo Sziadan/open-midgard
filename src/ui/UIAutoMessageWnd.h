@@ -6,6 +6,7 @@ public:
     UIAutoMessageWnd();
     void RefreshSkin(const std::string& skin);
     const std::string& GetPrompt() const { return m_prompt; }
+    int GetInputCursor() const { return m_inputCursor; }
     const std::string& GetInputText() const { return m_input; }
     bool IsSelected() const { return m_selected; }
     const RoomSettingsButton& GetButton() const { return m_ok; }
@@ -26,6 +27,7 @@ public:
     bool IsFrameWnd() override { return true; }
     msgresult_t SendMsg(UIWindow*,int,msgparam_t,msgparam_t,msgparam_t) override;
 private:
+    int m_inputCursor = -1;
     std::string m_prompt,m_input,m_pendingUtf8;
     RoomSettingsButton m_ok;
     bool m_selected=true,m_pressed=false,m_hover=false,m_dragging=false;

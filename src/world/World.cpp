@@ -510,6 +510,48 @@ CTexture* GetPortalAuraTexture()
     return auraTexture;
 }
 
+// A light core stays visible in shadow while the dark keyline keeps it
+// readable on pale stone. Mirror a rounded L into each corner of the tile.
+CTexture* GetHoverTileTexture(const tlvertex3d* verts)
+{
+    // Keep detail close to the projected tile size. A single high-resolution
+    // mask loses its outline to undersampling at the far end of the zoom range.
+    const auto lengthSquared = [&](int i) {
+        const float dx = verts[i].x - verts[0].x;
+        const float dy = verts[i].y - verts[0].y;
+        return dx * dx + dy * dy;
+    };
+    const float span = (std::max)(lengthSquared(1), lengthSquared(2));
+    const int level = span < 22 * 22 ? 0 : span < 40 * 40 ? 1 : span < 85 * 85 ? 2 : 3;
+    static CTexture* textures[4]{};
+    auto& texture = textures[level];
+    if (texture) return texture;
+
+    const int size = 16 << level;
+    const float radius = level == 0 ? 1.5f : level == 1 ? 2.0f : 3.0f;
+    const float arm = size * 0.26f;
+    std::vector<unsigned int> pixels(size * size);
+    for (int y = 0; y < size; ++y) {
+        for (int x = 0; x < size; ++x) {
+            const float dx = (std::min)(x, size - 1 - x) + 0.5f;
+            const float dy = (std::min)(y, size - 1 - y) + 0.5f;
+            const float across = (std::min)(dx, dy) - radius;
+            const float along = (std::max)(dx, dy);
+            const float end = along - std::clamp(along, radius, arm);
+            const float distance = std::sqrt(across * across + end * end);
+            const float core = std::clamp(0.5f + radius * 0.44f - distance, 0.0f, 1.0f);
+            const float cover = std::clamp(0.5f + radius - distance, 0.0f, 1.0f);
+            const auto alpha = static_cast<unsigned>((190 + 52 * core) * cover);
+            const auto red = static_cast<unsigned>(22 + 166 * core);
+            const auto green = static_cast<unsigned>(55 + 185 * core);
+            const auto blue = static_cast<unsigned>(89 + 166 * core);
+            pixels[y * size + x] = (alpha << 24) | (red << 16) | (green << 8) | blue;
+        }
+    }
+    texture = g_texMgr.CreateTexture(size, size, pixels.data(), PF_A8R8G8B8, false);
+    return texture;
+}
+
 CTexture* GetPortalRingTexture()
 {
     static CTexture* ringTexture = nullptr;
@@ -5584,13 +5626,13 @@ void C3dGround::RenderAttrTile(const matrix& viewMatrix, int attrX, int attrY, u
     }
 
     RPFace* face = g_renderer.BorrowNullRP();
+    if (!face) return;
     face->primType = D3DPT_TRIANGLESTRIP;
     face->verts = face->m_verts;
     face->numVerts = 4;
     face->indices = nullptr;
     face->numIndices = 0;
-    face->tex = nullptr;
-    face->mtPreset = 0;
+    face->mtPreset = kClampedGroundTextureMode;
     face->cullMode = D3DCULL_NONE;
     face->srcAlphaMode = D3DBLEND_SRCALPHA;
     face->destAlphaMode = D3DBLEND_INVSRCALPHA;
@@ -5602,45 +5644,16 @@ void C3dGround::RenderAttrTile(const matrix& viewMatrix, int attrX, int attrY, u
             return;
         }
         verts[i].z = (std::max)(0.0f, verts[i].z - kAttrTileDepthBias);
+        verts[i].tu = static_cast<float>(i & 1);
+        verts[i].tv = static_cast<float>(i >> 1);
         verts[i].color = color;
         verts[i].specular = 0xFF000000u;
     }
 
-    static const char* kGridTextureCandidates[] = {
-        "grid.tga",
-        "texture\\grid.tga",
-        "data\\texture\\grid.tga",
-        "effect\\grid.tga",
-        nullptr
-    };
-
-    CTexture* gridTexture = nullptr;
-    for (int i = 0; kGridTextureCandidates[i] != nullptr; ++i) {
-        CTexture* candidate = g_texMgr.GetTexture(kGridTextureCandidates[i], false);
-        if (candidate && candidate != &CTexMgr::s_dummy_texture) {
-            gridTexture = candidate;
-            break;
-        }
-    }
-    if (!gridTexture) {
-        return;
-    }
-
-    const float uAdjust = gridTexture->m_w > 0 ? static_cast<float>(gridTexture->m_surfaceUpdateWidth > 0 ? gridTexture->m_surfaceUpdateWidth : gridTexture->m_w) / static_cast<float>(gridTexture->m_w) : 1.0f;
-    const float vAdjust = gridTexture->m_h > 0 ? static_cast<float>(gridTexture->m_surfaceUpdateHeight > 0 ? gridTexture->m_surfaceUpdateHeight : gridTexture->m_h) / static_cast<float>(gridTexture->m_h) : 1.0f;
-    static const vector2d kUvAll[4] = {
-        { 0.0f, 0.0f },
-        { 1.0f, 0.0f },
-        { 0.0f, 1.0f },
-        { 1.0f, 1.0f },
-    };
-    for (int i = 0; i < 4; ++i) {
-        verts[i].tu = uAdjust * kUvAll[i].x;
-        verts[i].tv = vAdjust * kUvAll[i].y;
-    }
-
-    face->tex = gridTexture;
-    g_renderer.AddRP(face, 1);
+    face->tex = GetHoverTileTexture(verts);
+    if (!face->tex) return;
+    // Keep the marker on the terrain, beneath every actor regardless of depth bias.
+    g_renderer.AddRP(face, kGroundDecalFlag);
 }
 
 void C3dGround::RenderGroundTile(const matrix& viewMatrix, int attrX, int attrY, u32 color, CTexture* texture,

@@ -181,29 +181,6 @@ Item {
         return "image://openmidgard/status/" + statusType
     }
 
-    function formatStatusDuration(remainingMs) {
-        var totalSeconds = Math.max(0, Math.ceil((remainingMs || 0) / 1000))
-        var seconds = totalSeconds % 60
-        var totalMinutes = Math.floor(totalSeconds / 60)
-        var hours = Math.floor(totalMinutes / 60)
-        var minutes = totalMinutes % 60
-
-        if (hours > 0) {
-            return hours + ":" + ("0" + minutes).slice(-2) + ":" + ("0" + seconds).slice(-2)
-        }
-        return totalMinutes + ":" + ("0" + seconds).slice(-2)
-    }
-
-    function statusTooltipText(statusData) {
-        if (!statusData) {
-            return ""
-        }
-        if (statusData.timed) {
-            return (statusData.name || "") + "\n" + formatStatusDuration(statusData.remainingMs || 0) + " remaining"
-        }
-        return (statusData.name || "") + "\nActive"
-    }
-
     function statusExpiryTintFraction(statusData) {
         if (!statusData || !statusData.timed) {
             return 0
@@ -604,6 +581,32 @@ Item {
         }
     }
 
+    Loader {
+        z: 5000
+        active: uiState.npcMenuVisible && !!uiState.refine.controls
+        x: uiState.npcMenuX; y: uiState.npcMenuY
+        width: uiState.npcMenuWidth; height: uiState.npcMenuHeight
+        sourceComponent: RoRefine {
+            forge: uiState.refine
+            hoveredAction: uiState.npcMenuHoverIndex
+            pressedAction: uiState.npcMenuSelectedIndex
+            smoothIcons: uiState.smoothSprites
+        }
+    }
+
+    Loader {
+        z: 5000
+        active: uiState.npcMenuVisible && !!uiState.stylist.revision
+        x: uiState.npcMenuX; y: uiState.npcMenuY
+        width: uiState.npcMenuWidth; height: uiState.npcMenuHeight
+        sourceComponent: RoStylist {
+            editor: uiState.stylist
+            hoveredAction: uiState.npcMenuHoverIndex
+            pressedAction: uiState.npcMenuSelectedIndex
+            smoothPreview: uiState.smoothSprites
+        }
+    }
+
     RoFrame {
         z: 5000
         showTitle: false
@@ -611,7 +614,7 @@ Item {
         y: uiState.npcMenuY
         width: uiState.npcMenuWidth
         height: uiState.npcMenuHeight
-        visible: uiState.npcMenuVisible
+        visible: uiState.npcMenuVisible && !uiState.stylist.revision && !uiState.refine.controls
         Column {
             x: 10
             y: 10
@@ -731,11 +734,13 @@ Item {
                 anchors.rightMargin: 6
                 clip: true
 
-                RoLabel {
+                RoFieldText {
                     id: npcInputValue
                     objectName: "npcInputValue"
-                    x: Math.min(0, parent.width - width - 2)
-                    anchors.verticalCenter: parent.verticalCenter
+                    x: 0
+                    showCaret: true
+                    caretName: "npcInputCaret"
+                    caretIndex: uiState.npcInputCursor
                     text: uiState.npcInputText || ""
                     font.pixelSize: 12
                 }
@@ -748,13 +753,6 @@ Item {
                     color: theme.muted
                     font.pixelSize: 12
                     elide: Text.ElideRight
-                }
-                RoCaret {
-                    objectName: "npcInputCaret"
-                    x: npcInputValue.x + npcInputValue.width + 1
-                    anchors.verticalCenter: parent.verticalCenter
-                    value: npcInputValue.text
-                    height: 15
                 }
             }
         }
@@ -817,486 +815,252 @@ Item {
         }
     }
 
-    GameplayPopup {
-        titleLabel: itemShopCaptionLabel
+    component ShopPane: GameplayPopup {
+        id: pane
+        required property var info
+        required property var entries
+        required property string prefix
+        property var actions: []
+        property string total: ""
+        readonly property bool catalog: prefix === "npcShopSource"
+        readonly property bool selling: prefix === "npcShopSell" || !!info.showQuantity
+        readonly property bool showCount: !catalog || selling
+        readonly property int lineHeight: info.rowHeight || 28
+        readonly property int amountWidth: catalog ? 80 : 108
+        readonly property int countX: list.width - amountWidth - 54
+        readonly property bool stackOption: catalog && selling
+        readonly property string hint: stackOption
+            ? (info.wholeStack ? "Click or drag to add all" : "Hold Shift for the full stack")
+            : catalog ? "Click or drag an item to add it"
+            : selling && info.wholeStack ? "Click or drag to return the full stack"
+            : selling ? "Click or drag to remove  |  Shift for full stack"
+            : "Click or drag an item back to remove it"
+        titleLabel: caption
+        z: info.layer || 0
+        RoWindowTitle {
+            id: caption
+            text: pane.info.title || ""
+        }
+
+        Rectangle {
+            id: list
+            x: 8
+            y: pane.info.listTop || 26
+            width: parent.width - 16
+            height: parent.height - y - (pane.info.listBottomMargin || 0)
+            color: theme.fieldFill
+            border.color: theme.fieldBorder
+            radius: 5
+            clip: true
+
+            Rectangle {
+                x: 1
+                y: 1
+                width: parent.width - 2
+                height: pane.lineHeight
+                radius: 4
+                color: theme.rowAlt
+                RoLabel {
+                    x: 10
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: pane.info.nameLabel || ""
+                    color: theme.focus
+                    font.weight: Font.DemiBold
+                }
+                RoLabel {
+                    x: pane.countX
+                    width: 42
+                    visible: pane.showCount
+                    anchors.verticalCenter: parent.verticalCenter
+                    horizontalAlignment: Text.AlignHCenter
+                    text: pane.info.quantityLabel || ""
+                    color: theme.focus
+                    font.weight: Font.DemiBold
+                }
+                RoLabel {
+                    anchors.right: parent.right
+                    anchors.rightMargin: 9
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: pane.info.priceLabel || pane.info.amountLabel || ""
+                    color: theme.focus
+                    font.weight: Font.DemiBold
+                }
+            }
+
+            RoRowRepeater {
+                id: shopRows
+                sourceRows: pane.entries
+                delegate: Rectangle {
+                    required property int rowIndex
+                    required property int index
+                    readonly property var modelData: shopRows.rows[rowIndex] || ({})
+                    objectName: pane.prefix + (pane.catalog ? "Row_" : "DealRow_") + index
+                    x: 1
+                    y: 1 + (rowIndex + 1) * pane.lineHeight
+                    width: list.width - 2
+                    height: pane.lineHeight
+                    color: modelData.hover ? theme.rowHover : modelData.selected ? theme.rowSelected :
+                           (rowIndex % 2 ? theme.bodyBottom : "transparent")
+                    Rectangle {
+                        width: 3
+                        height: parent.height
+                        visible: !!modelData.selected
+                        color: theme.focus
+                    }
+                    Image {
+                        objectName: pane.prefix + "Icon_" + index
+                        x: 5
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 24
+                        height: 24
+                        fillMode: Image.PreserveAspectFit
+                        smooth: uiState.smoothSprites
+                        cache: false
+                        source: modelData.itemId ? root.itemIconSource(modelData.itemId, modelData.identified) : ""
+                    }
+                    RoLabel {
+                        x: 34
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: pane.countX + (pane.showCount ? 0 : 42) - x - 3
+                        text: modelData.name || ""
+                        font.pixelSize: 12
+                        elide: Text.ElideRight
+                    }
+                    RoLabel {
+                        x: pane.countX
+                        width: 42
+                        visible: pane.showCount
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: modelData.quantity || 0
+                        font.pixelSize: 12
+                        horizontalAlignment: Text.AlignHCenter
+                    }
+                    RoLabel {
+                        objectName: pane.prefix + (pane.catalog ? "Price_" : "Amount_") + index
+                        anchors.right: parent.right
+                        anchors.rightMargin: 9
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: pane.amountWidth
+                        text: modelData.price || modelData.cost || modelData.gain || ""
+                        font.pixelSize: 12
+                        minimumPixelSize: 9
+                        fontSizeMode: Text.HorizontalFit
+                        horizontalAlignment: Text.AlignRight
+                        color: theme.titleBottom
+                    }
+                }
+            }
+            RoLabel {
+                anchors.centerIn: parent
+                visible: pane.entries.length === 0
+                role: "caption"
+                text: pane.catalog ? "No items available" : "Your cart is empty"
+            }
+        }
+
+        RoCheckBox {
+            objectName: pane.prefix + "WholeStack"
+            visible: pane.stackOption
+            x: pane.info.stackX || 0
+            y: pane.info.stackY || 0
+            width: pane.info.stackWidth || 0
+            height: pane.info.stackHeight || 0
+            checked: !!pane.info.wholeStack
+            pressed: !!pane.info.stackPressed
+            label: "Whole stack"
+        }
+        RoLabel {
+            x: pane.stackOption ? pane.info.stackX + pane.info.stackWidth : 10
+            y: list.y + list.height
+            width: parent.width - x - 10
+            height: pane.stackOption ? 28 : 22
+            role: "caption"
+            text: pane.hint
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+        }
+        RoLabel {
+            objectName: pane.prefix + "TotalLabel"
+            visible: !pane.catalog
+            x: 12
+            y: pane.info.totalTop || 0
+            text: pane.info.totalLabel || ""
+            font.weight: Font.DemiBold
+        }
+        RoLabel {
+            objectName: pane.prefix + "Total"
+            visible: !pane.catalog
+            anchors.right: parent.right
+            anchors.rightMargin: 12
+            y: pane.info.totalTop || 0
+            width: parent.width - 130
+            text: pane.total
+            horizontalAlignment: Text.AlignRight
+            font.weight: Font.Bold
+            color: theme.focus
+        }
+        RoLabel {
+            x: 12
+            y: pane.info.balanceTop || 0
+            visible: !!pane.info.balanceLabel
+            text: pane.info.balanceLabel || ""
+            role: "caption"
+        }
+        Repeater {
+            model: pane.actions.length
+            delegate: RoTextButton {
+                required property int index
+                readonly property var action: pane.actions[index] || ({})
+                x: (action.x || 0) - pane.logicalX
+                y: (action.y || 0) - pane.logicalY
+                width: action.width || 0
+                height: action.height || 0
+                pressed: !!action.pressed
+                hovered: !!action.hot
+                label: action.label || ""
+                enabled: index !== 0 || pane.entries.length > 0
+                primary: index === 0 && enabled
+                labelBold: primary
+            }
+        }
+    }
+
+    ShopPane {
+        objectName: "itemShopWindow"
+        prefix: "npcShopSource"
         logicalX: uiState.itemShopX
         logicalY: uiState.itemShopY
         width: uiState.itemShopWidth
         height: uiState.itemShopHeight
         visible: uiState.itemShopVisible
-        objectName: "itemShopWindow"
-        z: uiState.itemShopData.layer || 0
-        RoWindowTitle {
-            id: itemShopCaptionLabel
-            text: uiState.itemShopData.title || uiState.itemShopTitle
-        }
-
-        Rectangle {
-            x: 8
-            y: 22
-            width: parent.width - 16
-            height: parent.height - 34
-            color: theme.fieldFill
-            border.width: 1
-            border.color: theme.buttonBorder
-
-            Column {
-                x: 1
-                y: 1
-                width: parent.width - 2
-                spacing: 0
-
-                Rectangle {
-                    width: parent.width
-                    height: 18
-                    color: theme.rowAlt
-
-                    RoLabel {
-                        x: 26
-                        y: 2
-                        width: (uiState.itemShopData.showQuantity || false) ? 160 : (parent.width - 110)
-                        text: uiState.itemShopData.nameLabel || ""
-                        color: theme.ink
-                        font.family: theme.fontFamily
-                        font.pixelSize: 11
-                    }
-
-                    RoLabel {
-                        x: 190
-                        y: 2
-                        width: 38
-                        visible: uiState.itemShopData.showQuantity || false
-                        text: uiState.itemShopData.quantityLabel || ""
-                        color: theme.ink
-                        font.family: theme.fontFamily
-                        font.pixelSize: 11
-                        horizontalAlignment: Text.AlignHCenter
-                    }
-
-                    RoLabel {
-                        x: parent.width - 80
-                        y: 2
-                        width: 74
-                        text: uiState.itemShopData.priceLabel || ""
-                        color: theme.ink
-                        font.family: theme.fontFamily
-                        font.pixelSize: 11
-                        horizontalAlignment: Text.AlignRight
-                    }
-                }
-
-                RoRowRepeater {
-                    id: itemShopRowsRepeater
-                    sourceRows: uiState.itemShopRows || []
-
-                    delegate: Rectangle {
-                        required property int rowIndex
-                        required property int index
-                        readonly property var modelData: itemShopRowsRepeater.rows[rowIndex] || ({})
-                        objectName: "npcShopSourceRow_" + index
-                        width: parent.width
-                        height: 18
-                        color: modelData.selected ? theme.rowSelected : (modelData.hover ? theme.rowHover : "transparent")
-
-                        Rectangle {
-                            width: modelData.selected ? 3 : 0
-                            height: parent.height
-                            color: theme.focus
-                        }
-
-                        Image {
-                            x: 4
-                            y: 1
-                            width: 16
-                            height: 16
-                            fillMode: Image.PreserveAspectFit
-                            smooth: uiState.smoothSprites
-                            cache: false
-                            source: (modelData.itemId || 0) > 0
-                                ? root.itemIconSource(modelData.itemId || 0, modelData.identified)
-                                : ""
-                            visible: source !== ""
-                        }
-
-                        RoLabel {
-                            x: 24
-                            y: 2
-                            width: (uiState.itemShopData.showQuantity || false) ? 160 : (parent.width - 110)
-                            text: modelData.name
-                            color: theme.ink
-                            font.family: theme.fontFamily
-                            font.pixelSize: 11
-                            elide: Text.ElideRight
-                        }
-
-                        RoLabel {
-                            x: 188
-                            y: 2
-                            width: 38
-                            visible: uiState.itemShopData.showQuantity || false
-                            text: modelData.quantity
-                            color: theme.ink
-                            font.family: theme.fontFamily
-                            font.pixelSize: 11
-                            horizontalAlignment: Text.AlignHCenter
-                        }
-
-                        RoLabel {
-                            x: parent.width - 76
-                            y: 2
-                            width: 70
-                            objectName: "npcShopSourcePrice_" + index
-                            text: modelData.price
-                            color: theme.titleBottom
-                            font.family: theme.fontFamily
-                            font.pixelSize: 11
-                            horizontalAlignment: Text.AlignRight
-                        }
-                    }
-                }
-            }
-        }
+        info: uiState.itemShopData
+        entries: uiState.itemShopRows
     }
-
-    GameplayPopup {
-        titleLabel: itemPurchaseCaptionLabel
+    ShopPane {
+        objectName: "itemPurchaseWindow"
+        prefix: "npcShopBuy"
         logicalX: uiState.itemPurchaseX
         logicalY: uiState.itemPurchaseY
         width: uiState.itemPurchaseWidth
         height: uiState.itemPurchaseHeight
         visible: uiState.itemPurchaseVisible
-        objectName: "itemPurchaseWindow"
-        z: uiState.itemPurchaseData.layer || 0
-        RoWindowTitle {
-            id: itemPurchaseCaptionLabel
-            text: uiState.itemPurchaseData.title || ""
-        }
-
-        Rectangle {
-            x: 8
-            y: 22
-            width: parent.width - 16
-            height: parent.height - y - (uiState.itemPurchaseData.listBottomMargin || 58)
-            color: theme.fieldFill
-            border.width: 1
-            border.color: theme.buttonBorder
-
-            Column {
-                x: 1
-                y: 1
-                width: parent.width - 2
-                spacing: 0
-
-                Rectangle {
-                    width: parent.width
-                    height: 18
-                    color: theme.rowAlt
-
-                    RoLabel {
-                        x: 4
-                        y: 2
-                        text: uiState.itemPurchaseData.nameLabel || ""
-                        color: theme.ink
-                        font.family: theme.fontFamily
-                        font.pixelSize: 11
-                    }
-
-                    RoLabel {
-                        x: 78
-                        y: 2
-                        width: 32
-                        text: uiState.itemPurchaseData.quantityLabel || ""
-                        color: theme.ink
-                        font.family: theme.fontFamily
-                        font.pixelSize: 11
-                        horizontalAlignment: Text.AlignHCenter
-                    }
-
-                    RoLabel {
-                        x: parent.width - 108
-                        y: 2
-                        width: 100
-                        text: uiState.itemPurchaseData.amountLabel || ""
-                        color: theme.ink
-                        font.family: theme.fontFamily
-                        font.pixelSize: 11
-                        horizontalAlignment: Text.AlignRight
-                    }
-                }
-
-                RoRowRepeater {
-                    id: itemPurchaseRowsRepeater
-                    sourceRows: uiState.itemPurchaseRows || []
-
-                    delegate: Rectangle {
-                        required property int rowIndex
-                        required property int index
-                        readonly property var modelData: itemPurchaseRowsRepeater.rows[rowIndex] || ({})
-                        objectName: "npcShopBuyDealRow_" + index
-                        width: parent.width
-                        height: 18
-                        color: modelData.selected ? theme.rowSelected : (modelData.hover ? theme.rowHover : "transparent")
-
-                        Rectangle {
-                            width: modelData.selected ? 3 : 0
-                            height: parent.height
-                            color: theme.focus
-                        }
-
-                        RoLabel {
-                            x: 4
-                            y: 2
-                            width: 70
-                            text: modelData.name
-                            color: theme.ink
-                            font.family: theme.fontFamily
-                            font.pixelSize: 11
-                            elide: Text.ElideRight
-                        }
-
-                        RoLabel {
-                            x: 78
-                            y: 2
-                            width: 32
-                            text: modelData.quantity
-                            color: theme.ink
-                            font.family: theme.fontFamily
-                            font.pixelSize: 11
-                            horizontalAlignment: Text.AlignHCenter
-                        }
-
-                        RoLabel {
-                            x: parent.width - 108
-                            y: 2
-                            width: 100
-                            objectName: "npcShopBuyAmount_" + index
-                            text: modelData.cost
-                            color: theme.titleBottom
-                            font.family: theme.fontFamily
-                            font.pixelSize: 11
-                            horizontalAlignment: Text.AlignRight
-                        }
-                    }
-                }
-            }
-        }
-
-        RoLabel {
-            x: 10
-            y: uiState.itemPurchaseData.totalTop || parent.height - 75
-            text: uiState.itemPurchaseData.totalLabel || ""
-            color: theme.ink
-            font.family: theme.fontFamily
-            font.pixelSize: 11
-        }
-
-        RoLabel {
-            x: 90
-            y: uiState.itemPurchaseData.totalTop || parent.height - 75
-            width: 138
-            objectName: "npcShopBuyTotal"
-            text: uiState.itemPurchaseTotal
-            color: theme.titleBottom
-            font.family: theme.fontFamily
-            font.pixelSize: 11
-            horizontalAlignment: Text.AlignRight
-        }
-
-        RoLabel {
-            x: 10
-            y: uiState.itemPurchaseData.balanceTop || 0
-            text: uiState.itemPurchaseData.balanceLabel || ""
-            visible: text.length > 0
-            color: theme.titleBottom
-            font.family: theme.fontFamily
-            font.pixelSize: 11
-        }
-
-        Repeater {
-            id: purchaseActions
-            readonly property var entries: uiState.itemPurchaseButtons || []
-            model: entries.length
-
-            delegate: RoTextButton {
-                required property int index
-                readonly property var modelData: purchaseActions.entries[index] || ({})
-                x: (modelData.x || 0) - uiState.itemPurchaseX
-                y: (modelData.y || 0) - uiState.itemPurchaseY
-                width: modelData.width || 0
-                height: modelData.height || 0
-                pressed: modelData.pressed || false
-                hovered: modelData.hot || false
-                label: modelData.label || ""
-                labelSize: 12
-                labelBold: false
-            }
-        }
+        info: uiState.itemPurchaseData
+        entries: uiState.itemPurchaseRows
+        actions: uiState.itemPurchaseButtons
+        total: uiState.itemPurchaseTotal
     }
-
-    GameplayPopup {
-        titleLabel: itemSellCaptionLabel
+    ShopPane {
+        objectName: "itemSellWindow"
+        prefix: "npcShopSell"
         logicalX: uiState.itemSellX
         logicalY: uiState.itemSellY
         width: uiState.itemSellWidth
         height: uiState.itemSellHeight
         visible: uiState.itemSellVisible
-        objectName: "itemSellWindow"
-        z: uiState.itemSellData.layer || 0
-        RoWindowTitle {
-            id: itemSellCaptionLabel
-            text: uiState.itemSellData.title || ""
-        }
-
-        Rectangle {
-            x: 8
-            y: 22
-            width: parent.width - 16
-            height: parent.height - 80
-            color: theme.fieldFill
-            border.width: 1
-            border.color: theme.buttonBorder
-
-            Column {
-                x: 1
-                y: 1
-                width: parent.width - 2
-                spacing: 0
-
-                Rectangle {
-                    width: parent.width
-                    height: 18
-                    color: theme.rowAlt
-
-                    RoLabel {
-                        x: 4
-                        y: 2
-                        text: uiState.itemSellData.nameLabel || ""
-                        color: theme.ink
-                        font.family: theme.fontFamily
-                        font.pixelSize: 11
-                    }
-
-                    RoLabel {
-                        x: 78
-                        y: 2
-                        width: 32
-                        text: uiState.itemSellData.quantityLabel || ""
-                        color: theme.ink
-                        font.family: theme.fontFamily
-                        font.pixelSize: 11
-                        horizontalAlignment: Text.AlignHCenter
-                    }
-
-                    RoLabel {
-                        x: parent.width - 108
-                        y: 2
-                        width: 100
-                        text: uiState.itemSellData.amountLabel || ""
-                        color: theme.ink
-                        font.family: theme.fontFamily
-                        font.pixelSize: 11
-                        horizontalAlignment: Text.AlignRight
-                    }
-                }
-
-                RoRowRepeater {
-                    id: itemSellRowsRepeater
-                    sourceRows: uiState.itemSellRows || []
-
-                    delegate: Rectangle {
-                        required property int rowIndex
-                        required property int index
-                        readonly property var modelData: itemSellRowsRepeater.rows[rowIndex] || ({})
-                        objectName: "npcShopSellDealRow_" + index
-                        width: parent.width
-                        height: 18
-                        color: modelData.selected ? theme.rowSelected : (modelData.hover ? theme.rowHover : "transparent")
-
-                        Rectangle {
-                            width: modelData.selected ? 3 : 0
-                            height: parent.height
-                            color: theme.focus
-                        }
-
-                        RoLabel {
-                            x: 4
-                            y: 2
-                            width: 70
-                            text: modelData.name
-                            color: theme.ink
-                            font.family: theme.fontFamily
-                            font.pixelSize: 11
-                            elide: Text.ElideRight
-                        }
-
-                        RoLabel {
-                            x: 78
-                            y: 2
-                            width: 32
-                            text: modelData.quantity
-                            color: theme.ink
-                            font.family: theme.fontFamily
-                            font.pixelSize: 11
-                            horizontalAlignment: Text.AlignHCenter
-                        }
-
-                        RoLabel {
-                            x: parent.width - 108
-                            y: 2
-                            width: 100
-                            objectName: "npcShopSellAmount_" + index
-                            text: modelData.gain
-                            color: theme.titleBottom
-                            font.family: theme.fontFamily
-                            font.pixelSize: 11
-                            horizontalAlignment: Text.AlignRight
-                        }
-                    }
-                }
-            }
-        }
-
-        RoLabel {
-            x: 10
-            y: parent.height - 75
-            objectName: "npcShopSellTotalLabel"
-            text: uiState.itemSellData.totalLabel || ""
-            color: theme.ink
-            font.family: theme.fontFamily
-            font.pixelSize: 11
-        }
-
-        RoLabel {
-            x: 90
-            y: parent.height - 75
-            width: 138
-            objectName: "npcShopSellTotal"
-            text: uiState.itemSellTotal
-            color: theme.titleBottom
-            font.family: theme.fontFamily
-            font.pixelSize: 11
-            horizontalAlignment: Text.AlignRight
-        }
-
-        Repeater {
-            id: sellActions
-            readonly property var entries: uiState.itemSellButtons || []
-            model: entries.length
-
-            delegate: RoTextButton {
-                required property int index
-                readonly property var modelData: sellActions.entries[index] || ({})
-                x: (modelData.x || 0) - uiState.itemSellX
-                y: (modelData.y || 0) - uiState.itemSellY
-                width: modelData.width || 0
-                height: modelData.height || 0
-                pressed: modelData.pressed || false
-                hovered: modelData.hot || false
-                label: modelData.label || ""
-                labelSize: 12
-                labelBold: false
-            }
-        }
+        info: uiState.itemSellData
+        entries: uiState.itemSellRows
+        actions: uiState.itemSellButtons
+        total: uiState.itemSellTotal
     }
 
     RoFrame {
@@ -1667,18 +1431,31 @@ Item {
                         text: modelData.shortName || "?"
                         color: theme.bodyTop
                         font.family: theme.fontFamily
-                        font.pixelSize: 18
+                        font.pixelSize: Math.max(1, Math.round(parent.height * 18 / 56))
                         font.bold: true
                     }
 
-                    Rectangle {
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.bottom: parent.bottom
-                        height: Math.round(parent.height * tintFraction)
-                        visible: tintFraction > 0
-                        color: theme.warning
-                        opacity: 0.2 + (0.45 * tintFraction)
+                    Canvas {
+                        anchors.fill: parent
+                        // One degree per repaint keeps timer updates off the per-frame paint path.
+                        readonly property int degrees: Math.ceil(tintFraction * 360)
+                        visible: degrees > 0
+                        onDegreesChanged: if (visible) requestPaint()
+                        onVisibleChanged: if (visible) requestPaint()
+                        onPaint: {
+                            const ctx = getContext("2d")
+                            ctx.clearRect(0, 0, width, height)
+                            const cx = width / 2, cy = height / 2
+                            const start = -Math.PI / 2
+                            ctx.beginPath()
+                            ctx.moveTo(cx, cy)
+                            // Extend past the corners so the sweep covers the entire square.
+                            ctx.arc(cx, cy, Math.sqrt(cx * cx + cy * cy), start,
+                                    start + degrees * Math.PI / 180, false)
+                            ctx.closePath()
+                            ctx.fillStyle = Qt.rgba(0.94, 0.05, 0.08, 0.32 + 0.24 * degrees / 360)
+                            ctx.fill()
+                        }
                     }
                 }
             }
@@ -2229,7 +2006,7 @@ Item {
             RoFieldText {
                 x: uiState.partySetupData.showNameEdit ? theme.textInset : 0
                 text: uiState.partySetupData.nameValue || ""
-                elide: parent.editing ? Text.ElideLeft : Text.ElideRight
+                caretIndex: uiState.partySetupData.nameCursor ?? text.length
             }
         }
 

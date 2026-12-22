@@ -53,6 +53,13 @@ constexpr int kGridTop = 17;
 constexpr int kGridCell = 26;
 constexpr int kGridRightMargin = 20;
 constexpr int kGridBottomMargin = 21;
+constexpr char kWholeStackKey[] = "StorageCartWholeStack";
+
+bool& WholeStackSetting()
+{
+    static bool checked = LoadSettingsIniInt("UIWindows", kWholeStackKey, 0) != 0;
+    return checked;
+}
 constexpr int kListHeaderHeight = 18;
 constexpr int kListIconSize = 20;
 constexpr int kListIconInset = 4;
@@ -608,8 +615,44 @@ UIStorageWnd::~UIStorageWnd()
     ReleaseAssets();
 }
 
+bool UIStorageWnd::WholeStack()
+{
+    return WholeStackSetting();
+}
+
+void UIStorageWnd::ToggleWholeStack()
+{
+    bool& checked = WholeStackSetting();
+    checked = !checked;
+    SaveSettingsIniInt("UIWindows", kWholeStackKey, checked);
+    if (g_windowMgr.m_storageWnd) g_windowMgr.m_storageWnd->Invalidate();
+}
+
+bool UIStorageWnd::IsWholeStackPoint(int x, int y) const
+{
+    return !IsMiniMode() && x >= m_x + 8 && x < m_x + 120
+        && y >= m_y + m_h - kGridBottomMargin && y < m_y + m_h;
+}
+
+bool UIStorageWnd::TransferItem(int message, unsigned index, int count, unsigned itemId)
+{
+    if (count <= 0) return false;
+    if (count > 1 && !WholeStack() && !(GetKeyState(VK_SHIFT) & 0x8000)) {
+        auto* input = static_cast<UINpcInputWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_NPCINPUTWND));
+        if (!input) return false;
+        const bool toCart = message == CGameMode::GameMsg_RequestStorageToCart;
+        const char* label = toCart ? "Enter amount to move to cart"
+            : message == CGameMode::GameMsg_RequestStorageStoreItem ? "Enter amount to store"
+            : "Enter amount to retrieve";
+        input->OpenGameNumberPrompt(label, message, index, toCart ? 1 : count, count, nullptr, itemId);
+        return true;
+    }
+    return g_modeMgr.SendMsg(message, index, count, itemId) != 0;
+}
+
 void UIStorageWnd::SetShow(int show)
 {
+    m_stackPressed = false;
     UIWindow::SetShow(show);
     if (show != 0) {
         EnsureCreated();
@@ -806,6 +849,7 @@ void UIStorageWnd::DrawNativeToHdc(HDC hdc)
         const int itemCount = GetInventoryItemCount();
         char footerText[32]{};
         std::snprintf(footerText, sizeof(footerText), "%d / %d", itemCount, totalSlotCount);
+        DrawWindowText(hdc, m_x + 8, footerRect.top + 5, WholeStack() ? "[x] Whole stack" : "[ ] Whole stack", RGB(74, 74, 74));
         DrawWindowText(hdc, m_x + m_w - 50, footerRect.top + 5, footerText, RGB(74, 74, 74));
     }
 
@@ -839,12 +883,13 @@ void UIStorageWnd::OnLBtnDblClk(int x, int y)
         return;
     }
 
+    if (IsWholeStackPoint(x, y)) return;
     UpdateHoveredItem(x, y);
     if (m_hoveredItemIndex >= 0) {
         const std::vector<const ITEM_INFO*> filteredItems = GetFilteredItems();
         if (m_hoveredItemIndex < static_cast<int>(filteredItems.size())) {
             const ITEM_INFO* item = filteredItems[m_hoveredItemIndex];
-            if (item && g_modeMgr.SendMsg(
+            if (item && TransferItem(
                     CGameMode::GameMsg_RequestStorageWithdrawItem,
                     static_cast<int>(item->m_itemIndex),
                     (std::max)(1, item->m_num),
@@ -860,6 +905,8 @@ void UIStorageWnd::OnLBtnDblClk(int x, int y)
 void UIStorageWnd::OnLBtnDown(int x, int y)
 {
     m_dragArmed = false;
+    m_stackPressed = IsWholeStackPoint(x, y);
+    if (m_stackPressed) return;
     m_isDraggingScrollThumb = false;
     m_scrollDragOffsetY = 0;
     m_dragItemId = 0;
@@ -932,6 +979,11 @@ void UIStorageWnd::OnLBtnDown(int x, int y)
 
 void UIStorageWnd::OnLBtnUp(int x, int y)
 {
+    if (m_stackPressed) {
+        m_stackPressed = false;
+        if (IsWholeStackPoint(x, y)) ToggleWholeStack();
+        return;
+    }
     if (m_isDraggingScrollThumb) {
         m_isDraggingScrollThumb = false;
         RefreshVisibleItemsForInteractionState();
@@ -1083,24 +1135,8 @@ void UIStorageWnd::DragAndDrop(int x, int y, const DRAG_INFO* const dragInfo)
         return;
     }
 
-    const int storeAmount = (std::max)(1, dragInfo->itemCount);
-    if (storeAmount > 1) {
-        if (auto* inputWnd = static_cast<UINpcInputWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_NPCINPUTWND))) {
-            inputWnd->OpenGameNumberPrompt(
-                "Enter amount to store",
-                CGameMode::GameMsg_RequestStorageStoreItem,
-                static_cast<msgparam_t>(dragInfo->itemIndex),
-                static_cast<u32>(storeAmount),
-                static_cast<u32>(storeAmount), nullptr, dragInfo->itemId);
-        }
-        return;
-    }
-
-    if (g_modeMgr.SendMsg(
-            CGameMode::GameMsg_RequestStorageStoreItem,
-            static_cast<int>(dragInfo->itemIndex),
-            storeAmount,
-            dragInfo->itemId) != 0) {
+    if (TransferItem(CGameMode::GameMsg_RequestStorageStoreItem,
+            dragInfo->itemIndex, dragInfo->itemCount, dragInfo->itemId)) {
         Invalidate();
         if (g_windowMgr.m_itemWnd) {
             g_windowMgr.m_itemWnd->Invalidate();

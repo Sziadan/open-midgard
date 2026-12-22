@@ -972,6 +972,8 @@ std::uint64_t ComputeLoginUiStateToken(int clientWidth, int clientHeight)
     }
     if (g_windowMgr.m_loginWnd && g_windowMgr.m_loginWnd->m_show != 0) {
         HashTokenString(&hash, g_windowMgr.m_loginWnd->GetLoginText());
+        HashTokenValue(&hash, g_windowMgr.m_loginWnd->GetLoginCursor());
+        HashTokenValue(&hash, g_windowMgr.m_loginWnd->GetPasswordCursor());
         HashTokenValue(&hash, static_cast<std::uint64_t>(g_windowMgr.m_loginWnd->GetPasswordLength()));
         HashTokenValue(&hash, static_cast<std::uint64_t>(g_windowMgr.m_loginWnd->IsSaveAccountChecked() ? 1 : 0));
         HashTokenValue(&hash, static_cast<std::uint64_t>(g_windowMgr.m_loginWnd->IsPasswordFocused() ? 1 : 0));
@@ -990,6 +992,7 @@ std::uint64_t ComputeLoginUiStateToken(int clientWidth, int clientHeight)
         UIMakeCharWnd::MakeCharDisplay makeChar{};
         if (g_windowMgr.m_makeCharWnd->GetMakeCharDisplay(&makeChar)) {
             HashTokenString(&hash, makeChar.name);
+            HashTokenValue(&hash, makeChar.nameCursor);
             HashTokenValue(&hash, static_cast<std::uint64_t>(makeChar.nameFocused ? 1 : 0));
             for (int i = 0; i < 6; ++i) {
                 HashTokenValue(&hash, static_cast<std::uint64_t>(makeChar.stats[i]));
@@ -1944,7 +1947,7 @@ CLoginMode::CharacterDeleteChoice CLoginMode::ChooseCharacterDeletion(
 {
     if (ro::net::GetActiveCharacterPacketProfile().id == ro::net::PacketVersionId::PacketVer23) {
         const auto reservation = m_scheduledDeletions.find(character.GID);
-        std::string status = "Reservation status unavailable. The server can check or cancel an existing reservation.";
+        std::string status = "This character list omits deletion status. If the server requires a delay, schedule deletion first and wait before deleting.";
         if (reservation != m_scheduledDeletions.end()) {
             status = "Queued for deletion. The server did not supply a deadline.";
             if (reservation->second) {
@@ -1996,12 +1999,12 @@ CLoginMode::CharacterDeleteChoice CLoginMode::ChooseCharacterDeletion(
         };
         item(nameId, 0x82, SS_NOPREFIX, 8, 7, 246, 12, L"");
         item(statusId, 0x82, SS_NOPREFIX, 8, 22, 246, 22, L"");
-        item(0xffff, 0x82, 0, 8, 49, 151, 12, L"Email (immediate) or birth date (YYMMDD):");
+        item(0xffff, 0x82, 0, 8, 49, 151, 12, L"Email or birth date (YYMMDD):");
         item(keyId, 0x81, WS_TABSTOP | WS_BORDER | ES_AUTOHSCROLL, 161, 47, 93, 14, L"");
         item(reserveId, 0x80, WS_TABSTOP, 8, 68, 82, 14, L"Schedule deletion");
         item(cancelId, 0x80, WS_TABSTOP, 96, 68, 78, 14, L"Cancel reservation");
         item(confirmId, 0x80, WS_TABSTOP, 180, 68, 74, 14, L"Confirm deletion");
-        item(immediateId, 0x80, WS_TABSTOP, 8, 88, 82, 14, L"Delete immediately");
+        item(immediateId, 0x80, WS_TABSTOP, 8, 88, 82, 14, L"Delete with email");
         item(IDCANCEL, 0x80, WS_TABSTOP | BS_DEFPUSHBUTTON, 180, 88, 74, 14, L"Close");
         const auto callback = +[](HWND dialog, UINT message, WPARAM key, LPARAM parameter) -> INT_PTR {
             if (message == WM_INITDIALOG) {
@@ -3876,7 +3879,7 @@ void CLoginMode::OnRefuseDeleteChar(const std::vector<u8>& raw)
     std::string message;
     switch (code) {
     case 0:
-        message = "Character deletion failed. The server reported a delete-key, eligibility, or database failure.";
+        message = "The server refused deletion. Check the deletion key and any required waiting period. The server may also restrict deletion by level or have a database error.";
         break;
     case 1:
         message = "Character deletion failed because the slot is no longer valid.";

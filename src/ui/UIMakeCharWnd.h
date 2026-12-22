@@ -23,6 +23,7 @@ public:
     struct MakeCharDisplay {
         std::string name;
         bool nameFocused = false;
+        int nameCursor = 0;
         int stats[6]{};
         int hairIndex = 1;
         int hairColor = 0;

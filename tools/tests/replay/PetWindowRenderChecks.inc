@@ -240,6 +240,12 @@ void CheckPetWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
     int frames=0;
     const auto capture=[&](const QString& stem,bool modal,const QColor& titleColor = QColor("#d24240")){
         state->setUiScale(GetConfiguredUiScaleFactor());adapter.syncChat();
+        // Check before pumping events. A data URL can still be loading at this point.
+        auto* portraitItem = Find(view.rootObject(), "petPortrait");
+        Require(portraitItem && portraitItem->property("status").toInt() == 1 /* Image.Ready */
+            && portraitItem->property("sourceSize").toSize() == QSize(window->GetPortrait().bitmap.width,
+                                                                      window->GetPortrait().bitmap.height),
+            "pet portrait not ready at its original size on first sync");
         view.requestUpdate();for(int i=0;i<6;++i){app.processEvents();QThread::msleep(20);}
         auto* owner=Find(view.rootObject(),"sourcePetInfo");
         auto* menuItem=Find(view.rootObject(),"sourcePetCommandMenu");

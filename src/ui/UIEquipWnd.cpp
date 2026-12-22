@@ -740,7 +740,8 @@ bool DrawEquipPreviewLayerToArgb(unsigned int* pixels,
 
 bool FindOpaqueBounds(const unsigned int* pixels, int width, int height, RECT* outBounds);
 
-bool DrawEquipPreviewPlayerSpriteToArgb(unsigned int* pixels, int width, int height, int drawX, int drawY, const equipmentLayout::Appearance& look, RECT& stance)
+bool DrawEquipPreviewPlayerSpriteToArgb(unsigned int* pixels, int width, int height, int drawX, int drawY, const equipmentLayout::Appearance& look, RECT& stance,
+                                        int direction, bool headOnly)
 {
     if (!pixels || width <= 0 || height <= 0) {
         return false;
@@ -762,7 +763,7 @@ bool DrawEquipPreviewPlayerSpriteToArgb(unsigned int* pixels, int width, int hei
 
     const int sex = look.sex;
     int head = look.hair;
-    const int curAction = 0;
+    const int curAction = direction;
     const int curMotion = 0;
 
     const std::string bodyActName = g_session.GetJobActName(look.job, sex, bodyAct);
@@ -786,7 +787,7 @@ bool DrawEquipPreviewPlayerSpriteToArgb(unsigned int* pixels, int width, int hei
         : std::string();
 
     bool drew = false;
-    drew |= DrawEquipPreviewLayerToArgb(pixels, width, height, drawX, drawY, 0, curAction, curMotion, bodyActName, bodySprName, imfPath, bodyActName, headActName, curMotion, curMotion, bodyPaletteName);
+    if (!headOnly) drew |= DrawEquipPreviewLayerToArgb(pixels, width, height, drawX, drawY, 0, curAction, curMotion, bodyActName, bodySprName, imfPath, bodyActName, headActName, curMotion, curMotion, bodyPaletteName);
     drew |= DrawEquipPreviewLayerToArgb(pixels, width, height, drawX, drawY, 1, curAction, curMotion, headActName, headSprName, imfPath, bodyActName, headActName, curMotion, curMotion, headPaletteName);
     // Measure the pose before adding any headgear. Even dangling or
     // asymmetric accessories must not move the boots on the platform.
@@ -1785,7 +1786,8 @@ bool UIEquipWnd::BuildQtPreviewImage(QImage* outImage) const
         g_session.m_playerHeadPalette, g_session.m_playerBodyPalette, g_session.GetSex()});
 }
 
-bool UIEquipWnd::BuildQtPreviewImage(QImage* outImage, const equipmentLayout::Appearance& look)
+bool UIEquipWnd::BuildQtPreviewImage(QImage* outImage, const equipmentLayout::Appearance& look,
+                                    int direction, bool headOnly)
 {
 #if RO_ENABLE_QT6_UI
     if (!outImage) {
@@ -1805,7 +1807,7 @@ bool UIEquipWnd::BuildQtPreviewImage(QImage* outImage, const equipmentLayout::Ap
         kQtComposeWidth,
         kQtComposeHeight,
         kQtComposeWidth / 2,
-        kQtComposeHeight - kQtComposeAnchorBottomPadding, look, stance);
+        kQtComposeHeight - kQtComposeAnchorBottomPadding, look, stance, direction, headOnly);
 
     const bool hasOpaqueBounds = stance.bottom > 0 ||
         (drew && FindOpaqueBounds(previewPixels.data(), kQtComposeWidth, kQtComposeHeight, &stance));
@@ -1837,6 +1839,14 @@ bool UIEquipWnd::BuildQtPreviewImage(QImage* outImage, const equipmentLayout::Ap
 
     if (!hasOpaqueBounds) {
         *outImage = source.copy();
+        return !outImage->isNull();
+    }
+
+    if (headOnly) {
+        RECT bounds{};
+        if (!drew || !FindOpaqueBounds(previewPixels.data(), kQtComposeWidth, kQtComposeHeight, &bounds))
+            return false;
+        *outImage = source.copy(bounds.left, bounds.top, bounds.right - bounds.left, bounds.bottom - bounds.top);
         return !outImage->isNull();
     }
 

@@ -118,7 +118,7 @@ public:
             if (size) *size=image.size();
             return image;
         }
-        if (m_cutin && (id == "cutin" || id.startsWith("cutin?") || id.startsWith("pettaming?"))) {
+        if (m_cutin && (id == "cutin" || id.startsWith("cutin?") || id.startsWith("pettaming?") || id.startsWith("petportrait?") || id.startsWith("art/"))) {
             return m_cutin->requestImage(id, size, requestedSize);
         }
         if(obtainIcons&&id.startsWith("item/")) {
@@ -422,7 +422,7 @@ int main(int argc,char** argv) {
         if(itemDetailGeometryChild || itemCardDetailChild || inventoryShowChild)view.resize(1280,720);
         if(inventoryMutations || itemObtain || itemUseFeedback || recoveryDelta || chatState || broadcastNotice)view.resize(1280,720);
         view.rootContext()->setContextProperty("uiState",adapter.stateObject());
-        auto* fixtureImages = new FixtureImages(itemObtain, petOnly ? CreateQtUiImageProvider() : nullptr);
+        auto* fixtureImages = new FixtureImages(itemObtain || npcShopAmountsOnly || npcShopQuantityOnly, (petOnly || chatState) ? CreateQtUiImageProvider() : nullptr);
         fixtureImages->testWallpaper = loginProviderOnly;
         view.engine()->addImageProvider("openmidgard",fixtureImages);
         QObject::connect(view.engine(),&QQmlEngine::warnings,[&](const QList<QQmlError>& list){errors+=int(list.size());for(const auto& e:list)std::cerr<<e.toString().toStdString()<<'\n';});
@@ -731,7 +731,9 @@ int main(int argc,char** argv) {
             if (petOnly) {
                 auto* edit = g_windowMgr.m_petInfoWnd->GetNameEdit();
                 g_windowMgr.m_editWindow = edit;
+                Require(g_windowMgr.OnQtKeyDown(VK_LEFT, false, false, false), "pet Left was not routed");
                 g_windowMgr.OnChar('x');
+                Require(edit->m_text == "Porinxg", "pet insertion ignored the caret");
                 Require(g_windowMgr.OnQtKeyDown(VK_BACK, false, false, false)
                     && std::string(edit->GetText()) == "Poring", "pet edit did not erase exactly once");
                 Require(g_windowMgr.OnQtKeyDown(VK_RETURN, false, false, false)
@@ -836,6 +838,9 @@ int main(int argc,char** argv) {
             return 0;
         }
         if(loginProviderOnly) {
+            // The shared inventory fixture otherwise intercepts login navigation keys.
+            g_windowMgr.m_itemWnd = nullptr;
+            g_windowMgr.m_storageWnd = nullptr;
             // The common background sits behind the loading panel. Check both
             // crop axes and the 1440p login aspect ratio at actual render time.
             state->setLoadingVisible(true);

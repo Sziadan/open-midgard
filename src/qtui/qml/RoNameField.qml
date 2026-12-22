@@ -11,5 +11,5 @@ RoField {
     height: edit.height || 0
     editing: !!edit.focused
     clip: true
-    RoFieldText { text: field.edit.text || "" }
+    RoFieldText { caretIndex: field.edit.cursor ?? text.length; text: field.edit.text || "" }
 }

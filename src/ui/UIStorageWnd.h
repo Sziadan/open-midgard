@@ -14,7 +14,12 @@ struct ITEM_INFO;
 
 class UIStorageWnd : public UIFrameWnd {
 public:
-    bool UsesHandCursor(int x, int y) const override { return IsTabPoint(x, y); }
+    // Cart and storage share one preference, including direct transfers between them.
+    static bool WholeStack();
+    static void ToggleWholeStack();
+    static bool TransferItem(int message, unsigned index, int count, unsigned itemId);
+    bool IsWholeStackPoint(int x, int y) const;
+    bool UsesHandCursor(int x, int y) const override { return IsTabPoint(x, y) || IsWholeStackPoint(x, y); }
     struct QtButtonDisplay {
         int id = 0;
         int x = 0;
@@ -136,6 +141,7 @@ private:
     mutable std::vector<shopui::SlotText> m_slotText;
     std::unordered_map<unsigned int, shopui::BitmapPixels> m_iconCache;
     std::vector<VisibleItem> m_visibleItems;
+    bool m_stackPressed = false;
     bool m_dragArmed;
     POINT m_dragStartPoint;
     unsigned int m_dragItemId;

@@ -43,38 +43,26 @@ Item {
         role: "caption"
         verticalAlignment: Text.AlignVCenter
     }
-    // C++ owns typing and appends at the end. Keep the end and caret in view.
     component RoomField: RoField {
         id: field
         required property var bounds
         required property string value
+        required property int cursor
         property bool selected: false
         x: bounds.x; y: bounds.y; width: bounds.width; height: bounds.height
-        Item {
-            anchors.fill: parent
-            anchors.leftMargin: theme.textInset
-            anchors.rightMargin: theme.textInset
-            clip: true
-            Rectangle {
-                anchors.fill: content
-                color: theme.focus
-                visible: field.editing && field.selected
-            }
-            RoLabel {
-                id: content
-                x: Math.min(0, parent.width - width - 2)
-                anchors.verticalCenter: parent.verticalCenter
-                text: field.value
-                color: field.editing && field.selected ? theme.selectionText : theme.ink
-            }
-            RoCaret {
-                objectName: field.objectName + "Caret"
-                active: field.editing
-                value: content.text
-                x: content.x + content.width + 1
-                anchors.verticalCenter: parent.verticalCenter
-                width: 1; height: 15; color: theme.ink
-            }
+        Rectangle {
+            x: content.x; y: 1
+            width: Math.min(content.width, content.implicitWidth)
+            height: parent.height - 2
+            color: theme.focus
+            visible: field.editing && field.selected
+        }
+        RoFieldText {
+            id: content
+            caretName: field.objectName + "Caret"
+            caretIndex: field.cursor
+            text: field.value
+            color: field.editing && field.selected ? theme.selectionText : theme.ink
         }
     }
     component RoomCombo: RoDropDown {
@@ -113,6 +101,7 @@ Item {
                 id: titleInput
                 objectName: form.objectName+"TitleEdit"
                 bounds: form.modelData.titleBounds
+                cursor: form.modelData.titleCursor ?? value.length
                 value: form.modelData.title
                 editing: !!form.modelData.titleFocused
                 selected: !!form.modelData.titleSelected
@@ -121,6 +110,7 @@ Item {
                 id: passwordInput
                 objectName: form.objectName+"PasswordEdit"
                 bounds: form.modelData.passwordBounds
+                cursor: form.modelData.passwordCursor ?? value.length
                 value: form.modelData.masked
                 editing: !!form.modelData.passwordFocused
                 color: editing || form.modelData.private ? theme.fieldFill : theme.rowAlt

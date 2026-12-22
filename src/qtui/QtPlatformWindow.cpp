@@ -269,19 +269,13 @@ void EditAuctionField(UIEditCtrl& edit, const QString& text, bool backspace)
         return;
     }
     const auto codePage = ro::SelectedSourceTextCodePage();
-    std::string bytes = edit.GetText();
     if (backspace) {
-        while (!bytes.empty()) {
-            bytes.pop_back();
-            if (ro::DecodeSourceText(bytes, codePage)) break;
-        }
-    } else {
-        for (auto c : text) if (c.unicode() < 32 || c.unicode() == 127) return;
-        const auto encoded = ro::EncodeSourceText(text.toStdString(), codePage);
-        if (!encoded || bytes.size() + encoded->size() > static_cast<size_t>(edit.m_maxchar)) return;
-        bytes += *encoded;
+        edit.OnChar('\b');
+        return;
     }
-    edit.SetText(bytes.c_str());
+    for (auto c : text) if (c.unicode() < 32 || c.unicode() == 127) return;
+    if (const auto encoded = ro::EncodeSourceText(text.toStdString(), codePage))
+        edit.InsertText(*encoded);
 }
 
 class RoQtMainWindow final : public QWindow {
@@ -564,7 +558,8 @@ protected:
         }
 
         if (auto* input = g_windowMgr.GetFocusedNpcStringInput()) {
-            if (virtualKey == VK_RETURN || virtualKey == VK_ESCAPE) {
+            if (virtualKey == VK_RETURN || virtualKey == VK_ESCAPE || virtualKey == VK_LEFT ||
+                virtualKey == VK_RIGHT || virtualKey == VK_HOME || virtualKey == VK_END || virtualKey == VK_DELETE) {
                 input->HandleKeyDown(virtualKey);
             } else if (virtualKey == VK_BACK) {
                 input->OnUtf16Character(u'\b');

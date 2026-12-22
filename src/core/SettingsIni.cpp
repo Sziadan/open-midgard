@@ -75,6 +75,7 @@ constexpr DefaultIniValue kDefaultIniValues[] = {
     { "Option", "isEffectOn", "1" },
     { "Option", "m_bMakeMissEffect", "1" },
     { "Option", "m_isNoCtrl", "0" },
+    { "Option", "m_isNoShift", "0" },
     { "OptionWnd", "Collapsed", "0" },
     { "OptionWnd", "Tab", "0" },
     { "Login", "RememberUserIdEnabled", "0" },

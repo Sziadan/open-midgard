@@ -10,6 +10,8 @@ namespace {
 constexpr char kUiScaleSection[] = "OptionWnd";
 constexpr char kUiScalePercentValue[] = "GuiScalePercent";
 
+constexpr char kBuffScalePercentValue[] = "BuffIconScalePercent";
+int g_buffScalePercent = -1;
 int g_uiScalePercent = -1;
 
 int LoadUiScalePercentFromSettings()
@@ -30,6 +32,22 @@ int GetConfiguredUiScalePercent()
         g_uiScalePercent = LoadUiScalePercentFromSettings();
     }
     return g_uiScalePercent;
+}
+
+int GetConfiguredBuffScalePercent()
+{
+    // Preserve the old icon size until the user applies independent scales.
+    if (g_buffScalePercent < 0) {
+        g_buffScalePercent = ClampUiScalePercent(LoadSettingsIniInt(
+            kUiScaleSection, kBuffScalePercentValue, GetConfiguredUiScalePercent()));
+    }
+    return g_buffScalePercent;
+}
+
+void SaveConfiguredBuffScalePercent(int percent)
+{
+    g_buffScalePercent = ClampUiScalePercent(percent);
+    SaveSettingsIniInt(kUiScaleSection, kBuffScalePercentValue, g_buffScalePercent);
 }
 
 float GetConfiguredUiScaleFactor()
