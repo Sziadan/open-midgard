@@ -51,6 +51,14 @@ public:
     const GndSurfaceFmt* GetSurface(int index) const;
     const char* GetTextureName(int index) const;
 
+    struct Water {
+        float level;
+        int type;
+        float height, speed, pitch;
+        int cycle;
+    };
+    int waterColumns = 0, waterRows = 0;
+    std::vector<Water> waterZones;
     bool m_newVer;
     u8 m_verMajor;
     u8 m_verMinor;

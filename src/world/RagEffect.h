@@ -145,6 +145,9 @@ enum EFFECTPRIMID {
     PP_STIN5 = 0x7E,
     PP_BUBBLE_DROP = 0x7F,
     PP_EFFECTTEXTURE_ANI = 0x80,
+    PP_FROST_MIST = 0x83,
+    PP_SONG_GLINT = 0x84,
+    PP_DUPLE_LIGHT = 0x91,
 };
 
 struct EffectBandState {
@@ -409,6 +412,11 @@ public:
     CRenderObject* ResolveDevotionTarget() const;
     int GetStateCount() const { return m_stateCnt; }
     int GetDuration() const { return m_duration; }
+    void SetSkillLoop() { m_loop = true; }
+    bool IsLooping() const { return m_loop; }
+    void SetFieldAge(u32 elapsed) { m_lastProcessTick -= elapsed; }
+    void SetCharmVolley(int element, int count) { m_charmElement = element; m_charmCount = count; }
+    void SetSkillLifetime(u32 ms) { m_skillLifetimeMs = ms; }
     void AddDuration(int frames) { m_duration += frames; }
     void SetParticleAnchor(const vector3d& point, const matrix& view);
     vector3d ParticleDrawPosition(const vector3d& position, const matrix& view) const;
@@ -835,6 +843,8 @@ private:
     bool m_isWorldEffect;
     bool m_strFrameActive;
     u32 m_lastProcessTick;
+    int m_charmElement = 0, m_charmCount = 0;
+    u32 m_skillLifetimeMs = 0;
     float m_tickCarryMs;
     vector3d m_strScreenOffset;
     vector3d m_strAnchorPosition;

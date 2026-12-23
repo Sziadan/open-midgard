@@ -1,4 +1,5 @@
 #include "GndRes.h"
+#include <cmath>
 
 #include <cstring>
 
@@ -107,7 +108,7 @@ bool CGndRes::LoadFromBuffer(const char* fName, const unsigned char* buffer, int
         return false;
     }
 
-    if (m_verMinor == 7) {
+    if (m_verMinor >= 7 && m_verMinor <= 9 && lightmapWidth == 8 && lightmapHeight == 8 && lightmapPf == 1) {
         const size_t lmInfoBytes = static_cast<size_t>(m_numLightmap) * 256u;
         if (offset + lmInfoBytes > static_cast<size_t>(size)) {
             return false;
@@ -150,6 +151,7 @@ bool CGndRes::LoadFromBuffer(const char* fName, const unsigned char* buffer, int
     offset += surfaceBytes;
 
     const size_t cellCount = static_cast<size_t>(m_width) * static_cast<size_t>(m_height);
+    if (cellCount > (size - offset) / sizeof(GndCellFmt17)) return false;
     const size_t cellBytes = cellCount * sizeof(GndCellFmt17);
     if (offset + cellBytes > static_cast<size_t>(size)) {
         return false;
@@ -157,6 +159,28 @@ bool CGndRes::LoadFromBuffer(const char* fName, const unsigned char* buffer, int
     m_cells.resize(cellCount);
     std::memcpy(m_cells.data(), buffer + offset, cellBytes);
 
+    offset += cellBytes;
+    if (m_verMinor == 8 || m_verMinor == 9) {
+        static_assert(sizeof(Water) == 24);
+        Water base;
+        if (size - offset < sizeof(base)) return false;
+        std::memcpy(&base, buffer + offset, sizeof(base));
+        offset += sizeof(base);
+        if (!ReadI32(buffer, size, &offset, &waterColumns) || !ReadI32(buffer, size, &offset, &waterRows)
+            || waterColumns <= 0 || waterRows <= 0 || waterColumns > m_width || waterRows > m_height)
+            return false;
+        const size_t zones = size_t(waterColumns) * waterRows;
+        const size_t stride = m_verMinor == 8 ? sizeof(float) : sizeof(Water);
+        if (zones > (size - offset) / stride) return false;
+        waterZones.assign(zones, base);
+        for (auto& zone : waterZones) {
+            std::memcpy(&zone, buffer + offset, stride);
+            offset += stride;
+            if (!std::isfinite(zone.level) || !std::isfinite(zone.height) ||
+                !(std::abs(zone.speed) < 100000) || !(std::abs(zone.pitch) < 100000) ||
+                zone.cycle > 1000000) return false;
+        }
+    }
     m_newVer = true;
     return true;
 }
@@ -168,6 +192,8 @@ CRes* CGndRes::Clone()
 
 void CGndRes::Reset()
 {
+    waterZones.clear();
+    waterColumns = waterRows = 0;
     m_newVer = false;
     m_verMajor = 0;
     m_verMinor = 0;

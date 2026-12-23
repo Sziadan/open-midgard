@@ -24,6 +24,7 @@
     <file>qml/RoTipOfTheDay.qml</file>
     <file>qml/RoCommandList.qml</file>
     <file>qml/RoSourceHelpBalloon.qml</file>
+    <file>qml/RoWorldBubble.qml</file>
     <file>qml/RoChatRoomEntries.qml</file>
     <file>qml/RoChatRoomSettings.qml</file>
     <file>qml/RoPetInfo.qml</file>

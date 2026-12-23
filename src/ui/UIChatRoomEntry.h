@@ -5,6 +5,12 @@
 #include <string>
 
 class CGameActor;
+struct matrix;
+namespace worldBubble {
+constexpr int width = 140, height = 34;
+int TipY(int feetY, float pixelRatio);
+bool ProjectTip(const matrix& view, const CGameActor& actor, int& x, int& y);
+}
 shopui::BitmapPixels LoadChatRoomSkinBitmap(const char* name,bool applyTransparentKey=true);
 std::string ChatRoomBitmapUri(shopui::BitmapPixels& bitmap);
 
@@ -15,6 +21,7 @@ public:
     bool UsesHandCursor(int, int) const override { return true; }
     explicit UIChatRoomTitle(CGameActor* owner);
     ~UIChatRoomTitle() override;
+    void PositionAboveOwner();
     ro::chat::RoomInfo m_roomInfo;
     void SetInfo(const ro::chat::RoomInfo& info);
     std::string GetTitle() const;

@@ -75,6 +75,45 @@
             armSource(28,1,3,4);Require(ReplayTrySourceSkillOnActor(mode,&player,false,false,false)
                 && player.m_proceedTargetGid==g_session.m_aid,
                 "ALL selector failed local player representation override");player.SendMsg(nullptr,13,0,0,0);
+            // Exercise the same server row -> selector -> actor path as the skill UI.
+            for (int id : {2051, 2053, 2515, 2451, 5366, 5418}) {
+                PLAYER_SKILL_INFO row{};
+                row.SKID=id; row.type=16; row.m_isValid=1;
+                row.level=id==2051 ? 5 : 1; row.attackRange=11;
+                g_session.SetSkillItem(row);
+                g_session.m_isNoShift=0;
+                const auto selectSkill = [&] {
+                    mode.SendMsg(126,reinterpret_cast<msgparam_t>(&row),row.level,0);
+                };
+                selectSkill();
+                Require(g_isGoodSkillHanging && mode.m_skillUseInfo.useType==4
+                    && ReplayTrySourceSkillOnActor(mode,&player,false,false,false)
+                    && player.m_proceedTargetGid==g_session.m_aid,
+                    "modern support skill rejected self or used character ID");
+                ReplayPumpSkillChase(mode);
+                skillFrame(id,row.level,g_session.m_aid);
+                selectSkill();
+                Require(ReplayTrySourceSkillOnActor(mode,&pc,false,false,false)
+                    && player.m_proceedTargetGid==pc.m_gid,"modern support skill rejected friendly player");
+                player.SendMsg(nullptr,13,0,0,0);
+                selectSkill();
+                Require(!ReplayTrySourceSkillOnActor(mode,&target,false,false,false)
+                    && ReplayTrySourceSkillOnActor(mode,&target,true,false,false),
+                    "modern support skill did not require Shift on monsters");
+                player.SendMsg(nullptr,13,0,0,0);
+                g_session.m_isNoShift=1;
+                selectSkill();
+                Require(ReplayTrySourceSkillOnActor(mode,&target,false,false,false),
+                    "modern support skill ignored No Shift");
+                player.SendMsg(nullptr,13,0,0,0);
+                g_session.m_isNoShift=0;
+                row.type=1;
+                selectSkill();
+                Require(!g_isGoodSkillHanging && !ReplayTrySourceSkillOnActor(mode,&player,false,false,false)
+                    && ReplayTrySourceSkillOnActor(mode,&target,false,false,false),
+                    "modern attack selector retained stale support targeting");
+                player.SendMsg(nullptr,13,0,0,0);
+            }
             g_session.m_aid=0;
             armSource(30,1);g_session.m_isNoShift=1;
             Require(!ReplayTrySourceSkillOnActor(mode,&pc,false,false,false),"fresh PC click acquired blanket NoShift override");

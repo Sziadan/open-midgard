@@ -1,4 +1,5 @@
 #include "core/TextBoundaries.h"
+#include "core/SourceTextCodec.h"
 #include "NpcDialogColoredText.h"
 
 #include "core/Globals.h"
@@ -613,7 +614,9 @@ std::vector<std::string> SplitSourceColoredRows(const std::string& text, size_t 
 std::vector<std::string> SplitSkillDescriptionRows(const std::string& line)
 {
     // UISkillDescribeWnd::SendMsg uses a 33-column UITextViewer.
-    return SplitColoredRows(line, 33, false, g_codePage, ViewerText::Skill);
+    const bool utf8 = std::any_of(line.begin(),line.end(),[](unsigned char c) { return c >= 128; })
+        && ro::DecodeSourceText(line,65001).has_value();
+    return SplitColoredRows(line, 33, false, utf8 ? 65001 : g_codePage, ViewerText::Skill);
 }
 
 std::string WrapItemDescription(const std::string& text)

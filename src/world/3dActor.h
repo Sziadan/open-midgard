@@ -48,6 +48,9 @@ public:
     std::vector<posKeyframe> m_posAnim;
     std::vector<rotKeyframe> m_rotAnim;
     std::vector<scaleKeyframe> m_scaleAnim;
+    struct UvTransform { float a, b, c, d, u, v; };
+    std::vector<UvTransform> m_uvTransforms;
+    const C3dNodeRes* m_modernNode = nullptr;
     vector3d m_basePos;
     vector3d m_baseScale;
     rotKeyframe m_baseRot;
@@ -91,6 +94,7 @@ public:
     int m_isHideCheck;
     int m_isMatrixNeedUpdate;
     float m_boundRadius;
+    bool m_authoredPivot = false;
     bool m_forceDoubleSided;
     std::string m_debugModelPath;
     std::string m_debugNodeName;

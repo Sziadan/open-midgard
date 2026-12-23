@@ -1,4 +1,5 @@
 ﻿#include "LuaBridge.h"
+#include "../session/ModernJobs.h"
 
 #include "core/File.h"
 #include "DebugLog.h"
@@ -390,6 +391,12 @@ void PopulateJobEnumCompatibilityGlobals(lua_State* state, const std::vector<uns
 
 		if (seenTokens.insert(token).second && std::strncmp(token.c_str(), "JT_", 3) == 0) {
 			int existingValue = 0;
+			// A real identity loaded by npcidentity.lub takes precedence
+			// over a numeric placeholder synthesized from a script token.
+			if (HasLuaTableIntegerKey(state, "jobtbl", token.c_str())) {
+				token.clear();
+				return;
+			}
 			if (!TryGetLuaGlobalInteger(state, token.c_str(), &existingValue)) {
 				int value = 0;
 				if (!TryGetGeneratedJobIdFromGlobalName(token.c_str(), &value)) {
@@ -414,6 +421,7 @@ void PopulateJobEnumCompatibilityGlobals(lua_State* state, const std::vector<uns
 	for (unsigned char byte : bytes) {
 		const char ch = static_cast<char>(byte);
 		const bool isTokenChar = (ch >= 'A' && ch <= 'Z')
+			|| (ch >= 'a' && ch <= 'z') // e.g. JT_IRO_Atroce
 			|| (ch >= '0' && ch <= '9')
 			|| ch == '_';
 		if (isTokenChar) {
@@ -528,6 +536,12 @@ void MergeGeneratedJobCompatibility(lua_State* state)
 		return;
 	}
 
+	for (const auto& job : ro::jobs::identities) {
+		const std::string key = std::string("JT_") + job.symbol;
+		SetLuaGlobalInteger(state, key.c_str(), job.id);
+		SetJobTblEntry(state, key.c_str(), job.id);
+		SetPcJobTbl2Entry(state, key.c_str(), job.id);
+	}
 	for (const JobNameEntry& entry : kGeneratedJobNames) {
 		std::string globalName = "JT_";
 		globalName += entry.name;
@@ -690,6 +704,39 @@ bool ReadLocalFileBytes(const std::filesystem::path& path, std::vector<unsigned 
 
 } // namespace
 
+LuaSkillEffectInfo ReadSkillEffectRow(lua_State* state)
+{
+	LuaSkillEffectInfo info;
+	info.hasBeginEffectId = TryGetLuaTableIntegerField(state, -1, "beginEffectID", &info.beginEffectId);
+	info.hasBeginMotionType = TryGetLuaTableIntegerField(state, -1, "beginMotionType", &info.beginMotionType);
+	info.hasTargetEffectId = TryGetLuaTableIntegerField(state, -1, "targetEffectID", &info.targetEffectId);
+	info.hasGroundEffectId = TryGetLuaTableIntegerField(state, -1, "groundEffectID", &info.groundEffectId);
+	TryGetLuaTableIntegerArrayField(state, -1, "effectIDs", &info.effectIds);
+	info.hasOnTarget = TryGetLuaTableBooleanField(state, -1, "onTarget", &info.onTarget);
+	info.hasLaunchUseSkill = TryGetLuaTableBooleanField(state, -1, "LaunchZC_USE_SKILL", &info.launchUseSkill);
+	// Newer SkillEffectInfoList uses singular names for arrays as well.
+	auto ids = [&](const char* key, std::vector<int>& dest) {
+		if (!dest.empty()) return;
+		int single;
+		if (TryGetLuaTableIntegerField(state,-1,key,&single)) dest.push_back(single);
+		else TryGetLuaTableIntegerArrayField(state,-1,key,&dest);
+	};
+	ids("effectID",info.effectIds);
+	ids("targetEffectID",info.targetIds);
+	ids("groundEffectID",info.groundIds);
+	auto wave = [&](const char* key) {
+		lua_getfield(state,-1,key);
+		size_t len = 0;
+		const char* bytes = lua_tolstring(state,-1,&len);
+		std::string name = bytes && len < 240 ? std::string(bytes,len) : std::string{};
+		lua_pop(state,1);
+		return name;
+	};
+	info.wave = wave("waveFileName");
+	info.targetWave = wave("targetWaveFileName");
+	return info;
+}
+
 CLuaBridge g_buabridge;
 
 CLuaBridge::CLuaBridge()
@@ -732,6 +779,7 @@ void CLuaBridge::Shutdown()
 		m_state = nullptr;
 	}
 	m_loadedScripts.clear();
+	m_failedJobScripts.clear();
 	m_skillEffectInfoCache.clear();
 	m_missingSkillEffectInfoIds.clear();
 	m_lastError.clear();
@@ -925,6 +973,7 @@ bool CLuaBridge::LoadRagnarokScript(const char* relativePath)
 
 	if (PathEndsWithInsensitive(normalized, "lua files\\datainfo\\jobname.lub")
 		|| PathEndsWithInsensitive(normalized, "lua files\\datainfo\\jobname_f.lub")) {
+		LoadRagnarokScriptOnce("lua files\\datainfo\\npcidentity.lub");
 		PrepareJobNameCompatibility(m_state);
 	}
 
@@ -981,7 +1030,16 @@ bool CLuaBridge::LoadRagnarokScriptOnce(const char* relativePath)
 		return true;
 	}
 
+	if (m_failedJobScripts.count(normalized)) return false;
 	if (!LoadRagnarokScript(normalized.c_str())) {
+		// These tables are optional and differ by client generation. Retry
+		// on Lua reinitialization, not on every new character or hover.
+		if (m_state && (PathEndsWithInsensitive(normalized, "pcjobname.lub")
+			|| PathEndsWithInsensitive(normalized, "pcjobnamegender.lub")
+			|| PathEndsWithInsensitive(normalized, "npcidentity.lub")
+			|| PathEndsWithInsensitive(normalized, "jobidentity.lub")
+			|| PathEndsWithInsensitive(normalized, "jobname.lub")))
+			m_failedJobScripts.insert(normalized);
 		return false;
 	}
 
@@ -1291,13 +1349,7 @@ bool CLuaBridge::GetSkillEffectInfoBySkillId(int skillId, LuaSkillEffectInfo* ou
 		if (lua_istable(m_state, -1)) {
 			int entrySkillId = 0;
 			if (TryGetLuaTableIntegerField(m_state, -1, "SKID", &entrySkillId) && entrySkillId == skillId) {
-				info.hasBeginEffectId = TryGetLuaTableIntegerField(m_state, -1, "beginEffectID", &info.beginEffectId);
-				info.hasBeginMotionType = TryGetLuaTableIntegerField(m_state, -1, "beginMotionType", &info.beginMotionType);
-				info.hasTargetEffectId = TryGetLuaTableIntegerField(m_state, -1, "targetEffectID", &info.targetEffectId);
-				info.hasGroundEffectId = TryGetLuaTableIntegerField(m_state, -1, "groundEffectID", &info.groundEffectId);
-				TryGetLuaTableIntegerArrayField(m_state, -1, "effectIDs", &info.effectIds);
-				info.hasOnTarget = TryGetLuaTableBooleanField(m_state, -1, "onTarget", &info.onTarget);
-				info.hasLaunchUseSkill = TryGetLuaTableBooleanField(m_state, -1, "LaunchZC_USE_SKILL", &info.launchUseSkill);
+				info = ReadSkillEffectRow(m_state);
 				found = true;
 				lua_pop(m_state, 1);
 				break;

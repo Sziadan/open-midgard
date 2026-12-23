@@ -71,8 +71,11 @@
 #include "res/Sprite.h"
 #include "res/WorldRes.h"
 #include "session/Session.h"
+#include "session/MapActorId.h"
 #include "companion_ai/CompanionAiRuntime.h"
 #include "skill/Skill.h"
+#include "skill/SkillInfoz.h"
+#include "ui/SkillTreeModel.h"
 #include "ui/UIMinimapWnd.h"
 #include "ui/UiScale.h"
 #include "ui/UINpcMenuWnd.h"
@@ -94,6 +97,7 @@
 #include "world/GameActor.h"
 #include "world/MsgEffect.h"
 #include "world/RagEffect.h"
+#include "world/ModernSkillEffects.h"
 #include "world/3dActor.h"
 #include "world/World.h"
 #include "world/SkillCursorSnap.h"
@@ -191,7 +195,7 @@ bool ActorHasPlayerStyleVitalsOverlay(const CGameActor* actor)
     if (!actor || actor->m_gid == 0) {
         return false;
     }
-    if (actor->m_gid == g_session.m_gid || actor->m_gid == g_session.m_aid) {
+    if (ro::session::IsLocalMapActor(actor->m_gid)) {
         return true;
     }
     if (g_session.m_homunStatus.alive && actor->m_gid == g_session.m_homunGID) {
@@ -1016,6 +1020,7 @@ std::uint64_t ComputeGameplayOverlayStateToken(
         HashTokenValue(&hash, static_cast<std::uint64_t>(activeStatusIcons.size()));
         for (const ACTIVE_STATUS_ICON& statusIcon : activeStatusIcons) {
             HashTokenValue(&hash, static_cast<std::uint64_t>(static_cast<std::uint32_t>(statusIcon.statusType)));
+            HashTokenValue(&hash, statusIcon.value1);
             HashTokenValue(&hash, statusIcon.hasTimer ? 1ull : 0ull);
             if (statusIcon.hasTimer) {
                 const u32 remainingMs = statusIcon.RemainingMs(statusNow);
@@ -3356,7 +3361,7 @@ void LogGameModeMovePerfIfNeeded()
 
 void SendActorNameRequest(CGameMode& mode, u32 gid)
 {
-    if (gid == 0 || gid == g_session.m_gid) {
+    if (gid == 0) {
         return;
     }
 
@@ -3539,13 +3544,7 @@ int ResolveSkillUseRange(u16 skillId)
 
 u32 ResolveSelfSkillTargetId()
 {
-    if (g_session.m_aid != 0) {
-        return g_session.m_aid;
-    }
-    if (g_session.m_gid != 0) {
-        return g_session.m_gid;
-    }
-    return 0;
+    return ro::session::LocalMapActorId();
 }
 
 u32 ResolveSelectedPcSkillTargetId(const CGameMode* gameMode)
@@ -3648,8 +3647,7 @@ bool TrySelectPcTargetFromScreenPoint(CGameMode& mode, int screenX, int screenY)
     }
 
     const bool isSelfTarget = hoveredActor == mode.m_world->m_player
-        || hoveredActor->m_gid == g_session.m_gid
-        || hoveredActor->m_gid == g_session.m_aid;
+        || ro::session::IsLocalMapActor(hoveredActor->m_gid);
     mode.m_selectedPcTargetGid = isSelfTarget
         ? ResolveSelfSkillTargetId()
         : hoveredActor->m_gid;
@@ -3664,6 +3662,18 @@ bool ShouldUseTurnOnlyGroundClick(const CGameMode& mode);
 bool IsPcAttackEligibleForMap(const CGameMode& mode, const CGameActor& target, bool baseEligible);
 bool IsMonsterAttackEligibleForMap(const CGameMode& mode, const CGameActor& target, bool baseEligible);
 
+// Message 126 maps the server's Support (0x10) row to the ALL actor
+// selector (4). Use the pending selector so temporary and learned skills
+// agree, even when the local archive has no entry for the job.
+constexpr int kSupportActorSelector = 4;
+bool IsPendingSupportSkill(const CGameMode& mode)
+{
+    const int id = mode.m_skillUseInfo.id;
+    return modern_skill::playerSkill(id)
+        ? mode.m_skillUseInfo.useType == kSupportActorSelector
+        : SKILL_INFO::IsGoodSkillForActor(id);
+}
+
 // These predicates are shared with click handling. Hover must never initiate
 // a chase, change the selected target, or send a command.
 bool CanTargetActorSkill(const CGameMode& mode, const CGameActor& target,
@@ -3675,8 +3685,8 @@ bool CanTargetActorSkill(const CGameMode& mode, const CGameActor& target,
     if (id >= 8000 && id < 8017)
         return kind == PetCaptureActorKind::Monster || kind == PetCaptureActorKind::Pc;
 
-    const bool good = SKILL_INFO::IsGoodSkillForActor(id);
-    const bool all = mode.m_skillUseInfo.useType == 4;
+    const bool good = IsPendingSupportSkill(mode);
+    const bool all = mode.m_skillUseInfo.useType == kSupportActorSelector;
     switch (kind) {
     case PetCaptureActorKind::Monster:
         return IsMonsterAttackEligibleForMap(mode, target, good ? shift : !shift) && !alt;
@@ -3918,7 +3928,7 @@ std::string ResolveHoveredActorName(CGameMode& mode, CGameActor* actor)
         return std::string();
     }
 
-    if (actor->m_gid == g_session.m_gid) {
+    if (ro::session::IsLocalMapActor(actor->m_gid)) {
         const char* playerName = g_session.GetPlayerName();
         if (playerName && *playerName) {
             return playerName;
@@ -3984,7 +3994,7 @@ bool CanRequestGuildRelation(const CGameMode& mode, u32 targetAid, bool hostile)
 {
     const auto& guild = g_session.m_localGuild;
     if (!guild.guildId || !guild.isMaster || !mode.m_world
-        || !targetAid || targetAid == g_session.m_aid || targetAid == g_session.m_gid) return false;
+        || !targetAid || ro::session::IsLocalMapActor(targetAid)) return false;
     const auto* actor = mode.m_world->GetGameActorByAID(targetAid);
     if (!actor || !IsPcLikeHoverActor(actor) || actor == mode.m_world->m_player
         || actor->m_gdid <= 0 || static_cast<u32>(actor->m_gdid) == guild.guildId) return false;
@@ -4017,8 +4027,7 @@ bool TryOpenPlayerContextMenu(CGameMode& mode, int screenX, int screenY)
     }
 
     const bool isSelfTarget = hoveredActor == mode.m_world->m_player
-        || hoveredActor->m_gid == g_session.m_gid
-        || hoveredActor->m_gid == g_session.m_aid;
+        || ro::session::IsLocalMapActor(hoveredActor->m_gid);
     if (isSelfTarget) {
         return false;
     }
@@ -4043,7 +4052,7 @@ void SaveProhibitionHistory()
 
 bool CanKickContextActor(const CGameMode& mode, u32 targetAid)
 {
-    if (!targetAid || targetAid == g_session.m_aid || targetAid == g_session.m_gid
+    if (!targetAid || ro::session::IsLocalMapActor(targetAid)
         || !mode.m_world || !IsGravityAid(g_session.m_aid)) return false;
     const auto* actor = mode.m_world->GetGameActorByAID(targetAid);
     return actor && actor != mode.m_world->m_player;
@@ -4088,11 +4097,7 @@ COLORREF ResolveHoverNameColor(const CGameActor* actor)
         return RGB(255, 255, 255);
     }
 
-    u32 actorId = actor->m_gid;
-    if (actorId != 0 && (actorId == g_session.m_gid || actorId == g_session.m_aid)) {
-        actorId = g_session.m_aid != 0 ? g_session.m_aid : actorId;
-    }
-    return IsNameYellow(actorId) ? RGB(255, 255, 0) : RGB(255, 255, 255);
+    return IsNameYellow(actor->m_gid) ? RGB(255, 255, 0) : RGB(255, 255, 255);
 }
 
 std::string ResolveGroundItemHoverLabel(const CItem* item)
@@ -4761,12 +4766,9 @@ void ReplayPersistedStatusVisuals(CGameMode& mode)
     // not send them again, so they have to be launched once the map is ready.
     CGameActor* actor = mode.m_world ? static_cast<CGameActor*>(mode.m_world->m_player) : nullptr;
     if (!actor) {
-        const u32 selfActorId = g_session.m_aid != 0 ? g_session.m_aid : g_session.m_gid;
+        const u32 selfActorId = ro::session::LocalMapActorId();
         if (selfActorId != 0) {
-            auto it = mode.m_runtimeActors.find(selfActorId);
-            if (it == mode.m_runtimeActors.end() && g_session.m_gid != 0 && g_session.m_gid != selfActorId) {
-                it = mode.m_runtimeActors.find(g_session.m_gid);
-            }
+            const auto it = mode.m_runtimeActors.find(selfActorId);
             if (it != mode.m_runtimeActors.end()) {
                 actor = it->second;
             }
@@ -4782,6 +4784,7 @@ void ReplayPersistedStatusVisuals(CGameMode& mode)
         actor->m_gid,
         icons.size());
     for (const ACTIVE_STATUS_ICON& icon : icons) {
+        modern_skill::status(*actor,icon.statusType,true,icon.RemainingMs(GetTickCount()),icon.value1);
         actor->SendMsg(actor, 110, icon.statusType, 1, 0);
     }
 
@@ -5384,11 +5387,8 @@ bool ResolveAttackChaseSourceTile(const CGameMode& mode, int* outTileX, int* out
 
     if (mode.m_world && mode.m_world->m_player && mode.m_world->m_player->m_isMoving
         && (g_session.m_aid != 0 || g_session.m_gid != 0)) {
-        const u32 selfActorId = g_session.m_aid != 0 ? g_session.m_aid : g_session.m_gid;
+        const u32 selfActorId = ro::session::LocalMapActorId();
         auto runtimeIt = mode.m_runtimeActors.find(selfActorId);
-        if (runtimeIt == mode.m_runtimeActors.end() && g_session.m_gid != 0 && g_session.m_gid != selfActorId) {
-            runtimeIt = mode.m_runtimeActors.find(g_session.m_gid);
-        }
         if (runtimeIt != mode.m_runtimeActors.end() && runtimeIt->second) {
             const CGameActor* actor = runtimeIt->second;
             size_t activeIndex = 0;
@@ -6388,10 +6388,7 @@ u32 ResolveShortcutSkillTargetId(const CGameMode* gameMode)
     if (gameMode && gameMode->m_lastLockOnMonGid != 0) {
         return gameMode->m_lastLockOnMonGid;
     }
-    if (g_session.m_gid != 0) {
-        return g_session.m_gid;
-    }
-    return g_session.m_aid;
+    return ro::session::LocalMapActorId();
 }
 
 bool SendUseSkillToIdPacket(u16 skillId, u16 skillLevel, u32 targetGid)
@@ -8090,7 +8087,7 @@ bool BeginAutoFollow(CGameMode& mode, CGameActor* actor)
 {
     if (!mode.m_world || !mode.m_world->m_player || mode.m_isPlayerDead || mode.m_isLeftButtonHeld
         || !IsPcLikeHoverActor(actor) || !actor->m_isVisible || !actor->m_gid
-        || actor == mode.m_world->m_player || actor->m_gid == g_session.m_aid || actor->m_gid == g_session.m_gid)
+        || actor == mode.m_world->m_player || ro::session::IsLocalMapActor(actor->m_gid))
         return false;
     if (BlockOverweightPlayerAction()) return true;
 
@@ -8409,8 +8406,7 @@ void PumpSkillChaseRequest(CGameMode& mode, u32 now)
     }
 
     CGameActor* target = nullptr;
-    if (mode.m_skillChaseTargetGid == g_session.m_gid
-        || mode.m_skillChaseTargetGid == g_session.m_aid) {
+    if (ro::session::IsLocalMapActor(mode.m_skillChaseTargetGid)) {
         target = player;
     } else {
         const auto targetIt = mode.m_runtimeActors.find(mode.m_skillChaseTargetGid);
@@ -8858,8 +8854,7 @@ void EnsureBootstrapSelfActor(CGameMode& mode)
 {
     // Ref CPlayer::OnInit assigns m_gid = GetAid(). Account AID is the map
     // identity used for pick/self-skill targeting; character GID alone is not.
-    const u32 selfActorId = g_session.m_aid != 0 ? g_session.m_aid
-        : (g_session.m_gid != 0 ? g_session.m_gid : 0u);
+    const u32 selfActorId = ro::session::LocalMapActorId();
     if (selfActorId == 0) {
         return;
     }
@@ -8867,19 +8862,9 @@ void EnsureBootstrapSelfActor(CGameMode& mode)
     CGameActor* actor = nullptr;
     bool createdActor = false;
     auto it = mode.m_runtimeActors.find(selfActorId);
-    if (it == mode.m_runtimeActors.end() && g_session.m_gid != 0 && g_session.m_gid != selfActorId) {
-        it = mode.m_runtimeActors.find(g_session.m_gid);
-    }
-    if (it == mode.m_runtimeActors.end() && g_session.m_aid != 0 && g_session.m_aid != selfActorId) {
-        it = mode.m_runtimeActors.find(g_session.m_aid);
-    }
     if (it != mode.m_runtimeActors.end()) {
         actor = it->second;
         if (actor && actor->m_gid != selfActorId) {
-            if (it->first != selfActorId) {
-                mode.m_runtimeActors.erase(it);
-                mode.m_runtimeActors[selfActorId] = actor;
-            }
             actor->m_gid = selfActorId;
         }
     } else {
@@ -9022,8 +9007,8 @@ void EnsureBootstrapSelfActor(CGameMode& mode)
 
     actor->m_moveDestX = g_session.m_playerPosX;
     actor->m_moveDestY = g_session.m_playerPosY;
-    mode.m_actorPosList[g_session.m_gid] = CellPos{ g_session.m_playerPosX, g_session.m_playerPosY };
-    mode.m_lastPcGid = g_session.m_gid;
+    mode.m_actorPosList[selfActorId] = CellPos{ g_session.m_playerPosX, g_session.m_playerPosY };
+    mode.m_lastPcGid = selfActorId;
 
     ApplyPendingLocalCartState(mode);
 }
@@ -9165,7 +9150,7 @@ void SyncBootstrapRuntimeActorWorldPos(CGameMode& mode)
     for (const auto& entry : mode.m_runtimeActors) {
         const u32 gid = entry.first;
         CGameActor* actor = entry.second;
-        if (!actor || actor == mode.m_world->m_player || gid == g_session.m_gid || gid == g_session.m_aid) {
+        if (!actor || actor == mode.m_world->m_player || ro::session::IsLocalMapActor(gid)) {
             continue;
         }
 
@@ -9750,7 +9735,9 @@ void DrawGatWorldToArgb(unsigned int* pixels, int width, int height, const RECT&
             poly[3] = ProjectWorldPoint(viewRect, relX + 1.0f, relY + 1.0f, h4, tileWidth, tileHeight, heightScale);
 
             const float normalizedHeight = ClampUnit((avgHeight + 20.0f) / 50.0f);
-            const bool isWater = (ground || cache.worldInfo.loaded) && avgHeight <= waterLevel + 0.25f;
+            const bool isWater = scene->m_attr && !scene->m_attr->m_waterTiles.empty() && GetAttrCellSafe(*scene, mapX, mapY)
+                ? scene->m_attr->m_waterTiles[size_t(mapY) * scene->m_attr->m_width + mapX]
+                : (ground || cache.worldInfo.loaded) && avgHeight <= waterLevel + 0.25f;
             COLORREF fillColor = isWater ? waterColor : groundBaseColor;
             const COLORREF gndColor = GetGroundTextureColor(*scene, cache, mapX, mapY);
             if (gndColor != RGB(0, 0, 0)) {
@@ -9794,7 +9781,7 @@ void DrawGatWorldToArgb(unsigned int* pixels, int width, int height, const RECT&
 
     for (const auto& entry : mode.m_actorPosList) {
         const u32 gid = entry.first;
-        if (gid == g_session.m_gid) {
+        if (ro::session::IsLocalMapActor(gid)) {
             continue;
         }
 
@@ -10543,7 +10530,9 @@ void DrawGatWorld(HDC hdc, const RECT& viewRect, const CGameMode& mode, const Bo
             poly[3] = ProjectWorldPoint(viewRect, relX + 1.0f, relY + 1.0f, h4, tileWidth, tileHeight, heightScale);
 
             const float normalizedHeight = ClampUnit((avgHeight + 20.0f) / 50.0f);
-            const bool isWater = (ground || cache.worldInfo.loaded) && avgHeight <= waterLevel + 0.25f;
+            const bool isWater = scene->m_attr && !scene->m_attr->m_waterTiles.empty() && GetAttrCellSafe(*scene, mapX, mapY)
+                ? scene->m_attr->m_waterTiles[size_t(mapY) * scene->m_attr->m_width + mapX]
+                : (ground || cache.worldInfo.loaded) && avgHeight <= waterLevel + 0.25f;
             COLORREF fillColor = isWater ? waterColor : groundBaseColor;
             const COLORREF gndColor = GetGroundTextureColor(*scene, cache, mapX, mapY);
             if (gndColor != RGB(0, 0, 0)) {
@@ -10583,7 +10572,7 @@ void DrawGatWorld(HDC hdc, const RECT& viewRect, const CGameMode& mode, const Bo
     SelectObject(hdc, GetStockObject(DC_BRUSH));
     for (const auto& entry : mode.m_actorPosList) {
         const u32 gid = entry.first;
-        if (gid == g_session.m_gid) {
+        if (ro::session::IsLocalMapActor(gid)) {
             continue;
         }
 
@@ -10900,6 +10889,14 @@ void EnsureBootstrapWorldAssets(const CGameMode& mode)
 
         case BootstrapLoadStage::BuildFixedEffects:
             if (cache.worldRes && mode.m_world) {
+                // Resolve the shared casting rings during map bootstrap, on the render thread.
+                if (g_session.m_isEffectOn) {
+                    for (auto path : {"effect\\ring_blue.tga", "effect\\ring_yellow.tga",
+                                      "effect\\Magic_Green.tga", "effect\\ring_white.tga", "effect\\Magic_Violet.tga"}) {
+                        if (g_fileMgr.IsDataExist((std::string("data\\texture\\") + path).c_str()))
+                            g_texMgr.GetTexture(path, false);
+                    }
+                }
                 if (!mode.m_world->BuildFixedEffects(*cache.worldRes)) {
                     return;
                 }
@@ -11577,7 +11574,7 @@ void CGameMode::UpdateHoveredWhisperName(const CGameActor* actor)
 
     const auto cached = m_actorNameListByGID.find(actor->m_gid);
     const char* name = nullptr;
-    if (actor->m_gid == g_session.m_gid) name = g_session.GetPlayerName();
+    if (ro::session::IsLocalMapActor(actor->m_gid)) name = g_session.GetPlayerName();
     else if (cached != m_actorNameListByGID.end()) name = cached->second.name.c_str();
     if (!name || !*name) {
         SendActorNameRequest(*this, actor->m_gid);
@@ -12222,6 +12219,9 @@ void CGameMode::OnInit(const char* worldName) {
     m_world = &g_world;
     if (m_world) {
         m_world->m_curMode = this;
+        // The global world survives character switches. The session retains
+        // night across map changes and clears it on new character selection.
+        m_world->SetNightMode(g_session.IsStatusIconActive(160));
         m_world->ClearBackgroundObjects();
         m_world->ClearFixedObjects();
         m_world->m_ground = nullptr;
@@ -12973,7 +12973,7 @@ void CGameMode::ProcessPlayWave()
         if (info.nAID == 0) {
             PlayWave(info.wavName.c_str(), 0.0f, 0.0f, 0.0f);
         } else if (const CGameActor* player = m_world ? m_world->m_player : nullptr) {
-            const bool self = info.nAID == g_session.m_aid || info.nAID == g_session.m_gid
+            const bool self = ro::session::IsLocalMapActor(info.nAID)
                 || info.nAID == player->m_gid;
             const CGameActor* actor = self ? player : m_world->GetGameActorByAID(info.nAID);
             if (actor) {
@@ -13557,6 +13557,16 @@ void SendTalkScriptLine(int variant)
 std::string SkillHeadBubbleName(int skillId)
 {
     g_skillMgr.EnsureLoaded();
+    skillId = modern_skill::parentSkill(skillId);
+    // SkillNameTable can contain older labels even in a modern archive.
+    // Use the same localized SkillInfoList name as the skill tree.
+    if (const auto* row = skillinfoz::Find(skillId); row && !row->name.empty()) {
+#if RO_ENABLE_QT6_UI
+        return skilltree::CatalogSpelling(skillId,row->name);
+#else
+        return row->name;
+#endif
+    }
     const SkillMetadata* metadata = g_skillMgr.GetSkillMetadata(skillId);
     if (metadata == nullptr) {
         return {};
@@ -13580,7 +13590,7 @@ std::string CachedActorCharacterName(const CGameMode& mode, u32 actorId)
     if (byAid != mode.m_actorNameList.end() && !byAid->second.name.empty()) {
         return byAid->second.name;
     }
-    if (actorId == g_session.m_aid || actorId == g_session.m_gid) {
+    if (ro::session::IsLocalMapActor(actorId)) {
         const char* playerName = g_session.GetPlayerName();
         if (playerName != nullptr && playerName[0] != '\0') {
             return playerName;
@@ -14054,7 +14064,7 @@ msgresult_t CGameMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, ms
                 :SKILL_INFO::IsMercenarySkill(row.SKID)?g_session.GetMercSkillItemBySkillId(row.SKID):g_session.GetSkillItemBySkillId(row.SKID);
             m_skillUseInfo.level=learned && learned->m_isValid?learned->level:0;
         }
-        g_isGoodSkillHanging=SKILL_INFO::IsGoodSkillForActor(row.SKID);
+        g_isGoodSkillHanging = IsPendingSupportSkill(*this);
         return 0;
     }
     case GameMsg_IncreasePendingSkillLevel:
@@ -14086,7 +14096,7 @@ msgresult_t CGameMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, ms
             SendMsg(76,row.SKID,target,lparam);SendMsg(79,0,0,0);break;
         }
         case 8:SendMsg(79,3,wparam,lparam);break;
-        case 16:SendMsg(79,4,wparam,lparam);break;
+        case 16:SendMsg(79,kSupportActorSelector,wparam,lparam);break;
         case 32:SendMsg(79,5,wparam,lparam);break;
         default:break;
         }

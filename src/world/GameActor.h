@@ -326,6 +326,16 @@ public:
     std::list<WBA> m_willBeAttackList, m_willBeAttackedList;
     int m_willBeDead, m_is99;
     char m_99;
+    std::optional<u32> m_hellInfernoVisualTick;
+    // ZC_SPIRITS_ATTRIBUTE may announce consumption just before the hit.
+    struct SpiritCharms { int element = 0, count = 0; std::optional<u32> consumed; };
+    SpiritCharms m_spiritCharms;
+    struct SkillAnnouncement { int skill; u32 target, tick; };
+    SkillAnnouncement m_skillAnnouncement{};
+    std::optional<u32> m_jackFrostDue;
+    struct FieldNotice { int skill, level; vector3d pos; u32 tick; bool pending; };
+    std::optional<FieldNotice> m_fieldNotice;
+    std::optional<u32> m_jackFrostFallback;
     int m_bodyState, m_effectState, m_healthState, m_pkState;
     int m_isSitting;
     float m_damageDestX, m_damageDestZ;
@@ -649,6 +659,9 @@ public:
 
     u32 m_launchCnt = 0;
     bool m_serverOwnedUnit = false;
+    u32 m_fieldOwner = 0;
+    int m_fieldLevel = 1;
+    int m_fieldStep = -1;
     u32 m_SkillStartTime = 0;
     u32 m_aid = 0;
     C3dActor* m_3dactor = nullptr;

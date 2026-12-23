@@ -20,6 +20,7 @@
 #include "res/Bitmap.h"
 #include "res/ImfRes.h"
 #include "res/PaletteRes.h"
+#include "res/GameMasterPalette.h"
 #include "res/Sprite.h"
 #include "res/Texture.h"
 #include "session/Session.h"
@@ -693,7 +694,8 @@ bool DrawEquipPreviewLayerToArgb(unsigned int* pixels,
     const std::string& headActName,
     int bodyMotionIndex,
     int headMotionIndex,
-    const std::string& paletteName)
+    const std::string& paletteName,
+    bool gameMasterBody = false)
 {
     if (!pixels || width <= 0 || height <= 0) {
         return false;
@@ -730,6 +732,7 @@ bool DrawEquipPreviewLayerToArgb(unsigned int* pixels,
     std::array<unsigned int, 256> paletteOverride{};
     unsigned int* palette = sprRes->m_pal;
     if (!paletteName.empty() && BuildEquipPreviewPaletteOverride(paletteName, paletteOverride)) {
+        if (gameMasterBody) AdaptGameMasterPalette(sprRes->m_pal, paletteOverride);
         palette = paletteOverride.data();
     }
 
@@ -787,7 +790,7 @@ bool DrawEquipPreviewPlayerSpriteToArgb(unsigned int* pixels, int width, int hei
         : std::string();
 
     bool drew = false;
-    if (!headOnly) drew |= DrawEquipPreviewLayerToArgb(pixels, width, height, drawX, drawY, 0, curAction, curMotion, bodyActName, bodySprName, imfPath, bodyActName, headActName, curMotion, curMotion, bodyPaletteName);
+    if (!headOnly) drew |= DrawEquipPreviewLayerToArgb(pixels, width, height, drawX, drawY, 0, curAction, curMotion, bodyActName, bodySprName, imfPath, bodyActName, headActName, curMotion, curMotion, bodyPaletteName, look.job == JT_G_MASTER);
     drew |= DrawEquipPreviewLayerToArgb(pixels, width, height, drawX, drawY, 1, curAction, curMotion, headActName, headSprName, imfPath, bodyActName, headActName, curMotion, curMotion, headPaletteName);
     // Measure the pose before adding any headgear. Even dangling or
     // asymmetric accessories must not move the boots on the platform.

@@ -546,7 +546,12 @@ CTexMgr::~CTexMgr() {
     DestroyAllTexture();
 }
 
+static unsigned long long textureGeneration = 1;
+
+unsigned long long MapTextureGeneration() { return textureGeneration; }
+
 void CTexMgr::DestroyAllTexture() {
+    ++textureGeneration;
     for (auto& pair : m_texTable) {
         if (pair.second) {
             delete pair.second;
@@ -740,10 +745,11 @@ struct MapTextureQueue::State {
         cacheMs += job.cacheMs;
         memory += job.hit == ro::maptex::Hit::Memory;
         disk += job.hit == ro::maptex::Hit::Disk;
-        if (!job.scaled) ++fallback;
+        const bool prepared = job.scaled || (job.factor == 1 && !job.source.empty());
+        if (!prepared) ++fallback;
         start = Clock::now();
         auto* texture = LoadManagedTexture(g_texMgr, next.name.c_str(), mode, &next.path,
-            job.scaled ? &job : nullptr, next.bitmap);
+            prepared ? &job : nullptr, next.bitmap);
         for (auto** dest : next.targets) *dest = texture;
         uploadMs += elapsed(start);
         pending.pop_front();
@@ -791,7 +797,12 @@ void MapTextureQueue::enqueue(const std::string& name, const std::string& path, 
     }
     const int width = bitmap->m_width, height = bitmap->m_height;
     const auto factor = ro::maptex::Factor(width, height, true);
-    if (factor <= 1) {
+    const bool prepareMips = GetCachedGraphicsSettings().mapMipmaps
+        && GetRenderDevice().GetBackendType() == RenderBackendType::Vulkan;
+    // Native-size textures still need masking, coverage and/or mip levels.
+    // Avoid copying tiny or very large images into the worker queue.
+    const size_t pixels = size_t(width) * height;
+    if (factor <= 1 && ((!q.masked && !prepareMips) || pixels < 4096 || pixels > (1u << 20))) {
         while (!q.pending.empty()) q.complete();
         const auto upload = State::Clock::now();
         destination = LoadManagedTexture(g_texMgr, name.c_str(), q.mode, &path, nullptr, bitmap);
@@ -805,8 +816,6 @@ void MapTextureQueue::enqueue(const std::string& name, const std::string& path, 
     job.algorithm = GetCachedGraphicsSettings().mapFilter();
     job.source.assign(bitmap->m_data, bitmap->m_data + size_t(width) * height);
     q.workers = filters.concurrency();
-    const bool prepareMips = GetCachedGraphicsSettings().mapMipmaps
-        && GetRenderDevice().GetBackendType() == RenderBackendType::Vulkan;
     auto work = filters.submit([job = std::move(job), width, height, masked = q.masked, prepareMips]() mutable {
         if (masked) {
             const auto start = State::Clock::now();
@@ -814,10 +823,10 @@ void MapTextureQueue::enqueue(const std::string& name, const std::string& path, 
             ro::texture::buildCoverage(job.coverage, job.source.data(), job.source.size(), 208);
             job.maskMs = State::elapsed(start);
         }
-        ro::maptex::Scale(job, width, height, masked);
-        if (prepareMips && job.scaled) {
+        if (job.factor > 1) ro::maptex::Scale(job, width, height, masked);
+        if (prepareMips && (job.scaled || job.factor == 1)) {
             const unsigned pitch = width * job.factor;
-            job.mips = ro::mips::build(job.scaled->data(), pitch, height * job.factor, pitch, !masked);
+            job.mips = ro::mips::build(job.scaled ? job.scaled->data() : job.source.data(), pitch, height * job.factor, pitch, !masked);
         }
         return std::move(job);
     });

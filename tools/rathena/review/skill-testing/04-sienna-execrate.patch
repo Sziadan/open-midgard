@@ -1,0 +1,47 @@
+--- a/src/map/skills/mage/siennaexecrate.cpp
++++ b/src/map/skills/mage/siennaexecrate.cpp
+@@ -15,24 +15,40 @@
+ 	map_session_data* sd = BL_CAST(BL_PC, src);
+ 	status_change *tsc = status_get_sc(target);
+ 
+-	if( status_isimmune(target) || !tsc )
++	const bool testing = sd && om_skill_allowed(*sd, getSkillId());
++	if( status_isimmune(target) || !tsc ) {
++		if (testing && !(flag & 1))
++			clif_displaymessage(sd->fd, "Sienna Execrate cannot affect this target.");
+ 		return;
++	}
++
++	int32 delay = skill_get_time(getSkillId(), skill_lv);
++	int32 duration = skill_get_time2(getSkillId(), skill_lv);
++#ifndef RENEWAL
++	// Pre-Renewal only defines Duration1. StoneWait subtracts the
++	// initial wait from the total duration before applying Stone.
++	if (testing && type == SC_STONEWAIT && duration == 0 && delay > 100) {
++		duration = delay;
++		delay = 100;
++	}
++#endif
+ 
+ 	if( flag&1 ) {
+ 		if( target->id == skill_area_temp[1] )
+ 			return; // Already work on this target
+ 
+-		status_change_start(src,target,type,10000,skill_lv,src->id,0,0,skill_get_time2(getSkillId(),skill_lv), SCSTART_NOTICKDEF, skill_get_time(getSkillId(), skill_lv));
++		status_change_start(src,target,type,10000,skill_lv,src->id,0,0,duration, SCSTART_NOTICKDEF, delay);
+ 	} else {
+ 		int32 rate = 45 + 5 * skill_lv + ( sd? sd->status.job_level : 50 ) / 4;
+ 		// IroWiki says Rate should be reduced by target stats, but currently unknown
+ 		if( rnd()%100 < rate ) { // Success on First Target
+-			if( status_change_start(src,target,type,10000,skill_lv,src->id,0,0,skill_get_time2(getSkillId(),skill_lv), SCSTART_NOTICKDEF, skill_get_time(getSkillId(), skill_lv)) ) {
++			if( status_change_start(src,target,type,10000,skill_lv,src->id,0,0,duration, SCSTART_NOTICKDEF, delay) ) {
+ 				clif_skill_nodamage(src,*target,getSkillId(),skill_lv);
+ 				skill_area_temp[1] = target->id;
+ 				map_foreachinallrange(skill_area_sub,target,skill_get_splash(getSkillId(),skill_lv),BL_CHAR,src,getSkillId(),skill_lv,tick,flag|BCT_ENEMY|1,skill_castend_nodamage_id);
++			} else if (testing) {
++				clif_displaymessage(sd->fd, "Sienna Execrate did not affect the target.");
+ 			}
+-			// Doesn't send failure packet if it fails on defense.
+ 		}
+ 		else if( sd ) // Failure on Rate
+ 			clif_skill_fail( *sd, getSkillId() );

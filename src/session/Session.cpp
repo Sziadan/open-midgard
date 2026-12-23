@@ -3,12 +3,15 @@
 #include "world/Gr2Monster.h"
 #include "world/GameActor.h"
 #include "Session.h"
+#include "ModernJobs.h"
 #include "core/Timer.h"
 #include "gamemode/ItemSnapshot.h"
 #include "companion_ai/CompanionAiRuntime.h"
 #include "core/Globals.h"
 #include "core/SettingsIni.h"
 #include "core/UiMessageStrings.h"
+#include "core/SourceTextCodec.h"
+#include <memory>
 #include "../core/File.h"
 #include "../core/ClientInfoLocale.h"
 #include "../core/Xml.h"
@@ -317,6 +320,7 @@ const char* GetJobCompositionToken(int job)
 
 const char* LookupGeneratedJobName(int job)
 {
+    if (const auto* identity = ro::jobs::lookup(ro::jobs::identities, job)) return identity->symbol;
     const JobNameEntry* const begin = std::begin(kGeneratedJobNames);
     const JobNameEntry* const end = std::end(kGeneratedJobNames);
     const JobNameEntry* const it = std::lower_bound(begin, end, job,
@@ -335,6 +339,8 @@ int FindGeneratedJobIdByName(const char* name)
         return -1;
     }
 
+    for (const auto& identity : ro::jobs::identities)
+        if (!std::strcmp(identity.symbol, name)) return identity.id;
     for (const JobNameEntry& entry : kGeneratedJobNames) {
         if (entry.name && std::strcmp(entry.name, name) == 0) {
             return entry.job;
@@ -391,6 +397,101 @@ bool TryAcceptLuaDisplayJobName(const std::string& candidate, std::string* outVa
 
     *outValue = normalized;
     return true;
+}
+
+// Player-facing labels only. Sprite and Lua identifiers use the generated table.
+struct JobLabel {
+    int job;
+    unsigned modern, classic; // Zero-based lines. Zero means no corresponding row.
+    const char* english;
+};
+
+constexpr JobLabel kJobLabels[] = {
+    {0, 1680, 861, "Novice"}, {1, 1629, 862, "Swordman"}, {2, 1630, 863, "Magician"},
+    {3, 1631, 864, "Archer"}, {4, 1632, 865, "Acolyte"}, {5, 1633, 866, "Merchant"},
+    {6, 1634, 867, "Thief"}, {7, 1635, 868, "Knight"}, {8, 1636, 869, "Priest"},
+    {9, 1637, 870, "Wizard"}, {10, 1638, 871, "Blacksmith"}, {11, 1639, 872, "Hunter"},
+    {12, 1640, 873, "Assassin"}, {14, 1641, 958, "Crusader"}, {15, 1642, 959, "Monk"},
+    {16, 1643, 960, "Sage"}, {17, 1644, 961, "Rogue"}, {18, 1645, 962, "Alchemist"},
+    {19, 1646, 963, "Bard"}, {20, 1647, 969, "Dancer"}, {23, 1682, 0, "Super Novice"},
+    {24, 1683, 0, "Gunslinger"}, {25, 1684, 0, "Ninja"},
+    {4001, 1681, 970, "Novice High"}, {4002, 1661, 971, "Swordman High"},
+    {4003, 1662, 972, "Magician High"}, {4004, 1663, 973, "Archer High"},
+    {4005, 1664, 974, "Acolyte High"}, {4006, 1665, 975, "Merchant High"},
+    {4007, 1666, 976, "Thief High"}, {4008, 1667, 984, "Lord Knight"},
+    {4009, 1668, 985, "High Priest"}, {4010, 1669, 986, "High Wizard"},
+    {4011, 1670, 987, "White Smith"}, {4012, 1671, 988, "Sniper"},
+    {4013, 1672, 989, "Assassin Cross"}, {4015, 1673, 996, "Paladin"},
+    {4016, 1674, 997, "Champion"}, {4017, 1675, 998, "Professor"},
+    {4018, 1676, 999, "Stalker"}, {4019, 1677, 1000, "Creator"},
+    {4020, 1678, 1001, "Clown"}, {4021, 1679, 1007, "Gypsy"},
+    {4046, 1685, 0, "Taekwon"}, {4047, 1686, 0, "Taekwon Master"},
+    {4049, 1687, 0, "Soul Linker"}
+};
+
+int UnmountedJob(int job)
+{
+    switch (job) {
+    case 13: return 7;
+    case 21: return 14;
+    case 4014: return 4008;
+    case 4022: return 4015;
+    case 4048: return 4047;
+    default: return job;
+    }
+}
+
+using JobMessages = std::unordered_map<unsigned, std::string>;
+
+JobMessages LoadJobMessages(const char* root, const char* data)
+{
+    JobMessages messages;
+    for (const char* path : {root, data}) {
+        int size = 0;
+        std::unique_ptr<unsigned char[]> bytes(g_fileMgr.GetData(path, &size));
+        if (!bytes || size <= 0) continue;
+        // The alternate table has a literal '#' within line 1567. Preserve
+        // physical line numbers, including blank rows, for these job IDs.
+        std::vector<std::string_view> lines;
+        std::string_view text(reinterpret_cast<const char*>(bytes.get()), size);
+        while (!text.empty()) {
+            const auto end = text.find('\n');
+            lines.push_back(text.substr(0, end));
+            if (end == std::string_view::npos) break;
+            text.remove_prefix(end + 1);
+        }
+        auto collect = [&](const JobLabel& label) {
+            for (unsigned index : {label.modern, label.classic}) {
+                if (!index || index >= lines.size()) continue;
+                auto row = lines[index];
+                const auto last = row.find_last_not_of(" \t\r");
+                if (last == std::string_view::npos || row[last] != '#') continue;
+                row = row.substr(0, last);
+                const auto start = row.find_first_not_of(" \t");
+                if (start == std::string_view::npos || row.size() > 96 ||
+                    row.find_first_of("#%\0", 0, 3) != std::string_view::npos) continue;
+                messages.emplace(index, ro::DecodeSourceName(row.substr(start, row.find_last_not_of(" \t") - start + 1)));
+            }
+        };
+        for (const auto& label : kJobLabels) collect(label);
+        for (const auto& job : ro::jobs::appearances)
+            if (job.message) collect({job.id, job.message, 0, job.label});
+        if (!messages.empty()) break;
+    }
+    return messages;
+}
+
+std::string ResolveJobLabel(const JobLabel& label)
+{
+    static const auto primary = LoadJobMessages("msgstringtable.txt", "data\\msgstringtable.txt");
+    static const auto alternate = LoadJobMessages("msgstringtable_.txt", "data\\msgstringtable_.txt");
+    for (unsigned index : {label.modern, label.classic}) {
+        for (const auto* table : {&primary, &alternate}) {
+            const auto it = table->find(index);
+            if (it != table->end() && !it->second.empty()) return it->second;
+        }
+    }
+    return label.english;
 }
 
 bool TryGetLuaJobDisplayName(int job, int sex, std::string* outValue)
@@ -718,7 +819,16 @@ std::vector<std::string> BuildPlayerImfJobTokenCandidates(int job)
     return candidates;
 }
 
-bool HasPlayerBodyResourcePairForToken(const std::string& jobToken, int sex)
+constexpr const char* kDoramRoot = "data\\sprite\\\xB5\xB5\xB6\xF7\xC1\xB7\\";
+constexpr const char* kDoramPalette = "data\\palette\\\xB5\xB5\xB6\xF7\xC1\xB7\\body\\";
+constexpr const char* kDoramHair = "data\\palette\\\xB5\xB5\xB6\xF7\xC1\xB7\\\xB8\xD3\xB8\xAE\\";
+
+const char* BodyRoot(int job)
+{
+    return ro::jobs::doram(job) ? kDoramRoot : kHumanSpriteRoot;
+}
+
+bool HasPlayerBodyResourcePairForToken(const std::string& jobToken, int sex, const char* root = kHumanSpriteRoot)
 {
     if (jobToken.empty()) {
         return false;
@@ -727,13 +837,36 @@ bool HasPlayerBodyResourcePairForToken(const std::string& jobToken, int sex)
     const char* sexToken = GetSexToken(sex);
     char actPath[260] = {};
     char sprPath[260] = {};
-    std::sprintf(actPath, "%s%s\\%s\\%s_%s.act", kHumanSpriteRoot, kBodyDir, sexToken, jobToken.c_str(), sexToken);
-    std::sprintf(sprPath, "%s%s\\%s\\%s_%s.spr", kHumanSpriteRoot, kBodyDir, sexToken, jobToken.c_str(), sexToken);
+    std::sprintf(actPath, "%s%s\\%s\\%s_%s.act", root, kBodyDir, sexToken, jobToken.c_str(), sexToken);
+    std::sprintf(sprPath, "%s%s\\%s\\%s_%s.spr", root, kBodyDir, sexToken, jobToken.c_str(), sexToken);
     return ResourceExistsLocalFirst(actPath) && ResourceExistsLocalFirst(sprPath);
+}
+
+// Resolve only complete pairs. A fourth job can use its third-job body on
+// an intermediate archive, then its classic ancestor on a Pre-Renewal GRF.
+int AvailableBodyJob(int job, int sex)
+{
+    if (!ro::jobs::appearance(job)) return job;
+    static thread_local std::unordered_map<int, int> cache;
+    const int key = job * 2 + (sex != 0);
+    if (auto found = cache.find(key); found != cache.end()) return found->second;
+    while (const auto* look = ro::jobs::appearance(job)) {
+        if (HasPlayerBodyResourcePairForToken(look->body, sex, BodyRoot(job))) break;
+        job = look->parent;
+    }
+    cache.emplace(key, job);
+    return job;
+}
+
+int AnimationFamily(int job)
+{
+    while (const auto* look = ro::jobs::appearance(job)) job = look->parent;
+    return job;
 }
 
 std::string ResolveExistingPlayerBodyJobToken(int job, int sex)
 {
+    job = AvailableBodyJob(job, sex);
     // The final candidate is also the unconditional fallback. Only a
     // different explicit variant can affect the answer. Probe it live.
     auto fallback = ResolvePlayerResourceJobToken(job);
@@ -753,6 +886,7 @@ int SharedBodyJob(int job)
 
 std::string ResolvePlayerResourceJobToken(int job)
 {
+    if (const auto* look = ro::jobs::appearance(job)) return look->body;
     job = SharedBodyJob(job);
     // The GM outfit has its own body token. Keep the Novice fallback for
     // animation metadata and palettes separate from the ACT/SPR lookup.
@@ -942,7 +1076,7 @@ int NormalizeHeadValue(int head, int job, int sex)
 
 bool IsDualWeaponJob(int job)
 {
-    return job == 12 || job == 4013 || job == 4035;
+    return ro::jobs::dualWeapons(job);
 }
 
 int NormalizeDualWeaponFamilyType(int weaponType)
@@ -1104,6 +1238,7 @@ char* BuildPlayerBodyResourceName(const CSession& session,
     const char* extension,
     char* buf)
 {
+    job = AvailableBodyJob(job, sex);
     const int normalizedJob = NormalizePlayerBodyJob(job);
     const char* sexToken = GetSexToken(sex);
     const std::vector<std::string> jobTokens = BuildPlayerBodyJobTokenCandidates(job);
@@ -1113,7 +1248,7 @@ char* BuildPlayerBodyResourceName(const CSession& session,
     }
 
     char fallbackPath[260] = {};
-    std::sprintf(fallbackPath, "%s%s\\%s\\%s_%s.%s", kHumanSpriteRoot, kBodyDir, sexToken, fallbackToken.c_str(), sexToken, extension);
+    std::sprintf(fallbackPath, "%s%s\\%s\\%s_%s.%s", BodyRoot(job), kBodyDir, sexToken, fallbackToken.c_str(), sexToken, extension);
 
     auto hasMatchingBodyResourcePair = [&](const char* candidatePath) {
         if (!candidatePath || !*candidatePath || !ResourceExistsLocalFirst(candidatePath)) {
@@ -1135,11 +1270,11 @@ char* BuildPlayerBodyResourceName(const CSession& session,
     const int weaponType = ResolvePlayerBodyWeaponType(session, normalizedJob, weaponItemId);
     for (const std::string& jobToken : jobTokens) {
         char basePath[260] = {};
-        std::sprintf(basePath, "%s%s\\%s\\%s_%s.%s", kHumanSpriteRoot, kBodyDir, sexToken, jobToken.c_str(), sexToken, extension);
+        std::sprintf(basePath, "%s%s\\%s\\%s_%s.%s", BodyRoot(job), kBodyDir, sexToken, jobToken.c_str(), sexToken, extension);
 
         if (weaponType > 0) {
             char candidate[260] = {};
-            std::sprintf(candidate, "%s%s\\%s\\%s_%s_%d.%s", kHumanSpriteRoot, kBodyDir, sexToken, jobToken.c_str(), sexToken, weaponType, extension);
+            std::sprintf(candidate, "%s%s\\%s\\%s_%s_%d.%s", BodyRoot(job), kBodyDir, sexToken, jobToken.c_str(), sexToken, weaponType, extension);
             if (hasMatchingBodyResourcePair(candidate)) {
                 std::strcpy(buf, candidate);
                 return buf;
@@ -1147,7 +1282,7 @@ char* BuildPlayerBodyResourceName(const CSession& session,
 
             const std::string weaponTokenFromLua = session.GetPlayerWeaponToken(weaponType);
             if (!weaponTokenFromLua.empty()) {
-                std::sprintf(candidate, "%s%s\\%s\\%s_%s_%s.%s", kHumanSpriteRoot, kBodyDir, sexToken, jobToken.c_str(), sexToken, weaponTokenFromLua.c_str(), extension);
+                std::sprintf(candidate, "%s%s\\%s\\%s_%s_%s.%s", BodyRoot(job), kBodyDir, sexToken, jobToken.c_str(), sexToken, weaponTokenFromLua.c_str(), extension);
                 if (hasMatchingBodyResourcePair(candidate)) {
                     std::strcpy(buf, candidate);
                     return buf;
@@ -1155,7 +1290,7 @@ char* BuildPlayerBodyResourceName(const CSession& session,
             }
 
             if (const char* weaponToken = GetPlayerBodyWeaponToken(weaponType)) {
-                std::sprintf(candidate, "%s%s\\%s\\%s_%s_%s.%s", kHumanSpriteRoot, kBodyDir, sexToken, jobToken.c_str(), sexToken, weaponToken, extension);
+                std::sprintf(candidate, "%s%s\\%s\\%s_%s_%s.%s", BodyRoot(job), kBodyDir, sexToken, jobToken.c_str(), sexToken, weaponToken, extension);
                 if (hasMatchingBodyResourcePair(candidate)) {
                     std::strcpy(buf, candidate);
                     return buf;
@@ -1642,7 +1777,7 @@ void CSession::ClearActiveStatusIcons()
     m_activeStatusIcons.clear();
 }
 
-void CSession::SetActiveStatusIcon(int statusType, bool active, u32 remainingMs)
+void CSession::SetActiveStatusIcon(int statusType, bool active, u32 remainingMs, u32 value1)
 {
     if (statusType < 0) {
         return;
@@ -1661,6 +1796,7 @@ void CSession::SetActiveStatusIcon(int statusType, bool active, u32 remainingMs)
 
     ACTIVE_STATUS_ICON icon;
     icon.statusType = statusType;
+    icon.value1 = value1;
     icon.hasTimer = remainingMs > 0;
     icon.expireTick = icon.hasTimer ? (GetTickCount() + remainingMs) : 0;
 
@@ -2873,7 +3009,7 @@ const char* CSession::GetJobDisplayName(int job) const
 
     const auto cached = m_jobDisplayNameCache.find(job);
     if (cached != m_jobDisplayNameCache.end()) {
-        return cached->second.c_str();
+        return cached->second.empty() ? nullptr : cached->second.c_str();
     }
 
     std::string displayName;
@@ -2885,10 +3021,22 @@ const char* CSession::GetJobDisplayName(int job) const
         return inserted.first->second.c_str();
     }
 
+    if (const auto* modern = ro::jobs::appearance(job)) {
+        auto label = ResolveJobLabel({modern->id, modern->message, 0, modern->label});
+        return m_jobDisplayNameCache.emplace(job, std::move(label)).first->second.c_str();
+    }
+    const int baseJob = UnmountedJob(job);
+    for (const auto& label : kJobLabels) {
+        if (label.job == baseJob)
+            return m_jobDisplayNameCache.emplace(job, ResolveJobLabel(label)).first->second.c_str();
+    }
+
     DbgLog("[Session] Falling back to generated display job name job=%d name='%s'\n",
         job,
         LookupGeneratedJobName(job) ? LookupGeneratedJobName(job) : "");
-    return LookupGeneratedJobName(job);
+    const auto* fallback = LookupGeneratedJobName(job);
+    auto entry = m_jobDisplayNameCache.emplace(job, fallback ? fallback : "");
+    return fallback ? entry.first->second.c_str() : nullptr;
 }
 
 const char* CSession::GetJobName(int job) const
@@ -3023,6 +3171,7 @@ const char* CSession::GetPetIllustName(int job,int) const
 
 char* CSession::GetJobActName(int job, int sex, char* buf)
 {
+    job = AvailableBodyJob(job, sex);
     const char* sexToken = GetSexToken(sex);
     const std::string jobToken = ResolveExistingPlayerBodyJobToken(job, sex);
     // Keep live variant probes above. Only reuse the formatting of the
@@ -3037,7 +3186,7 @@ char* CSession::GetJobActName(int job, int sex, char* buf)
     if (last.sex != sexToken || last.token != jobToken) {
         last.sex = sexToken;
         last.token = jobToken;
-        std::sprintf(last.path, "%s%s\\%s\\%s_%s.act", kHumanSpriteRoot, kBodyDir, sexToken, jobToken.c_str(), sexToken);
+        std::sprintf(last.path, "%s%s\\%s\\%s_%s.act", BodyRoot(job), kBodyDir, sexToken, jobToken.c_str(), sexToken);
         last.length = std::strlen(last.path) + 1;
     }
     std::memcpy(buf, last.path, last.length);
@@ -3046,9 +3195,10 @@ char* CSession::GetJobActName(int job, int sex, char* buf)
 
 char* CSession::GetJobSprName(int job, int sex, char* buf)
 {
+    job = AvailableBodyJob(job, sex);
     const char* sexToken = GetSexToken(sex);
     const std::string jobToken = ResolveExistingPlayerBodyJobToken(job, sex);
-    std::sprintf(buf, "%s%s\\%s\\%s_%s.spr", kHumanSpriteRoot, kBodyDir, sexToken, jobToken.c_str(), sexToken);
+    std::sprintf(buf, "%s%s\\%s\\%s_%s.spr", BodyRoot(job), kBodyDir, sexToken, jobToken.c_str(), sexToken);
     return buf;
 }
 
@@ -3064,25 +3214,29 @@ char* CSession::GetPlayerBodySprName(int job, int sex, int weaponItemId, char* b
 
 char* CSession::GetHeadActName(int job, int* head, int sex, char* buf)
 {
+    job = AvailableBodyJob(job, sex);
     const int normalizedJob = NormalizeJob(job);
-    const int resolvedHead = NormalizeHeadValue(head ? *head : 0, normalizedJob, sex);
+    const int resolvedHead = ro::jobs::doram(job) ? (head && *head >= 1 && *head <= 10 ? *head : 1)
+        : NormalizeHeadValue(head ? *head : 0, normalizedJob, sex);
     if (head) {
         *head = resolvedHead;
     }
     const char* sexToken = GetSexToken(sex);
-    std::sprintf(buf, "%s%s\\%s\\%d_%s.act", kHumanSpriteRoot, kHeadDir, sexToken, resolvedHead, sexToken);
+    std::sprintf(buf, "%s%s\\%s\\%d_%s.act", BodyRoot(job), kHeadDir, sexToken, resolvedHead, sexToken);
     return buf;
 }
 
 char* CSession::GetHeadSprName(int job, int* head, int sex, char* buf)
 {
+    job = AvailableBodyJob(job, sex);
     const int normalizedJob = NormalizeJob(job);
-    const int resolvedHead = NormalizeHeadValue(head ? *head : 0, normalizedJob, sex);
+    const int resolvedHead = ro::jobs::doram(job) ? (head && *head >= 1 && *head <= 10 ? *head : 1)
+        : NormalizeHeadValue(head ? *head : 0, normalizedJob, sex);
     if (head) {
         *head = resolvedHead;
     }
     const char* sexToken = GetSexToken(sex);
-    std::sprintf(buf, "%s%s\\%s\\%d_%s.spr", kHumanSpriteRoot, kHeadDir, sexToken, resolvedHead, sexToken);
+    std::sprintf(buf, "%s%s\\%s\\%d_%s.spr", BodyRoot(job), kHeadDir, sexToken, resolvedHead, sexToken);
     return buf;
 }
 
@@ -3148,6 +3302,7 @@ char* CSession::GetAccessorySprName(int job, int* head, int sex, int accessory, 
 
 char* CSession::GetImfName(int job, int head, int sex, char* buf)
 {
+    job = AvailableBodyJob(job, sex);
     (void)head;
     const char* sexToken = GetSexToken(sex);
 
@@ -3159,6 +3314,9 @@ char* CSession::GetImfName(int job, int head, int sex, char* buf)
         }
     }
 
+    if (const auto* look = ro::jobs::appearance(job)) {
+        return GetImfName(look->parent, head, sex, buf);
+    }
     const std::string fallbackImfToken = ResolvePlayerImfJobToken(job);
     std::sprintf(buf, "%s%s_%s.imf", kImfRoot, fallbackImfToken.c_str(), sexToken);
     if (ResourceExistsLocalFirst(buf)) {
@@ -3182,18 +3340,22 @@ char* CSession::GetImfName(int job, int head, int sex, char* buf)
 
 char* CSession::GetBodyPaletteName(int job, int sex, int palNum, char* buf)
 {
+    job = AvailableBodyJob(job, sex);
     const char* sexToken = GetSexToken(sex);
-    const std::string jobToken = ResolvePlayerPaletteJobToken(job);
-    std::sprintf(buf, "%s%s_%s_%d.pal", kBodyPaletteRoot, jobToken.c_str(), sexToken, palNum);
+    const auto* look = ro::jobs::appearance(job);
+    const std::string jobToken = look && look->palette ? look->palette : ResolvePlayerPaletteJobToken(job);
+    std::sprintf(buf, "%s%s_%s_%d.pal", ro::jobs::doram(job) ? kDoramPalette : kBodyPaletteRoot, jobToken.c_str(), sexToken, palNum);
     return buf;
 }
 
 char* CSession::GetHeadPaletteName(int head, int job, int sex, int palNum, char* buf)
 {
+    job = AvailableBodyJob(job, sex);
     const int normalizedJob = NormalizeJob(job);
-    const int resolvedHead = NormalizeHeadValue(head, normalizedJob, sex);
+    const int resolvedHead = ro::jobs::doram(job) ? (head >= 1 && head <= 10 ? head : 1)
+        : NormalizeHeadValue(head, normalizedJob, sex);
     const char* sexToken = GetSexToken(sex);
-    std::sprintf(buf, "%s\xB8\xD3\xB8\xAE%d_%s_%d.pal", kHeadPaletteRoot, resolvedHead, sexToken, palNum);
+    std::sprintf(buf, "%s\xB8\xD3\xB8\xAE%d_%s_%d.pal", ro::jobs::doram(job) ? kDoramHair : kHeadPaletteRoot, resolvedHead, sexToken, palNum);
     return buf;
 }
 
@@ -3505,6 +3667,7 @@ unsigned int CSession::GetEquippedRightHandWeaponItemId() const
 
 bool CSession::IsSecondAttack(int job, int sex, int weaponItemId) const
 {
+    job = AnimationFamily(job);
     const int weaponType = ResolvePackedWeaponType(job, weaponItemId);
 
     if (job > 4001) {
@@ -3720,6 +3883,7 @@ bool CSession::IsSecondAttack(int job, int sex, int weaponItemId) const
 
 float CSession::GetPCAttackMotion(int job, int sex, int weaponItemId, int isSecondAttack) const
 {
+    job = AnimationFamily(job);
     const int weaponType = ResolvePackedWeaponType(job, weaponItemId);
 
     if (isSecondAttack) {

@@ -21,6 +21,7 @@
 #include "res/Sprite.h"
 #include "res/Res.h"
 #include "session/Session.h"
+#include "session/MapActorId.h"
 #include "render3d/GraphicsSettings.h"
 #include "DamageDigits.h"
 
@@ -61,7 +62,7 @@ bool ShouldTraceAttachedCartEffect(const CMsgEffect& effect)
     return effect.m_msgEffectType == kAttachedActorSpriteMsgEffectType
         && effect.m_masterActor != nullptr
         && effect.m_masterActor->m_gid != 0
-        && effect.m_masterActor->m_gid != g_session.m_gid;
+        && !ro::session::IsLocalMapActor(effect.m_masterActor->m_gid);
 }
 
 struct QueuedMsgEffectDraw {

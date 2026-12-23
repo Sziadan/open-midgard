@@ -518,6 +518,8 @@ bool C3dNode::AssignModel(const C3dNodeRes& nodeRes, const C3dModelRes& modelRes
     m_projection.reset();
     m_faceBias.clear();
     m_mesh = nodeRes.mesh;
+    m_modernNode = modelRes.m_rsm2 && nodeRes.mesh ? &nodeRes : nullptr;
+    m_uvTransforms.clear();
     m_opacity = static_cast<float>(nodeRes.alpha) / 255.0f;
     m_basePos = vector3d{ nodeRes.pos[0], nodeRes.pos[1], nodeRes.pos[2] };
     m_baseScale = vector3d{ nodeRes.scale[0], nodeRes.scale[1], nodeRes.scale[2] };
@@ -583,7 +585,44 @@ void C3dNode::SetFrame(int frame)
     const vector3d position = SamplePosition(m_posAnim, frame, m_basePos);
     const rotKeyframe rotation = SampleRotation(m_rotAnim, frame, m_baseRot);
     const vector3d scale = SampleScale(m_scaleAnim, frame, m_baseScale);
-    m_ltm = BuildLocalTransform(position, rotation, scale);
+    if (m_modernNode && m_modernNode->rotanim.m_animdata.empty()) {
+        MatrixIdentity(m_ltm);
+        const float factors[] = {scale.x, scale.y, scale.z};
+        for (int i = 0; i < 3; ++i) {
+            const auto& axis = m_modernNode->basis[i];
+            m_ltm.m[i][0] = axis.x * factors[i];
+            m_ltm.m[i][1] = axis.y * factors[i];
+            m_ltm.m[i][2] = axis.z * factors[i];
+        }
+        m_ltm.m[3][0] = position.x;
+        m_ltm.m[3][1] = position.y;
+        m_ltm.m[3][2] = position.z;
+    } else {
+        m_ltm = BuildLocalTransform(position, rotation, scale);
+    }
+    if (m_modernNode && !m_modernNode->textureTracks.empty()) {
+        // Sample once per animated slot per pose, before projection workers run.
+        m_uvTransforms.resize(m_textures.size());
+        for (size_t slot = 0; slot < m_textures.size(); ++slot) {
+            float values[] = {0, 0, 1, 1, 0};
+            for (const auto& track : m_modernNode->textureTracks) {
+                if (size_t(track.slot) != slot) continue;
+                TextureTrack::Key prev{0, values[track.channel]};
+                for (const auto& key : track.keys) {
+                    if (key.frame > frame) {
+                        const float t = float(frame - prev.frame) / (key.frame - prev.frame);
+                        prev.value += t * (key.value - prev.value);
+                        break;
+                    }
+                    prev = key;
+                }
+                values[track.channel] = prev.value;
+            }
+            const float c = std::cos(values[4]), s = std::sin(values[4]);
+            m_uvTransforms[slot] = {values[2]*c, -values[2]*s, values[3]*s, values[3]*c,
+                                    values[0] + 0.5f, values[1] + 0.5f};
+        }
+    }
 
     for (C3dNode* child : m_children) {
         child->SetFrame(frame);
@@ -791,8 +830,15 @@ void C3dNode::Render(const matrix& parentWorld, const matrix& viewMatrix, bool f
             for (int corner = 0; corner < 3; ++corner) {
                 const size_t tvertIndex = face.tvertindex[corner];
                 if (tvertIndex < m_mesh->m_tvert.size()) {
-                    projected[corner].tu = m_mesh->m_tvert[tvertIndex].u * uvScale.x;
-                    projected[corner].tv = m_mesh->m_tvert[tvertIndex].v * uvScale.y;
+                    const auto& uv = m_mesh->m_tvert[tvertIndex];
+                    float u = uv.u, v = uv.v;
+                    if (face.meshMtlId < m_uvTransforms.size()) {
+                        const auto& m = m_uvTransforms[face.meshMtlId];
+                        u = m.u + m.a*(uv.u - 0.5f) + m.b*(uv.v - 0.5f);
+                        v = m.v + m.c*(uv.u - 0.5f) + m.d*(uv.v - 0.5f);
+                    }
+                    projected[corner].tu = u * uvScale.x;
+                    projected[corner].tv = v * uvScale.y;
                 } else {
                     projected[corner].tu = 0.0f;
                     projected[corner].tv = 0.0f;
@@ -903,6 +949,7 @@ bool C3dActor::AssignModel(const C3dNodeRes& nodeRes, const C3dModelRes& modelRe
         return false;
     }
 
+    m_authoredPivot = modelRes.m_rsm2;
     m_animLen = modelRes.m_animLen;
     SetFrame(0);
     UpdateBound();
@@ -996,6 +1043,12 @@ void C3dActor::UpdateBound()
         halfExtents.x * halfExtents.x
         + halfExtents.y * halfExtents.y
         + halfExtents.z * halfExtents.z);
+    if (m_authoredPivot) {
+        // RSM2 instances are placed at the asset origin, not its bounding centre.
+        const auto& p = m_posOffset;
+        m_boundRadius += std::sqrt(p.x*p.x + p.y*p.y + p.z*p.z);
+        m_posOffset = {};
+    }
     m_isMatrixNeedUpdate = 1;
 }
 

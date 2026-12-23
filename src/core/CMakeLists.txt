@@ -12,7 +12,7 @@ add_library(ro_core STATIC
     SourceMapTypeTable.h SourceMapTypeTable.cpp
     InsultWords.h MannerFilter.h MannerFilter.cpp
     SourceTextCodec.h SourceTextCodec.cpp
-    GPak.h      GPak.cpp
+    GPak.h      GPak.cpp GrfCodec.h
     File.h      File.cpp
     ZipEntry.h ZipEntry.cpp
     Globals.h   Globals.cpp

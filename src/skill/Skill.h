@@ -50,6 +50,7 @@ private:
     bool BuildSkillIdMapFromNameTable();
     void LoadSkillDisplayNames();
     void LoadSkillDescriptions();
+    void LoadLuaDescriptions();
     void LoadSkillLevelSpCosts();
     void LoadSourceLevelUseFlags();
 

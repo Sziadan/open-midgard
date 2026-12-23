@@ -1,0 +1,34 @@
+--- a/db/pre-re/status.yml
++++ b/db/pre-re/status.yml
+@@ -3282,26 +3282,31 @@
+   - Status: Sphere_1
+     Icon: EFST_SUMMON1
+     Flags:
++      SendVal1: true
+       DisplayPc: true
+       NoClearance: true
+   - Status: Sphere_2
+     Icon: EFST_SUMMON2
+     Flags:
++      SendVal1: true
+       DisplayPc: true
+       NoClearance: true
+   - Status: Sphere_3
+     Icon: EFST_SUMMON3
+     Flags:
++      SendVal1: true
+       DisplayPc: true
+       NoClearance: true
+   - Status: Sphere_4
+     Icon: EFST_SUMMON4
+     Flags:
++      SendVal1: true
+       DisplayPc: true
+       NoClearance: true
+   - Status: Sphere_5
+     Icon: EFST_SUMMON5
+     Flags:
++      SendVal1: true
+       DisplayPc: true
+       NoClearance: true
+   - Status: Reading_Sb

@@ -922,6 +922,15 @@ if(RO_BUILD_SKILL_REPLAY_TESTS)
         target_link_libraries(skill_packet_replay_runtime_checks PRIVATE
             winmm.lib dxguid.lib ole32.lib oleaut32.lib psapi.lib msimg32.lib)
     endif()
+    add_executable(grf_archive_checks tools/tests/GrfArchiveChecks.cpp)
+    target_compile_features(grf_archive_checks PRIVATE cxx_std_17)
+    target_link_libraries(grf_archive_checks PRIVATE
+        $<TARGET_PROPERTY:skill_packet_replay_runtime_checks,LINK_LIBRARIES> zlibstatic)
+    add_test(NAME grf_archive_checks COMMAND grf_archive_checks)
+    add_test(NAME item_description_encoding_checks COMMAND ${Python3_EXECUTABLE}
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/check_item_description_encoding.py" $<TARGET_FILE:grf_archive_checks>)
+    add_test(NAME job_display_name_checks COMMAND ${Python3_EXECUTABLE}
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/check_job_display_names.py" $<TARGET_FILE:grf_archive_checks>)
     file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/skill_replay")
     file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/skill_replay/data/texture/effect")
     configure_file(

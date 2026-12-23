@@ -2,12 +2,12 @@
 // GPak.cpp  –  GRF archive reader implementation
 // Clean C++17 rewrite.
 //
-// The GRF format has three defined versions:
+// Supported GRF layouts:
 //   0x100  – Original Gravity format (DES-based encryption, byte-swapped names)
 //   0x101–0x103 – Extended format (DES encrypted, numeric seed key)
 //   0x200  – Modern format (zlib compressed file table)
 //
-// Reference: open-source OpenRO / eAthena client documentation.
+//   0x300  - Event Horizon (64-bit table and entry offsets)
 //===========================================================================
 #include "GPak.h"
 #include "Hash.h"
@@ -17,16 +17,18 @@
 #include <string.h>
 #include <cstdlib>  // itoa
 #include <cassert>
+#include <climits>
 #include <vector>
 #include "platform/WindowsCompat.h"
 #include <zlib.h>
 #include "../DebugLog.h"
 
 #include "../cipher/CDec.h"
+#include "GrfCodec.h"
 
-// File extensions that are NOT DES-encrypted inside GRF archives
-static const char* const k_noEncryptExt[] = {
-    ".mp3", ".wav", ".bmp", ".jpg", ".tga", nullptr
+// Version 1 infers header-only encoding from the extension.
+static const char* const k_headerOnlyExt[] = {
+    ".gnd", ".gat", ".act", ".str", nullptr
 };
 
 // "Magic" marker found at the start of .grf files
@@ -51,70 +53,61 @@ void CGPak::Init()
 // ---------------------------------------------------------------------------
 // Open  –  Entry point.  Read the GRF header, detect version, dispatch.
 // ---------------------------------------------------------------------------
+// GRF integers are little-endian and may start at unaligned addresses.
+template<class T> static T ReadField(const unsigned char* data)
+{
+    T value;
+    std::memcpy(&value, data, sizeof(value));
+    return value;
+}
+
 bool CGPak::Open(CMemFile* memFile)
 {
+    Init();
     if (!memFile) return false;
-    m_memFile = memFile;
-    DbgLog("[GPak::Open] memFile size: %u\n", memFile->size());
-
-    // Read the fixed 46-byte GRF header.
-    // Field byte offsets verified from the original decompiled Open() at 0x51ffa0:
-    //   [30] uint32 data_offset  -> m_PakInfoOffset = data_offset + 46
-    //   [34] uint32 count_low   ]
-    //   [38] uint32 count_high  ] -> m_FileCount = count_high - count_low - 7
-    //   [42] uint32 version     -> m_FileVer
-    const unsigned char* hdr = memFile->read(0, 46);
+    const auto* hdr = memFile->read(0, 46);
     if (!hdr) return false;
-    if (std::strncmp(reinterpret_cast<const char*>(hdr), k_GrfHeader, 15) != 0) return false;
+    m_FileVer = ReadField<uint32_t>(hdr + 42);
+    const bool wide = m_FileVer == 0x300;
+    const bool legacy = (m_FileVer & 0xFF00u) == 0x100;
+    if (!wide && !legacy && (m_FileVer & 0xFF00u) != 0x200) return false;
+    if (std::memcmp(hdr, k_GrfHeader, 15) != 0 &&
+        !(wide && std::memcmp(hdr, "Event Horizon", 14) == 0)) return false;
 
-    m_PakInfoOffset = *reinterpret_cast<const uint32_t*>(hdr + 30) + 46;
-    m_FileCount     = *reinterpret_cast<const uint32_t*>(hdr + 38)
-                    - *reinterpret_cast<const uint32_t*>(hdr + 34) - 7;
-    m_FileVer       = *reinterpret_cast<const uint32_t*>(hdr + 42);
-
-    DbgLog("[GPak::Open] GRF version: 0x%X, files: %u, pakInfoOffset: %u\n",
-           m_FileVer, m_FileCount, m_PakInfoOffset);
-
-    m_PakPack.resize(m_FileCount);
-
-    const unsigned int verClass = m_FileVer & 0xFF00u;
-    bool ok = false;
-    if (verClass == 0x100)
-    {
-        DbgLog("[GPak::Open] Dispatching to OpenPak01 (v0x%X)\n", m_FileVer);
-        ok = OpenPak01();
+    const auto offset = wide ? ReadField<uint64_t>(hdr + 30) : ReadField<uint32_t>(hdr + 30);
+    if (offset > memFile->size() - 46) return false;
+    m_PakInfoOffset = offset + 46;
+    m_FileCount = ReadField<uint32_t>(hdr + 38);
+    if (!wide) {
+        const auto bias = uint64_t(ReadField<uint32_t>(hdr + 34)) + 7;
+        if (m_FileCount < bias) return false;
+        m_FileCount -= static_cast<uint32_t>(bias);
     }
-    else if (verClass == 0x200)
-    {
-        DbgLog("[GPak::Open] Dispatching to OpenPak02, uncompress=%p\n",
-               (void*)uncompress);
-        ok = OpenPak02();
-    }
-    else
-    {
-        DbgError("[GPak::Open] FAIL: unknown GRF version 0x%X\n", m_FileVer);
-    }
+    m_memFile = memFile;
+    DbgLog("[GPak::Open] GRF version: 0x%X, files: %u, pakInfoOffset: %llu\n",
+           m_FileVer, m_FileCount, static_cast<unsigned long long>(m_PakInfoOffset));
 
-    if (!ok)
-    {
-        m_FileVer = m_FileCount = m_PakInfoOffset = m_PakInfoSize = 0;
-        m_PakPack.clear();
-        m_pDecBuf.clear();
-        m_memFile = nullptr;
+    if (legacy ? OpenPak01() : OpenCompressedIndex(wide)) {
+        // Folder records use sentinel sizes/offsets and have no payload.
+        // Type 0 is also used for genuine stored files, including PNGs.
+        m_PakPack.erase(std::remove_if(m_PakPack.begin(), m_PakPack.end(), [](const PakPack& entry) {
+            return !(entry.m_type & 1) && entry.m_compressSize == 1097 && entry.m_dataSize == 1812 &&
+                   entry.m_size == 1372 && entry.m_Offset == 1372;
+        }), m_PakPack.end());
+        std::sort(m_PakPack.begin(), m_PakPack.end(), PakPrtLess{});
+        return true;
     }
-    return ok;
+    Init();
+    return false;
 }
 
 // ---------------------------------------------------------------------------
-// IsNeverEncrypt  –  Returns true for audio/image extensions that are stored
-//                   plain (unencrypted) even inside an encrypted archive.
-// ---------------------------------------------------------------------------
-bool CGPak::IsNeverEncrypt(const char* fileName) const
+static bool UsesHeaderEncoding(const char* fileName)
 {
     const char* ext = std::strrchr(fileName, '.');
     if (!ext) return false;
-    for (int i = 0; k_noEncryptExt[i]; ++i)
-        if (_stricmp(ext, k_noEncryptExt[i]) == 0) return true;
+    for (int i = 0; k_headerOnlyExt[i]; ++i)
+        if (_stricmp(ext, k_headerOnlyExt[i]) == 0) return true;
     return false;
 }
 
@@ -168,58 +161,54 @@ bool CGPak::OpenPak01()
         m_memFile->size() - m_PakInfoOffset);
     if (!iter) return false;
 
-    unsigned int decKeyVal = 95001;
-    unsigned int keySeq    = 1;
+    const auto length = m_memFile->size() - m_PakInfoOffset;
+    if (m_FileCount > length / 21 || m_FileCount > (512u << 20) / sizeof(PakPack)) return false;
+    m_PakPack.resize(m_FileCount);
+    const auto* end = iter + length;
 
     std::vector<char> nameBuf(256);
     std::vector<char> decBuf(256);
 
-    unsigned maxDecBufSize = 0;
-
     for (unsigned int i = 0; i < m_FileCount && i < m_PakPack.size(); ++i)
     {
-        unsigned int nameLen = *reinterpret_cast<const uint32_t*>(iter);
+        if (end - iter < 21) return false;
+        unsigned int nameLen = ReadField<uint32_t>(iter);
         iter += 4;
+        if (nameLen > end - iter - 17) return false;
 
         if (m_FileVer >= 0x101)
         {
-            // The name is DES-encrypted with a numeric derived key
+            // Version 1.1+ stores a padded name between two flag bytes and four reserved bytes.
+            if (nameLen < 6 || nameLen - 6 >= decBuf.size()) return false;
             iter += 2;  // skip 2-byte flags
             int plainLen = static_cast<int>(nameLen) - 6;
 
-            unsigned int seedNum;
-            if (m_FileVer == 0x101)
-                seedNum = decKeyVal;
-            else
-                seedNum = 3 * (31669 - (keySeq >> 1));
-            if (seedNum < 10000) seedNum += 85000;
-
-            char strbuf[12];
-            _itoa_s(seedNum, strbuf, sizeof(strbuf), 10);
-            char seed[9] = "Pr";
-            std::memcpy(seed + 2, strbuf, 4);
-            seed[6] = strbuf[4];
-            seed[7] = 'e';
-            seed[8] = '\0';
-
-            // DES decrypt into decBuf
-            int decLen = 0;
-            if (nameBuf.size() < static_cast<size_t>(plainLen + 1))
-                nameBuf.resize(plainLen + 1);
-            ModifyString(nameBuf.data(), reinterpret_cast<const char*>(iter), plainLen);
-
-            CDec dec;
-            dec.MakeKey(seed);
-            dec.DataDecrypt(nameBuf.data(), plainLen,
-                             decBuf.data(), &decLen, 1);
-
-            decBuf[decLen] = '\0';
+            ModifyString(decBuf.data(), reinterpret_cast<const char*>(iter), plainLen);
+            grfCodec::grf_decode(reinterpret_cast<unsigned char*>(decBuf.data()), plainLen, 2, 0);
+            // Retain the old keyed name layout for custom archives. Standard
+            // GRF names have a zero terminator inside the padded field.
+            if (plainLen && !std::memchr(decBuf.data(), 0, plainLen)) {
+                unsigned seedNum = m_FileVer == 0x101 ? 95001 - 2 * i : 3 * (31669 - ((1 + 5 * i) >> 1));
+                if (seedNum < 10000) seedNum += 85000;
+                char digits[12]{};
+                _itoa_s(seedNum, digits, sizeof(digits), 10);
+                char seed[9] = "Pr00000e";
+                std::memcpy(seed + 2, digits, 5);
+                ModifyString(nameBuf.data(), reinterpret_cast<const char*>(iter), plainLen);
+                CDec dec;
+                dec.MakeKey(seed);
+                int decLen = 0;
+                dec.DataDecrypt(nameBuf.data(), plainLen, decBuf.data(), &decLen, 1);
+            }
+            decBuf[plainLen] = 0;
             nameLen -= 2;
         }
         else
         {
             // 0x100: nibble-swap only
-            int rawLen = static_cast<int>(std::strlen(reinterpret_cast<const char*>(iter)) + 1);
+            const auto* nul = static_cast<const unsigned char*>(std::memchr(iter, 0, nameLen));
+            if (!nul) return false;
+            int rawLen = static_cast<int>(nul - iter + 1);
             if (nameBuf.size() < static_cast<size_t>(rawLen))
                 nameBuf.resize(rawLen);
             ModifyString(nameBuf.data(), reinterpret_cast<const char*>(iter), rawLen);
@@ -231,78 +220,59 @@ bool CGPak::OpenPak01()
         iter = meta + 17;
 
         PakPack& pp = m_PakPack[i];
-        pp.m_compressSize = *reinterpret_cast<const uint32_t*>(meta)     - *reinterpret_cast<const uint32_t*>(meta + 8) - 715;
-        pp.m_dataSize     = *reinterpret_cast<const uint32_t*>(meta + 4) - 37579;
-        pp.m_size         = *reinterpret_cast<const uint32_t*>(meta + 8);
+        pp.m_compressSize = ReadField<uint32_t>(meta)     - ReadField<uint32_t>(meta + 8) - 715;
+        pp.m_dataSize     = ReadField<uint32_t>(meta + 4) - 37579;
+        pp.m_size         = ReadField<uint32_t>(meta + 8);
         pp.m_type         = meta[12];
-        pp.m_Offset       = *reinterpret_cast<const uint32_t*>(meta + 13);
+        pp.m_Offset       = ReadField<uint32_t>(meta + 13);
         pp.m_fName.SetString(decBuf.data());
 
-        // Mark encryption type
-        if (!IsNeverEncrypt(decBuf.data()))
-            pp.m_type |= 0x02;
-        else
-            pp.m_type |= 0x04;
-
-        if (maxDecBufSize < pp.m_dataSize)
-            maxDecBufSize = pp.m_dataSize;
-
-        decKeyVal -= 2;
-        keySeq    += 5;
+        if (pp.m_type & 1) pp.m_type |= UsesHeaderEncoding(decBuf.data()) ? 0x04 : 0x02;
     }
 
-    // Sort by hash for binary search
-    std::sort(m_PakPack.begin(), m_PakPack.end(), PakPrtLess{});
-    m_pDecBuf.resize(maxDecBufSize);
     return true;
 }
 
 // ---------------------------------------------------------------------------
-// OpenPak02  –  Parse GRF 0x200 (zlib-compressed file table)
-// ---------------------------------------------------------------------------
-bool CGPak::OpenPak02()
+// GRF 3 adds a reserved word before the zlib sizes and widens each offset.
+bool CGPak::OpenCompressedIndex(bool wideOffsets)
 {
-    // Header at m_PakInfoOffset: [compressedSize:4][plaintextSize:4][data...]
-    const unsigned char* header = m_memFile->read(m_PakInfoOffset, 8);
+    const auto table = m_PakInfoOffset + (wideOffsets ? 4 : 0);
+    const auto* header = m_memFile->read(table, 8);
     if (!header) return false;
-
-    uint32_t compSz  = *reinterpret_cast<const uint32_t*>(header);
-    uint32_t plainSz = *reinterpret_cast<const uint32_t*>(header + 4);
-
-    const unsigned char* compressed = m_memFile->read(m_PakInfoOffset + 8, compSz);
+    const auto compSz = ReadField<uint32_t>(header);
+    const auto plainSz = ReadField<uint32_t>(header + 4);
+    const size_t metaSize = wideOffsets ? 21 : 17;
+    if (!m_FileCount) return plainSz == 0;
+    // Bound allocations from untrusted header fields before inflating or indexing.
+    constexpr size_t maxIndexBytes = 512u << 20;
+    if (m_FileCount > plainSz / (metaSize + 1) || plainSz > maxIndexBytes ||
+        m_FileCount > maxIndexBytes / sizeof(PakPack)) return false;
+    const auto* compressed = m_memFile->read(table + 8, compSz);
     if (!compressed) return false;
-
-    std::vector<uint8_t> plain(plainSz + 8);
-    uLongf destLen = static_cast<uLongf>(plainSz + 8);
-    const uLong sourceLen = static_cast<uLong>(compSz);
-    if (uncompress(plain.data(), &destLen, compressed, sourceLen) != Z_OK)
+    std::vector<uint8_t> plain(plainSz);
+    uLongf destLen = plainSz;
+    if (uncompress(plain.data(), &destLen, compressed, compSz) != Z_OK || destLen != plainSz)
         return false;
 
+    m_PakPack.resize(m_FileCount);
     const unsigned char* iter = plain.data();
-    unsigned maxDecBufSize = 0;
-
-    for (unsigned int i = 0; i < m_FileCount && i < m_PakPack.size(); ++i)
+    const auto* end = plain.data() + plainSz;
+    for (auto& pp : m_PakPack)
     {
-        const char* name = reinterpret_cast<const char*>(iter);
-        size_t nameLen   = std::strlen(name) + 1;
-
-        const unsigned char* meta = iter + nameLen;
-        iter = meta + 17;
-
-        PakPack& pp = m_PakPack[i];
-        pp.m_compressSize = *reinterpret_cast<const uint32_t*>(meta);
-        pp.m_dataSize     = *reinterpret_cast<const uint32_t*>(meta + 4);
-        pp.m_size         = *reinterpret_cast<const uint32_t*>(meta + 8);
-        pp.m_type         = meta[12];
-        pp.m_Offset       = *reinterpret_cast<const uint32_t*>(meta + 13);
-        pp.m_fName.SetString(name);
-
-        if (maxDecBufSize < pp.m_dataSize)
-            maxDecBufSize = pp.m_dataSize;
+        const size_t remaining = end - iter;
+        if (remaining <= metaSize) return false;
+        const auto* nul = static_cast<const unsigned char*>(std::memchr(iter, 0, remaining - metaSize));
+        if (!nul) return false;
+        pp.m_fName.SetString(reinterpret_cast<const char*>(iter));
+        const auto* meta = nul + 1;
+        pp.m_compressSize = ReadField<uint32_t>(meta);
+        pp.m_dataSize = ReadField<uint32_t>(meta + 4);
+        pp.m_size = ReadField<uint32_t>(meta + 8);
+        pp.m_type = meta[12];
+        pp.m_Offset = wideOffsets ? ReadField<uint64_t>(meta + 13) : ReadField<uint32_t>(meta + 13);
+        iter = meta + metaSize;
     }
-
-    std::sort(m_PakPack.begin(), m_PakPack.end(), PakPrtLess{});
-    m_pDecBuf.resize(maxDecBufSize);
     return true;
 }
 
@@ -366,6 +336,9 @@ void CGPak::CollectFileNamesByExtension(const char* ext, std::vector<std::string
 // ---------------------------------------------------------------------------
 bool CGPak::GetData(const PakPack& pack, void* buffer)
 {
+    if (!m_memFile || !buffer || m_memFile->size() < 46 || pack.m_Offset > m_memFile->size() - 46 ||
+        pack.m_dataSize > INT_MAX || pack.m_compressSize > pack.m_dataSize ||
+        (!(pack.m_type & 1) && pack.m_size > pack.m_dataSize)) return false;
     const unsigned char* raw = m_memFile->read(pack.m_Offset + 46, pack.m_dataSize);
     if (!raw) return false;
 
@@ -373,6 +346,15 @@ bool CGPak::GetData(const PakPack& pack, void* buffer)
     if (pack.m_type & (0x02 | 0x04)) {
         const size_t required = static_cast<size_t>(pack.m_dataSize) + 8;
         if (m_pDecBuf.size() < required) m_pDecBuf.resize(required);
+        if (pack.m_type & 1) {
+            // Standard GRF encoding. Keep the existing keyed reader as a
+            // fallback for older custom archives if the stream does not match.
+            std::memcpy(m_pDecBuf.data(), raw, pack.m_dataSize);
+            grfCodec::grf_decode(m_pDecBuf.data(), pack.m_dataSize, pack.m_type, pack.m_compressSize);
+            uLongf length = pack.m_size;
+            if (uncompress(static_cast<Bytef*>(buffer), &length, m_pDecBuf.data(),
+                           pack.m_compressSize) == Z_OK && length == pack.m_size) return true;
+        }
     }
 
     unsigned char*       dst   = static_cast<unsigned char*>(buffer);
@@ -406,7 +388,7 @@ bool CGPak::GetData(const PakPack& pack, void* buffer)
     }
     else if (mtype & 0x04)
     {
-        // Header-only DES encryption (images/sounds in v1 GRF)
+        // Header-only variant
         char seed[8];
         MakeSeed(pack.m_fName.m_String, seed);
         CDec dec;
@@ -427,7 +409,7 @@ bool CGPak::GetData(const PakPack& pack, void* buffer)
         // zlib-compressed: decompress First[dataLen] -> dst[pack.m_size]
         uLongf outLen = static_cast<uLongf>(pack.m_size);
         const uLong srcLen = static_cast<uLong>(dataLen);
-        if (uncompress(dst, &outLen, First, srcLen) != Z_OK)
+        if (uncompress(dst, &outLen, First, srcLen) != Z_OK || outLen != pack.m_size)
             return false;
     }
     else

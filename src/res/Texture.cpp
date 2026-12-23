@@ -1133,6 +1133,10 @@ void Scale(Prepared& job, int width, int height, bool masked)
 
 bool Upload(CTexture& tex, const Prepared& job, int width, int height, bool masked)
 {
+    if (job.factor == 1 && tex.m_upscaleFactor == 1 && !job.source.empty()) {
+        UploadPixels(tex, 0, 0, width, height, job.source.data(), masked, width * 4, &job.mips);
+        return true;
+    }
     if (!job.scaled || tex.m_upscaleFactor != job.factor
         || (tex.m_mapSurface ? GetCachedGraphicsSettings().mapFilter() : GetCachedGraphicsSettings().textureUpscaleAlgorithm) != job.algorithm) return false;
     const int w = width * job.factor, h = height * job.factor;

@@ -24,6 +24,7 @@ void ChatRoomEntryReplay()
     } restore(world,owner,mode);
     SetRuntimeUiScalePercent(100);SkillPacketReplayAccess::SetCurrent(&mode);mode.m_world=&world;
     std::snprintf(g_session.m_playerName,sizeof(g_session.m_playerName),"%s","Guest");
+    g_renderer.m_height=480;owner.m_lastPixelRatio=1.0f;
     owner.m_gid=0x12345678;owner.m_isVisible=1;owner.m_lastTlvertX=400;owner.m_lastTlvertY=300;
     world.RegisterActor(&owner);mode.m_runtimeActors[owner.m_gid]=&owner;
     auto& router=GetProductionGameModePacketRouter();router.Clear();RegisterDefaultGameModePacketHandlers(router);
@@ -31,10 +32,10 @@ void ChatRoomEntryReplay()
         const auto result=ProcessGameModePacketLoop(mode,receive,router,1);Require(result.packetsDispatched==1 && receive.BufferedBytes()==0,"room entry framing failed");};
     const auto listing=[&](u8 type,const std::string& title){dispatch(RoomListingFrame(0xd7,owner.m_gid,0xfedc1234,8,2,type,title));};
     listing(1,"Room <literal>");auto* title=owner.m_chatTitle;
-    Require(title && title->m_w==200 && title->m_h==34 && title->GetTitle()=="Room <literal> (2/8)"
+    Require(title && title->m_w==140 && title->m_h==34 && title->GetTitle()=="Room <literal> (2/8)"
         && std::find(g_windowMgr.m_children.begin(),g_windowMgr.m_children.end(),title)!=g_windowMgr.m_children.end(),
         "D7 title is not a real managed owner or text/count formatting differs");
-    Require(title->m_x==300 && title->m_y==300-110*g_windowMgr.GetChatClientRect().bottom/480,
+    Require(title->m_x==330 && title->m_y==202,
         "receipt-time title placement differs from source");
     g_windowMgr.OnMouseMove(title->m_x+10,title->m_y+10);Require(mode.GetCursorAction()==2,"title did not select source cursor2");
     listing(1,std::string("X\0Y",3));Require(title->GetTitle()=="X (2/8)","source C-string title prefix lost count suffix");
@@ -101,19 +102,21 @@ void ChatRoomEntryReplay()
     g_renderer.m_width=640;g_renderer.m_height=480;g_renderer.m_hpc=g_renderer.m_vpc=400;g_renderer.m_xoffset=320;g_renderer.m_yoffset=240;
     matrix view{};view.m[0][0]=view.m[1][1]=view.m[2][2]=view.m[3][3]=1;view.m[3][2]=100;
     owner.m_pos={0,0,0};world.ProcessActorChatRoomTitles(view);
-    Require(title->m_x==220 && title->m_y==167 && owner.m_lastTlvertX==320 && owner.m_lastTlvertY==240,
+    Require(title->m_x==250 && title->m_y==167 && owner.m_lastTlvertX==320 && owner.m_lastTlvertY==240,
         "projected room title anchor/normalized pixel ratio differs from source");
-    owner.m_pos.x=10;world.ProcessActorChatRoomTitles(view);Require(title->m_x==260,"room title did not follow actor movement");
+    owner.m_isSitting=1;world.ProcessActorChatRoomTitles(view);
+    Require(title->m_x==250 && title->m_y==167,"sitting changed the room anchor");
+    owner.m_pos.x=10;world.ProcessActorChatRoomTitles(view);Require(title->m_x==290,"room title did not follow actor movement");
     owner.m_pos={0,0,0};g_renderer.m_height=960;world.ProcessActorChatRoomTitles(view);
-    Require(title->m_y==195,"source first-use screen-offset cache was recomputed after resize");g_renderer.m_height=480;
+    Require(title->m_y==167,"resize changed the room anchor at the same projection");g_renderer.m_height=480;
     owner.m_isVisible=0;world.ProcessActorChatRoomTitles(view);Require(!title->m_show,"hidden actor retained a visible title");
     owner.m_isVisible=1;owner.m_pos.z=-200;world.ProcessActorChatRoomTitles(view);Require(!title->m_show,"behind-camera actor retained a visible title");
     owner.m_pos={0,0,0};SetRuntimeUiScalePercent(125);world.ProcessActorChatRoomTitles(view);
-    Require(title->m_x==156 && title->m_y==130 && title->m_show,"125% title anchor did not share logical UI coordinates");
+    Require(title->m_x==186 && title->m_y==126 && title->m_show,"125% title anchor did not share logical UI coordinates");
     SetRuntimeUiScalePercent(100);g_windowMgr.RemoveAllWindows();Require(!owner.m_chatTitle,"bulk UI teardown left an actor dangling title");
     owner.m_pos={20,0,0};world.ProcessActorChatRoomTitles(view);
     Require(owner.m_lastTlvertX==400 && owner.m_lastTlvertY==240,"untitled actor projection cache was not maintained for later D7 placement");
-    listing(1,"Late title");Require(owner.m_chatTitle->m_x==300,"new D7 title ignored the maintained actor screen cache");
+    listing(1,"Late title");Require(owner.m_chatTitle->m_x==330,"new D7 title ignored the maintained actor screen cache");
     g_windowMgr.RemoveAllWindows();
     auto* transient=new CGameActor;ro::chat::RoomInfo info;info.title="Transient";
     transient->SendMsg(nullptr,32,reinterpret_cast<msgparam_t>(&info),0,0);auto* transientTitle=transient->m_chatTitle;

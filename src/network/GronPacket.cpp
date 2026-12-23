@@ -40,6 +40,7 @@ void FillPacketSizeTable(PacketSizeTable& packetSizeTable)
     SetPacketSize(0x006B, kVariablePacketSize); // HC_ACCEPT_ENTER (variable char list)
     SetPacketSize(0x020D, kVariablePacketSize); // HC_BLOCK_CHARACTER (alternate roster profile)
     SetPacketSize(0x099D, kVariablePacketSize); // HC_ACK_CHARINFO_PER_PAGE (requested roster refresh)
+    SetPacketSize(0x08CF, 10); // ZC_SPIRITS_ATTRIBUTE
     SetPacketSize(0x08D5, 8);               // HC_ACK_CHANGE_CHARACTER_SLOT
     SetPacketSize(0x028E, 4);               // HC_ACK_IS_VALID_CHARNAME
     SetPacketSize(0x0290, 4);               // HC_ACK_CHANGE_CHARNAME (legacy commit)

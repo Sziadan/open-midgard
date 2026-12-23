@@ -12,6 +12,7 @@
 #include "session/Session.h"
 #include "world/3dActor.h"
 #include "world/RagEffect.h"
+#include "world/ModernSkillEffects.h"
 #include "world/World.h"
 
 #include <cstddef>
@@ -176,6 +177,9 @@ const char* CSkill::TrapModelName() const
         return kTrap04;
     case 153:
         return kTrap05;
+    case 214: return "event\\3\xC2\xF7\xC6\xAE\xB7\xA6_\xC8\xAD" "01.rsm";
+    case 215: return "event\\3\xC2\xF7\xC6\xAE\xB7\xA6_\xBC\xF6" "01.rsm";
+    case 217: return "event\\3\xC2\xF7\xC6\xAE\xB7\xA6_\xC1\xF6" "01.rsm";
     default:
         return nullptr;
     }
@@ -253,6 +257,18 @@ void CSkill::LaunchLoop(int effectId)
 
 void CSkill::ApplyStandEntry(const SkillStandEntry& entry)
 {
+    if ((entry.job >= 202 || m_job >= 202)
+        && (m_job != entry.job || m_fieldOwner != entry.creatorAid || !entry.isVisible)) {
+        if (m_fieldStep >= 0) DetachEffects();
+        m_fieldStep = -1;
+        m_fieldLevel = 1;
+        m_fieldOwner = entry.creatorAid;
+        m_SkillStartTime = timeGetTime();
+    }
+    if (m_job != entry.job && m_job >= 202) {
+        if (m_3dactor) HideModel();
+        m_shouldAddPickInfo = 0;
+    }
     m_aid = entry.aid;
     m_gid = entry.aid;
     m_job = entry.job;
@@ -276,6 +292,11 @@ void CSkill::ApplyStandEntry(const SkillStandEntry& entry)
     m_effectId = -1;
 
     switch (m_job) {
+    case 214: case 215: case 217:
+        if (!modern_skill::unitVisual(m_job)) return;
+        m_shouldAddPickInfo = m_isVisibleBody;
+        if (!m_3dactor) ShowModel(TrapModelName());
+        break;
     case 127:
         PlayUnitWave("effect\\EF_FireWall.wav");
         m_shouldAddPickInfo = 0;
@@ -361,6 +382,9 @@ u8 CSkill::OnProcess()
     if (m_3dactor != nullptr && m_3dactor->m_animType != 0) {
         m_3dactor->AdvanceFrame();
     }
+
+    if (m_job >= 202 && m_isVisibleBody && g_session.m_isEffectOn)
+        modern_skill::tickField(*this, timeGetTime() - m_SkillStartTime);
 
     // Ref/Skill.cpp CSkill::OnProcess (0x684210) runs from ProcessActors and
     // compares m_launchCnt to the effect duration. Those durations only
@@ -541,6 +565,9 @@ u8 CSkill::OnProcess()
     case 200:
         LaunchLoop(671);
         return 1;
+    case 203: // UNT_EARTHSTRAIN, one wave segment per server unit
+        LaunchLoop(142);
+        return 1;
     case 201:
         LaunchLoop(672);
         return 1;
@@ -552,6 +579,10 @@ u8 CSkill::OnProcess()
 
 void CSkill::Render(matrix* viewMatrix)
 {
+    if (m_isVisibleBody && viewMatrix && g_session.m_isEffectOn && m_job >= 202) {
+        if (const auto* unit = modern_skill::unitVisual(m_job))
+            modern_skill::renderField(*unit, m_pos, *viewMatrix, timeGetTime() - m_SkillStartTime);
+    }
     if (m_3dactor == nullptr || m_isVisibleBody == 0 || viewMatrix == nullptr) {
         return;
     }
@@ -592,7 +623,7 @@ void CSkill::SendMsg(CGameObject* sender, int message, msgparam_t arg1, msgparam
             wba.attackedSpeedFactor = static_cast<float>(hit->attackedMT) * 0.0034722222f;
             wba.message = 26;
             wba.damage = perHit;
-            wba.effectId2 = -1;
+            wba.effectId2 = modern_skill::contact(hit->skillId, hit->damage, -1);
             int running = perHit;
             target->SendMsg(this, 27, reinterpret_cast<msgparam_t>(&wba), running, 0);
             for (int extra = count - 1; extra > 0; --extra) {
@@ -612,6 +643,12 @@ void CSkill::SendMsg(CGameObject* sender, int message, msgparam_t arg1, msgparam
         }
         return;
     case 47: {
+        if (m_job != int(arg1) && modern_skill::unitVisual(m_job)) {
+            if (m_fieldStep >= 0) DetachEffects();
+            if (m_3dactor) HideModel();
+            m_fieldStep = -1;
+            m_SkillStartTime = timeGetTime();
+        }
         m_job = static_cast<int>(arg1);
         if (m_job == 128) {
             PlayUnitWave("effect\\EF_Portal.wav");

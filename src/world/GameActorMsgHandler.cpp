@@ -11,6 +11,9 @@
 #include "session/Session.h"
 #include "session/SkillActionInfo.h"
 #include "skill/Skill.h"
+#include "ModernSkillEffects.h"
+#include "skill/SkillInfoz.h"
+#include "lua/LuaBridge.h"
 
 #include "RagEffectDurationTable.generated.inc"
 
@@ -132,6 +135,10 @@ int ResolveSkillAttackEffect(int skillId, int damage, int& effectId2)
 
 void ApplyGroundEffect(int skillId, int level, const vector3d& pos)
 {
+    if (const auto* row = skillinfoz::Effect(skillId)) {
+        for (int id : row->groundIds)
+            if (id > 0 && id < kRagEffectDurationCount) PlaceGroundEffect(pos,id);
+    }
     switch (skillId) {
     case 21:
         PlaceGroundEffect(pos, 30);
@@ -496,7 +503,12 @@ void CGameActor::Am_Skill(const int* arg1)
     if (skillId != 143 && skillId != 263 && skillId != 272 && skillId != 273 && skillId != 271 && skillId != 371) {
         SetState(skillMotionType);
     }
-    if (SKILL_INFO::IsSkillNotDelayed(skillId)) {
+    if (modern_skill::playerSkill(skillId)) {
+        // Tetra's -1 packet carries numbers for the preceding elemental
+        // notification. Chain Lightning's -2 is a real bounce.
+        if (!(level == -1 && skillId >= 2218 && skillId <= 2221))
+            modern_skill::result(this,target,skillId,totalDamage,true);
+    } else if (SKILL_INFO::IsSkillNotDelayed(skillId)) {
         LaunchCounted(*this, beginEffectId, count);
     }
     g_session.LaunchSkillSpecialEffect(skillId, count, this, target);
@@ -512,6 +524,7 @@ void CGameActor::Am_Skill(const int* arg1)
 
     const int attackEffectId = g_session.GetAttackEffectIdBySkillId(skillId);
     int effectId2 = g_session.GetAttackedEffectIdBySkillId(skillId);
+    effectId2 = modern_skill::contact(skillId, damage, effectId2);
     if (effectId2 == 186) {
         switch (level) {
         case 2: effectId2 = 187; break;
@@ -707,6 +720,7 @@ void CGameActor::Am_Groundskill(const int* arg1)
         destY = gameMode->m_world->m_attr->GetHeight(destX, destZ);
     }
     const vector3d dest{ destX, destY, destZ };
+    modern_skill::ground(*this, skillId, dest, level);
     m_targetGid = 0;
 
     if (skillId == 83) {
@@ -834,6 +848,8 @@ void CGameActor::SetAttrState(int bodyState, int effectState, int healthState, b
     const int oldEffectState = m_effectState;
     const int oldBodyState = m_bodyState;
     m_bodyState = bodyState;
+    if ((oldBodyState == 8) != (bodyState == 8))
+        modern_skill::prison(*this,bodyState == 8);
     m_effectState = effectState;
     m_healthState = healthState;
     const bool localPlayer = m_gid == g_session.m_aid;

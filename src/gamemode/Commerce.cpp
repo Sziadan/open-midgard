@@ -656,18 +656,21 @@ bool Receive(CGameMode&,const PacketView& v){
         return true;
     }
     case 0x138:return n==3; // Framed for compatibility. The selected server uses 0136 or skill failure.
-    case 0x131:{
+    case 0x814:case 0x131:{
         if(n!=86)return false;
         const auto seller=read(p+2,4);
         if(!seller)return false;
-        state.shopBoards[seller]=text(p+6,80);
+        state.shopBoards[seller]={text(p+6,80),op==0x814};
         return true;
     }
-    case 0x132:{
+    case 0x816:case 0x132:{
         if(n!=6)return false;
         const auto seller=read(p+2,4);
         if(!seller)return false;
-        state.shopBoards.erase(seller);
+        auto board=state.shopBoards.find(seller);
+        if(board!=state.shopBoards.end() && board->second.buying==(op==0x816))
+            state.shopBoards.erase(board);
+        if(op==0x816)return true;
         // A board can reappear before the server processes this seller's outstanding browse.
         if(seller==state.sellerId || seller==state.requestedSellerId)closeShopQuote();
         if(seller==g_session.m_aid){state.vendingActive=false;state.vendingPending=false;}
@@ -1512,7 +1515,8 @@ bool PlayerAction(int action,u32 target,const std::string& name){
     case CGameMode::PlayerContext_SendMail:
         return composeMail(name);
     case 8:{
-        if(!target || !state.shopBoards.count(target) || busy() || state.pendingShopBrowses.count(target))return false;
+        const auto board = state.shopBoards.find(target);
+        if(!target || board==state.shopBoards.end() || board->second.buying || busy() || state.pendingShopBrowses.count(target))return false;
         auto p=packet(0x130,6);
         put(p,2,target,4);
         if(!send(p))return false;

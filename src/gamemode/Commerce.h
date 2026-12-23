@@ -105,7 +105,11 @@ struct State {
     std::map<u32,ITEM_INFO> cartItems;
     std::array<std::optional<std::size_t>, 2> cartListRows{};
     std::vector<Offer> draft,localOffer,remoteOffer,shopItems;
-    std::map<u32,std::string> shopBoards;
+    struct ShopBoard {
+        std::string title;
+        bool buying;
+    };
+    std::map<u32,ShopBoard> shopBoards;
     Offer pendingTrade;bool tradeAddPending=false;
     std::string promptKind,promptName;u32 promptId=0,promptChar=0;
     std::string equipmentOwner;

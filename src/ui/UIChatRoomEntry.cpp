@@ -8,6 +8,7 @@
 #include "gamemode/Mode.h"
 #include "gamemode/GameMode.h"
 #include "world/GameActor.h"
+#include "render/Renderer.h"
 #if RO_ENABLE_QT6_UI
 #include "qtui/QtUiArtwork.h"
 #include <QFontMetrics>
@@ -63,12 +64,27 @@ std::string ChatRoomBitmapUri(shopui::BitmapPixels& bitmap)
 
 UIChatRoomTitle::UIChatRoomTitle(CGameActor* owner):m_owner(owner)
 {
-    Create(200,34);
-    // Receipt-time placement is distinct from the per-frame projected anchor.
-    const auto client=g_windowMgr.GetChatClientRect();
-    if(owner)Move(UiScaleRawToLogicalCoordinate(owner->m_lastTlvertX)-100,UiScaleRawToLogicalCoordinate(owner->m_lastTlvertY)-110*client.bottom/480);
+    Create(worldBubble::width, worldBubble::height);
+    PositionAboveOwner();
     LoadArtwork();
 }
+
+int worldBubble::TipY(int feetY, float pixelRatio)
+{
+    // Ref's 34px title straddles the projected hover point. Anchor its tip
+    // in screen pixels so increasing UI scale grows the bubble upward.
+    const float hover = (81 * g_renderer.m_height / 480) * pixelRatio;
+    return static_cast<int>(feetY - hover + height / 2);
+}
+
+void UIChatRoomTitle::PositionAboveOwner()
+{
+    if (!m_owner) return;
+    const int tipY = worldBubble::TipY(m_owner->m_lastTlvertY, m_owner->m_lastPixelRatio);
+    Move(UiScaleRawToLogicalCoordinate(m_owner->m_lastTlvertX) - m_w / 2,
+         UiScaleRawToLogicalCoordinate(tipY) - m_h);
+}
+
 UIChatRoomTitle::~UIChatRoomTitle()
 {
     if(m_owner && m_owner->m_chatTitle==this)m_owner->m_chatTitle=nullptr;
@@ -112,27 +128,27 @@ void UIChatRoomTitle::LoadArtwork()
     pieces.push_back(LoadRoomBitmap(m_roomInfo.roomType?"chat_open.bmp":"chat_close.bmp"));
     m_artwork.Clear();m_artworkUri.clear();
     if(!std::all_of(pieces.begin(),pieces.end(),[](const auto& b){return b.IsValid();}))return;
-    m_artwork.width=200;m_artwork.height=34;m_artwork.pixels.assign(200*34,0);
+    m_artwork.width=m_w;m_artwork.height=m_h;m_artwork.pixels.assign(m_w*m_h,0);
     const auto blit=[&](std::size_t piece,int x,int y){
         const auto& bitmap=pieces[piece];
         for(int yy=0;yy<bitmap.height;++yy)for(int xx=0;xx<bitmap.width;++xx){
             const int dx=x+xx,dy=y+yy;const auto pixel=bitmap.pixels[yy*bitmap.width+xx];
-            if(dx>=0 && dx<200 && dy>=0 && dy<34 && (pixel>>24))m_artwork.pixels[dy*200+dx]=pixel;
+            if(dx>=0 && dx<m_w && dy>=0 && dy<m_h && (pixel>>24))m_artwork.pixels[dy*m_w+dx]=pixel;
         }
     };
-    blit(0,0,0);blit(1,200-pieces[1].width,0);
-    for(int i=0;i<(200-24+11)/12;++i)blit(2,12+12*i,0);
-    blit(3,0,34-pieces[3].height-6);blit(4,200-pieces[4].width,34-pieces[4].height-6);
-    for(int i=0;i<(200-24+11)/12;++i)blit(5,12+12*i,34-pieces[5].height-6);
-    blit(6,100-pieces[6].width/2,34-pieces[6].height);blit(7,3,3);
+    blit(0,0,0);blit(1,m_w-pieces[1].width,0);
+    for(int i=0;i<(m_w-24+11)/12;++i)blit(2,12+12*i,0);
+    blit(3,0,m_h-pieces[3].height-6);blit(4,m_w-pieces[4].width,m_h-pieces[4].height-6);
+    for(int i=0;i<(m_w-24+11)/12;++i)blit(5,12+12*i,m_h-pieces[5].height-6);
+    blit(6,m_w/2-pieces[6].width/2,m_h-pieces[6].height);blit(7,3,3);
     m_artworkUri=ChatRoomBitmapUri(m_artwork);
 }
 void UIChatRoomTitle::OnDraw()
 {
     auto dc=AcquireDrawTarget();if(!dc)return;
-    if(m_artwork.IsValid())shopui::DrawBitmapPixelsTransparent(dc,m_artwork,{m_x,m_y,m_x+200,m_y+34});
-    else shopui::FillRectColor(dc,{m_x,m_y,m_x+200,m_y+28},RGB(245,245,235));
-    PaintText(dc,{m_x+31,m_y+8,m_x+197,m_y+23},GetDisplayTitle());
+    if(m_artwork.IsValid())shopui::DrawBitmapPixelsTransparent(dc,m_artwork,{m_x,m_y,m_x+m_w,m_y+m_h});
+    else shopui::FillRectColor(dc,{m_x,m_y,m_x+m_w,m_y+m_h-6},RGB(245,245,235));
+    PaintText(dc,{m_x+31,m_y+8,m_x+m_w-3,m_y+23},GetDisplayTitle());
     ReleaseDrawTarget(dc);
 }
 void UIChatRoomTitle::OnLBtnDblClk(int,int)

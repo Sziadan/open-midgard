@@ -3,6 +3,7 @@
 
 #include "DebugLog.h"
 #include "core/File.h"
+#include "core/SourceTextCodec.h"
 #include "lua/LuaBridge.h"
 #include "gamemode/GameMode.h"
 
@@ -934,6 +935,17 @@ bool CItemMgr::ParseDescriptionBlocks(const char* fileName, std::string ItemMeta
 	std::string text;
 	if (!LoadTextFileFromGameData(fileName, text)) {
 		return false;
+	}
+
+	// Check each table separately. The identified and unidentified files
+	// can use different encodings even within the same archive.
+	if (field == &ItemMetadata::description) {
+		const size_t start = text.compare(0, 3, "\xef\xbb\xbf") == 0 ? 3 : 0;
+		const auto header = text.find_first_not_of(" \t\r\n", start);
+		// Encoded "//file start". Decode before parsing ^RRGGBB formatting.
+		constexpr std::string_view encodedHeader = "//urov hgzig";
+		if (header != std::string::npos && text.compare(header, encodedHeader.size(), encodedHeader) == 0)
+			ro::DecodeDataTxt(text.data() + header);
 	}
 
 	std::istringstream input(text);

@@ -75,10 +75,15 @@ void CheckChatRoomEntryUi(QGuiApplication& app,QQuickView& view,QtUiState* state
         if(g_windowMgr.m_chatRoomPasswordWnd)g_windowMgr.m_chatRoomPasswordWnd->DrawToHdc(dib.GetDC());
         auto native=QImage(reinterpret_cast<uchar*>(dib.GetPixels()),view.width(),view.height(),view.width()*4,QImage::Format_RGB32).copy();
         if(GetConfiguredUiScalePercent()!=100)native=native.scaled(qRound(native.width()*GetConfiguredUiScaleFactor()),qRound(native.height()*GetConfiguredUiScaleFactor()),Qt::IgnoreAspectRatio,Qt::FastTransformation).copy(0,0,view.width(),view.height());
+        Require(title->width()==140 && title->height()==34, "chat room bubble dimensions changed");
+        const auto tip=title->mapToScene(QPointF(72,29)).toPoint();
+        const auto outside=title->mapToScene(QPointF(50,29)).toPoint();
+        Require(qt.pixelColor(tip).lightness()>200 && qt.pixelColor(outside).lightness()<100,
+            "chat room tail missing or body extends below its rounded edge");
         if(GetConfiguredUiScalePercent()==100){
-            for(auto sample:{QPoint(50,2),QPoint(100,31),QPoint(5,5)}){
+            for(auto sample:{QPoint(50,2),QPoint(70,31),QPoint(5,5)}){
                 const int x=nativeTitle->m_x+sample.x(),y=nativeTitle->m_y+sample.y();
-                const QColor expected=sample==QPoint(50,2)?QColor("#80d080"):sample==QPoint(100,31)?QColor("#e0c040")
+                const QColor expected=sample==QPoint(50,2)?QColor("#80d080"):sample==QPoint(70,31)?QColor("#e0c040")
                     :nativeTitle->m_roomInfo.roomType?QColor("#d04040"):QColor("#4040d0");
                 Require(native.pixelColor(x,y)==expected,"native/Qt source tile/icon/arrow composition differs");
             }

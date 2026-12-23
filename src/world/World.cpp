@@ -8,6 +8,8 @@
 #include "core/MapDirectoryCache.h"
 #endif
 #include "World.h"
+#include "EffectTool.h"
+#include <memory>
 #include "GroundProjection.h"
 #include "render/SceneBatch.h"
 #include <atomic>
@@ -46,6 +48,7 @@
 #include "res/Texture.h"
 #include "res/WorldRes.h"
 #include "session/Session.h"
+#include "session/MapActorId.h"
 #include "main/WinMain.h"
 #include "ui/UIPcGage.h"
 
@@ -1912,9 +1915,138 @@ void RenderPortalEffectAtPosition(const vector3d& sourcePos,
 
 bool DoesWorldPositionCoverAttrCell(const C3dAttr& attr, const vector3d& pos, float radius, int attrX, int attrY);
 
+struct PreparedEmitter : effecttool::Emitter {
+    float cullRadius;
+    vector3d right{}, down{};
+    mutable CTexture* cachedTexture = nullptr;
+    mutable unsigned long long generation = 0;
+
+    explicit PreparedEmitter(const effecttool::Emitter& source)
+        : Emitter(source), cullRadius(source.bounds())
+    {
+        if (!fixed) return;
+        const auto rotate = [](vector3d v, vector3d angles) {
+            auto turn = [](float& a, float& b, float degrees) {
+                const float angle = degrees * 0.01745329252f;
+                const float x = a*std::cos(angle) - b*std::sin(angle);
+                b = a*std::sin(angle) + b*std::cos(angle);
+                a = x;
+            };
+            turn(v.y,v.z,angles.x);
+            turn(v.z,v.x,angles.y);
+            turn(v.x,v.y,angles.z);
+            return v;
+        };
+        right = rotate({1,0,0},angles);
+        down = rotate({0,1,0},angles);
+    }
+
+    CTexture* resolve() const
+    {
+        if (generation != MapTextureGeneration()) {
+            cachedTexture = g_texMgr.GetTexture(texture.c_str(),false);
+            generation = MapTextureGeneration();
+        }
+        if (cachedTexture && cachedTexture != &CTexMgr::s_dummy_texture)
+            cachedTexture->m_timeStamp = GetTickCount();
+        return cachedTexture;
+    }
+};
+
+struct ParticleStats {
+    unsigned frames = 0, emitters = 0, candidates = 0, drawn = 0;
+    double ms = 0;
+};
+thread_local ParticleStats particles;
+
+// Evaluate from elapsed time so off-screen emitters need no updates.
+void RenderToolEmitter(const PreparedEmitter& e, const matrix& view, float seconds)
+{
+    CTexture* texture = e.resolve();
+    if (!texture || texture == &CTexMgr::s_dummy_texture) return;
+    const auto right = e.fixed ? e.right : vector3d{view.m[0][0],view.m[1][0],view.m[2][0]};
+    const auto down = e.fixed ? e.down : vector3d{view.m[0][1],view.m[1][1],view.m[2][1]};
+
+    // Stagger the slots of a bounded particle pool. Each generation gets its
+    // own deterministic seed without consuming gameplay's random stream.
+    for (int slot = 0; slot < e.count; ++slot) {
+        unsigned seed = e.seed*0x9e3779b9u + unsigned(slot)*0x85ebca6bu;
+        auto sample = [&](float a, float b) {
+            seed ^= seed << 13;
+            seed ^= seed >> 17;
+            seed ^= seed << 5;
+            return a + (b-a)*float(seed >> 8)*(1.0f/16777216.0f);
+        };
+        float age = 0, fade = 1;
+        if (!e.permanent) {
+            const float rate = sample(e.rate[0], e.rate[1]);
+            const float life = sample(e.life[0], e.life[1]);
+            if (rate < 0.0001f || life <= 0) continue;
+            const float period = std::max(life, e.count/rate);
+            const float phase = seconds/period + float(slot)/e.count;
+            age = (phase - std::floor(phase))*period;
+            if (age >= life) continue;
+            seed ^= unsigned(std::floor(phase))*0x27d4eb2du;
+            fade = std::min(1.0f, std::min(age,life-age)*4.0f/life);
+        }
+        auto offset = [&](float radius, float a, float b, float gravity) {
+            return sample(-radius,radius) + e.speed*age*(sample(a,b) + 0.5f*gravity*age);
+        };
+        const vector3d center = AddVec3(e.pos, {
+            offset(e.radius.x,e.dir1.x,e.dir2.x,e.gravity.x),
+            offset(e.radius.y,e.dir1.y,e.dir2.y,e.gravity.y),
+            offset(e.radius.z,e.dir1.z,e.dir2.z,e.gravity.z)});
+        const float half = sample(e.size[0],e.size[1])*0.5f;
+        const vector3d dx = ScaleVec3(right,half*e.scale[0]);
+        const vector3d dy = ScaleVec3(down,half*e.scale[1]);
+        tlvertex3d vertices[4]{};
+        // Wide smoke volumes can straddle the frustum while most of their
+        // particles lie entirely outside it. Reject only a shared clip edge.
+        unsigned outside = 15;
+        int i = 0;
+        for (; i < 4; ++i) {
+            const auto corner = AddVec3(AddVec3(center,ScaleVec3(dx,i&1 ? 1.f : -1.f)),
+                ScaleVec3(dy,i&2 ? 1.f : -1.f));
+            if (!ProjectPoint(g_renderer,view,corner,&vertices[i])) break;
+            const auto& v = vertices[i];
+            outside &= (v.x < -1 ? 1u : 0u) | (v.x > g_renderer.m_width+1 ? 2u : 0u)
+                | (v.y < -1 ? 4u : 0u) | (v.y > g_renderer.m_height+1 ? 8u : 0u);
+        }
+        if (i != 4 || outside) continue;
+        // Defer color, specular and UV work until all clip tests pass.
+        auto channel = [&](int i) {
+            const float factor = i == 3 || e.src != D3DBLEND_SRCALPHA ? fade : 1.0f;
+            return unsigned(std::clamp(e.color[i]*factor,0.0f,255.0f));
+        };
+        const unsigned color = (channel(3)<<24) | (channel(0)<<16) | (channel(1)<<8) | channel(2);
+        for (int j = 0; j < 4; ++j) {
+            vertices[j].color = color;
+            vertices[j].tu = float(j&1);
+            vertices[j].tv = float(j>>1);
+        }
+        RPFace* face = g_renderer.BorrowNullRP();
+        if (!face) return;
+        face->primType = D3DPT_TRIANGLESTRIP;
+        face->verts = face->m_verts;
+        face->numVerts = 4;
+        face->indices = nullptr;
+        face->numIndices = 0;
+        face->tex = texture;
+        face->mtPreset = 0;
+        face->cullMode = D3DCULL_NONE;
+        // SRCALPHASAT = min(srcAlpha, 1-dstAlpha) on the opaque world target.
+        face->srcAlphaMode = e.src == 11 ? D3DBLEND_ZERO : D3DBLEND(e.src);
+        face->destAlphaMode = D3DBLEND(e.dest);
+        face->alphaSortKey = 0;
+        std::copy(vertices,vertices+4,face->m_verts);
+        g_renderer.AddRP(face,1|4|(e.depth ? 0 : 8));
+        ++particles.drawn;
+    }
+}
+
 class CFixedWorldEffect : public CAbleToMakeEffect {
 public:
-    explicit CFixedWorldEffect(const C3dWorldRes::effectSrcInfo& source)
+    explicit CFixedWorldEffect(const C3dWorldRes::effectSrcInfo& source, const effecttool::Emitter* tool = nullptr)
         : m_source(source)
         , m_spawnTick(timeGetTime())
         , m_effect(nullptr)
@@ -1924,6 +2056,10 @@ public:
         , m_emitted(false)
     {
         m_pos = source.pos;
+        if (tool) {
+            m_tool = std::make_unique<PreparedEmitter>(*tool);
+            return;
+        }
         if (m_useEmitter) {
             m_processCnt = m_emitFrames - (rand() % 24);
         } else {
@@ -1938,6 +2074,7 @@ public:
 
     u8 OnProcess() override
     {
+        if (m_tool) return 1;
         if (m_useEmitter) {
             CGameMode* mode = g_modeMgr.GetCurrentGameMode();
             if (!mode || !mode->m_view || !mode->m_world || !mode->m_world->m_player || !g_isSkipFrame) return 1;
@@ -1994,6 +2131,11 @@ public:
             return false;
         }
 
+        if (m_tool) {
+            *outCenter = m_tool->pos;
+            *outRadius = m_tool->cullRadius;
+            return true;
+        }
         if (!m_useEmitter && m_effect && m_effect->ResolveCullSphere(outCenter, outRadius)) {
             return true;
         }
@@ -2007,6 +2149,16 @@ public:
 
     void Render(matrix* viewMatrix) override
     {
+        if (m_tool && viewMatrix && g_session.m_isEffectOn) {
+            const bool sample = DebugLogEnabled(DebugLogPerformance);
+            const double start = sample ? WorldNowMs() : 0;
+            RenderToolEmitter(*m_tool,*viewMatrix,float(DWORD(timeGetTime()-m_spawnTick))*0.001f);
+            if (sample) {
+                ++particles.emitters;
+                particles.candidates += m_tool->count;
+                particles.ms += WorldNowMs() - start;
+            }
+        }
         if (m_useEmitter) {
             return;
         }
@@ -2114,6 +2266,7 @@ public:
 
 private:
     C3dWorldRes::effectSrcInfo m_source;
+    std::unique_ptr<PreparedEmitter> m_tool;
     DWORD m_spawnTick;
     CRagEffect* m_effect;
     bool m_useEmitter;
@@ -3588,9 +3741,9 @@ std::string ResolveWaterTexturePath(int waterSet, int frameIndex)
     return ResolveDataPathWorld(fileName, ".jpg", prefixes);
 }
 
-u32 ResolveWaterColor(const C3dGround& ground)
+u32 ResolveWaterColor(const C3dGround& ground, int waterSet)
 {
-    if (ground.m_waterSet == 4) {
+    if (waterSet == 4) {
         const u8 r = static_cast<u8>((std::max)(0.0f, (std::min)(255.0f, ground.m_ambientCol.x * 255.0f)));
         const u8 g = static_cast<u8>((std::max)(0.0f, (std::min)(255.0f, ground.m_ambientCol.y * 255.0f)));
         const u8 b = static_cast<u8>((std::max)(0.0f, (std::min)(255.0f, ground.m_ambientCol.z * 255.0f)));
@@ -3601,9 +3754,8 @@ u32 ResolveWaterColor(const C3dGround& ground)
     return kWaterDefaultColor;
 }
 
-CTexture* UpdateGroundWater(C3dGround& ground)
+CTexture* UpdateGroundWater(GroundWater& ground, u32 now)
 {
-    const u32 now = timeGetTime();
     if (ground.m_lastWaterAnimTick == 0) {
         ground.m_lastWaterAnimTick = now;
     }
@@ -3644,7 +3796,7 @@ CTexture* UpdateGroundWater(C3dGround& ground)
     return ground.m_waterTex;
 }
 
-bool BuildWaterQuadHeights(const C3dGround& ground,
+bool BuildWaterQuadHeights(const GroundWater& ground,
     int tileX,
     int tileY,
     float* outH0,
@@ -3680,15 +3832,16 @@ void SubmitWaterQuad(C3dGround& ground,
     int tileY,
     const CGroundCell& cell)
 {
-    if (!ground.m_waterTex) {
+    const auto& water = ground.WaterAt(tileX, tileY);
+    if (!water.m_waterTex) {
         return;
     }
 
-    float h0 = ground.m_waterLevel;
-    float h1 = ground.m_waterLevel;
-    float h2 = ground.m_waterLevel;
-    float h3 = ground.m_waterLevel;
-    if (!BuildWaterQuadHeights(ground, tileX, tileY, &h0, &h1, &h2, &h3)) {
+    float h0 = water.m_waterLevel;
+    float h1 = water.m_waterLevel;
+    float h2 = water.m_waterLevel;
+    float h3 = water.m_waterLevel;
+    if (!BuildWaterQuadHeights(water, tileX, tileY, &h0, &h1, &h2, &h3)) {
         return;
     }
 
@@ -3725,14 +3878,14 @@ void SubmitWaterQuad(C3dGround& ground,
     face->numVerts = 4;
     face->indices = nullptr;
     face->numIndices = 0;
-    face->tex = ground.m_waterTex;
+    face->tex = water.m_waterTex;
     face->mtPreset = 0;
     face->cullMode = D3DCULL_NONE;
     face->srcAlphaMode = D3DBLEND_SRCALPHA;
     face->destAlphaMode = D3DBLEND_INVSRCALPHA;
     face->alphaSortKey = 0.0f;
 
-    const u32 color = ResolveWaterColor(ground);
+    const u32 color = ResolveWaterColor(ground, water.m_waterSet);
     for (int i = 0; i < 4; ++i) {
         if (!ProjectPoint(g_renderer, viewMatrix, waterVerts[i], &face->m_verts[i])) {
             return;
@@ -4158,6 +4311,16 @@ bool RenderSkyFallbackFaces(const matrix& viewMatrix, const vector3d& cameraPos,
     // Advance rotation even while the optional sky is absent. Only cache
     // misses already recorded by the texture manager, never a culled face.
     if (g_texMgr.skyFacesMissing) return false;
+    // A stock archive can omit the entire optional sky. Probe without
+    // issuing five failing texture loads. Preserve partial and loose overrides.
+    if (std::none_of(std::begin(kSkyTextureNames),std::end(kSkyTextureNames),[](const char* name) {
+            const auto key = std::string("@ck:") + name;
+            return g_texMgr.m_texTable.count(key.c_str()) ||
+                (!g_texMgr.m_missingTexTable.count(key) && !ResolveTexturePath(name).empty());
+        })) {
+        g_texMgr.skyFacesMissing = true;
+        return false;
+    }
     CTexture* textures[std::size(kSkyTextureNames)] = {};
     for (size_t index = 0; index < std::size(kSkyTextureNames); ++index) {
         textures[index] = g_texMgr.GetTexture(kSkyTextureNames[index], false);
@@ -4261,7 +4424,7 @@ bool BuildLmInfo(const CGndRes& gnd, int index, CLMInfo* outInfo)
     }
 
     std::memset(outInfo, 0, sizeof(*outInfo));
-    if (gnd.m_verMinor == 7) {
+    if (!gnd.m_lminfoRaw.empty()) {
         const size_t offset = static_cast<size_t>(index) * sizeof(CLMInfo);
         if (offset + sizeof(CLMInfo) > gnd.m_lminfoRaw.size()) {
             return false;
@@ -4835,7 +4998,7 @@ bool C3dAttr::LoadFromBuffer(const char* fName, const unsigned char* buffer, int
         return false;
     }
 
-    if (buffer[4] != 1 || buffer[5] > 2) {
+    if (buffer[4] != 1 || buffer[5] > 3) {
         return false;
     }
 
@@ -4847,12 +5010,12 @@ bool C3dAttr::LoadFromBuffer(const char* fName, const unsigned char* buffer, int
     }
 
     const size_t cellCount = static_cast<size_t>(m_width) * static_cast<size_t>(m_height);
-    const size_t requiredBytes = offset + cellCount * 20u;
-    if (requiredBytes > static_cast<size_t>(size)) {
+    if (cellCount > (size - offset) / 20u) {
         return false;
     }
 
     m_cells.resize(cellCount);
+    if (buffer[5] == 3) m_waterTiles.resize(cellCount);
     for (size_t i = 0; i < cellCount; ++i) {
         CAttrCell cell{};
         if (!ReadAttrF32(buffer, static_cast<size_t>(size), &offset, &cell.h1)
@@ -4861,6 +5024,10 @@ bool C3dAttr::LoadFromBuffer(const char* fName, const unsigned char* buffer, int
             || !ReadAttrF32(buffer, static_cast<size_t>(size), &offset, &cell.h4)
             || !ReadAttrI32(buffer, static_cast<size_t>(size), &offset, &cell.flag)) {
             return false;
+        }
+        if (buffer[5] == 3) {
+            m_waterTiles[i] = (u32(cell.flag) & 0x80000000u) != 0;
+            cell.flag &= 0x7fffffff;
         }
         m_cells[i] = cell;
     }
@@ -4888,6 +5055,7 @@ void C3dAttr::Reset()
     m_height = 0;
     m_zoom = 5;
     m_cells.clear();
+    m_waterTiles.clear();
 }
 
 float C3dAttr::GetHeight(float x, float z) const
@@ -4926,6 +5094,7 @@ C3dGround::~C3dGround()
 bool C3dGround::AssignGnd(const CGndRes& gnd, const vector3d& lightDir, const vector3d& diffuseCol, const vector3d& ambientCol)
 {
     ++terrainRevision;
+    waterZones.clear();
     m_waterSpans.clear();
     using Clock = std::chrono::steady_clock;
     const bool profiling = DebugLogEnabled(DebugLogPerformance);
@@ -5328,6 +5497,14 @@ void C3dGround::BuildGroundCornerColors()
     }
 }
 
+const GroundWater& C3dGround::WaterAt(int x, int y) const
+{
+    if (waterZones.empty()) return *this;
+    const size_t col = size_t(x) * waterColumns / m_width;
+    const size_t row = size_t(y) * waterRows / m_height;
+    return waterZones[row * waterColumns + col];
+}
+
 void C3dGround::SetWaterInfo(float waterLevel, int waterType, int waterAnimSpeed, int wavePitch, int waveSpeed, float waveHeight)
 {
     // SubmitWaterQuad tests the diagonal's height against each corner.
@@ -5336,6 +5513,8 @@ void C3dGround::SetWaterInfo(float waterLevel, int waterType, int waterAnimSpeed
     float lowest = waterLevel;
     for (int angle = 0; angle < 360; ++angle)
         lowest = (std::min)(lowest, GetSin(angle) * waveHeight + waterLevel);
+    for (const auto& zone : waterZones)
+        lowest = (std::min)(lowest, zone.m_waterLevel - std::abs(zone.m_waveHeight));
     m_waterSpans.assign(m_height, WaterSpan{m_width, -1});
     for (int y = 0; y < m_height; ++y) {
         auto& span = m_waterSpans[y];
@@ -5793,6 +5972,7 @@ struct ProjectedTile {
 
 struct TerrainProjection {
     const C3dGround* owner = nullptr;
+    bool reference = false;
     unsigned long long revision = 0;
     matrix camera{};
     TerrainRange range{};
@@ -5805,7 +5985,7 @@ struct TerrainProjection {
 
     bool matches(const C3dGround& ground, const matrix& view, const TerrainRange& r) const
     {
-        return owner == &ground && revision == terrainRevision.load() &&
+        return owner == &ground && reference == ro::scene::referenceCapture && revision == terrainRevision.load() &&
             width == g_renderer.m_width && height == g_renderer.m_height &&
             offsetX == g_renderer.m_xoffset && offsetY == g_renderer.m_yoffset &&
             hpc == g_renderer.m_hpc && vpc == g_renderer.m_vpc &&
@@ -5824,6 +6004,8 @@ TerrainProjection& ProjectTerrain(const C3dGround& ground, const matrix& view,
     const auto start = profile ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
     cache.owner = nullptr;
     cache.revision = terrainRevision.load();
+    const bool reference = ro::scene::referenceCapture;
+    cache.reference = reference;
     cache.camera = view;
     cache.range = range;
     cache.width = g_renderer.m_width;
@@ -5838,6 +6020,7 @@ TerrainProjection& ProjectTerrain(const C3dGround& ground, const matrix& view,
     // renderer queues, lighting, water, textures or device calls here.
     const auto project = [&](TerrainProjection::Band& band, int first, int last) {
         for (int y = first; y < last; ++y) {
+            const CGroundCell* previous = nullptr;
             for (int x = left; x <= right; ++x) {
                 const auto* cell = ground.GetCell(x, y);
                 if (!cell || !ground.GetSurface(cell->topSurfaceId)) {
@@ -5848,17 +6031,28 @@ TerrainProjection& ProjectTerrain(const C3dGround& ground, const matrix& view,
                 const float z0 = cell->watervert[0].z, z1 = cell->watervert[2].z;
                 const vector3d center{(x0+x1)*0.5f, cell->cullCenterY, (z0+z1)*0.5f};
                 if (!IsWorldSphereVisible(center, cell->cullRadius, view)) continue;
+                // Only join exact shared corners. Slopes with a height step
+                // and gaps in the visible range still project independently.
+                const bool adjacent = previous && band.tiles.back().x == x-1
+                    && band.tiles.back().projected && !reference;
+                const size_t index = band.tiles.size();
                 auto& tile = band.tiles.emplace_back();
                 tile.x = x;
                 tile.y = y;
                 tile.projected = true;
                 for (int i = 0; i < 4; ++i) {
                     const vector3d point{i & 1 ? x1 : x0, cell->h[i], i & 2 ? z1 : z0};
+                    if (adjacent && !(i & 1) && previous->h[i+1] == point.y
+                        && previous->watervert[1].x == point.x && previous->watervert[i].z == point.z) {
+                        tile.corners[i] = band.tiles[index-1].corners[i+1];
+                        continue;
+                    }
                     if (!ProjectPoint(g_renderer, view, point, &tile.corners[i])) {
                         tile.projected = false;
                         break;
                     }
                 }
+                previous = cell;
             }
         }
     };
@@ -5912,7 +6106,9 @@ void C3dGround::FlushGround(const matrix& viewMatrix)
         return;
     }
 
-    UpdateGroundWater(*this);
+    const u32 waterNow = timeGetTime();
+    if (waterZones.empty()) UpdateGroundWater(*this, waterNow);
+    for (auto& zone : waterZones) UpdateGroundWater(zone, waterNow);
     const vector3d environment=ComputeGroundEnvDiff(m_ambientCol,m_diffuseCol);
 
     const auto range = GroundRange(*this);
@@ -6105,7 +6301,7 @@ void C3dGround::FlushGround(const matrix& viewMatrix)
     const int liquidMaxX=focusTileX>=0?(std::min)(m_width-1,focusTileX+(maxTileX-focusTileX)*kLiquidDrawDistanceScale):maxTileX;
     const int liquidMinY=focusTileY>=0?(std::max)(0,focusTileY-(focusTileY-minTileY)*kLiquidDrawDistanceScale):minTileY;
     const int liquidMaxY=focusTileY>=0?(std::min)(m_height-1,focusTileY+(maxTileY-focusTileY)*kLiquidDrawDistanceScale):maxTileY;
-    if(m_waterTex)for(int y=liquidMinY;y<=liquidMaxY;++y) {
+    if(m_waterTex || !waterZones.empty())for(int y=liquidMinY;y<=liquidMaxY;++y) {
         const WaterSpan span = (ro::scene::referenceCapture || m_waterSpans.empty()) ? WaterSpan{liquidMinX, liquidMaxX} : m_waterSpans[y];
         const int right = (std::min)(liquidMaxX, span.last);
         for(int x=(std::max)(liquidMinX, span.first); x<=right; ++x) {
@@ -6411,7 +6607,7 @@ bool CWorld::EnsureSkyActor()
         "data\\model\\"
     });
     if (skyModelPath.empty()) {
-        DbgError("[World] skybox model unresolved name='skybox.rsm'\n");
+        DbgLog("[World] optional skybox model absent name='skybox.rsm'\n");
         return false;
     }
 
@@ -6789,6 +6985,28 @@ bool CWorld::BuildGroundFromGnd(const CGndRes& gnd,
     ground->BuildActorLightIntensities();
     if (DebugLogEnabled(DebugLogPerformance))
         DbgAlways("[ActorLightingPerf] build=%.3fms\n", WorldNowMs() - lightingStart);
+    if (!gnd.waterZones.empty()) {
+        const auto& first = gnd.waterZones.front();
+        waterLevel = first.level;
+        waterType = first.type;
+        waterAnimSpeed = first.cycle;
+        wavePitch = int(first.pitch);
+        waveSpeed = int(first.speed);
+        waveHeight = first.height;
+        if (gnd.waterZones.size() > 1) {
+            ground->waterColumns = gnd.waterColumns;
+            ground->waterRows = gnd.waterRows;
+            for (const auto& src : gnd.waterZones) {
+                auto& zone = ground->waterZones.emplace_back();
+                zone.m_waterLevel = src.level;
+                zone.m_waterType = zone.m_waterSet = src.type;
+                zone.m_wavePitch = int(src.pitch);
+                zone.m_waveSpeed = int(src.speed) % 360;
+                zone.m_waveHeight = src.height;
+                zone.m_texAnimCycle = (std::max)(1, src.cycle);
+            }
+        }
+    }
     ground->SetWaterInfo(waterLevel, waterType, waterAnimSpeed, wavePitch, waveSpeed, waveHeight);
     m_ground = ground;
     DbgLog("[World] applied map lighting dir=(%.3f,%.3f,%.3f) diffuse=(%.3f,%.3f,%.3f) ambient=(%.3f,%.3f,%.3f) waterLevel=%.2f waterType=%d\n",
@@ -6857,7 +7075,8 @@ static std::string ResolveMapModel(const char* name)
         if (g_fileMgr.IsDataExist(path.c_str())) return path;
     // Keep the original fuzzy lookup and its exact precedence for unusual names.
     if (search.archiveFallback.empty())
-        search.archiveFallback = ResolveDataPathWorld(name, "rsm", prefixes);
+        search.archiveFallback = ResolveDataPathWorld(name,
+            std::strlen(name) >= 5 && !_stricmp(name + std::strlen(name) - 5, ".rsm2") ? "rsm2" : "rsm", prefixes);
     return search.archiveFallback;
 }
 
@@ -7043,7 +7262,7 @@ bool CWorld::AppendBackgroundObjects(const C3dWorldRes& worldRes,
         const auto& model = *binding.model;
         auto [rootIt, newRoot] = binding.roots.try_emplace(actorInfo->nodeName, nullptr);
         if (newRoot) {
-            rootIt->second = model.FindNode(actorInfo->nodeName);
+            rootIt->second = model.m_rsm2 ? model.m_objectList.front() : model.FindNode(actorInfo->nodeName);
             if (!rootIt->second && !model.m_objectList.empty()) rootIt->second = model.m_objectList.front();
             if (!rootIt->second && !model.m_objectList.empty() && !model.m_rootObjList.empty())
                 rootIt->second = model.FindNode(model.m_rootObjList.front().c_str());
@@ -7075,7 +7294,7 @@ bool CWorld::AppendBackgroundObjects(const C3dWorldRes& worldRes,
         mark(materialsMs);
         instances.push_back({std::make_unique<C3dActor>(), root, &binding});
         auto* actor = instances.back().actor.get();
-        actor->m_animSpeed = actorInfo->animSpeed != 0.0f ? actorInfo->animSpeed * (1.0f / 3.0f) : 0.0f;
+        actor->m_animSpeed = actorInfo->animSpeed != 0.0f ? actorInfo->animSpeed * (model.m_rsm2 ? 1.0f : 1.0f / 3.0f) : 0.0f;
         actor->m_animType = actorInfo->animType;
         actor->m_pos = actorInfo->pos;
         actor->m_rot = actorInfo->rot;
@@ -7166,6 +7385,26 @@ bool CWorld::AppendFixedEffects(const C3dWorldRes& worldRes,
 
     size_t effectIndex = 0;
     size_t processed = 0;
+    const auto emitters = effecttool::load(worldRes);
+    if (clearExisting) particles = {};
+    if (clearExisting && g_session.m_isEffectOn && !emitters.empty()) {
+        // Stage unique images during loading, before the first world draw.
+        // Keep the normal texture mode and a bounded read-ahead window.
+        std::set<std::string> names;
+        for (const auto& entry : emitters) names.insert(entry.second.texture);
+        for (auto first = names.begin(); first != names.end();) {
+            AssetReadAhead reads;
+            auto last = first;
+            for (size_t i = 0; i < AssetReadAhead::capacity && last != names.end(); ++i, ++last) {
+                const auto key = "@ck:" + *last;
+                if (g_texMgr.m_texTable.count(key.c_str()) || g_texMgr.m_missingTexTable.count(key)) continue;
+                const auto path = ResolveTexturePath(last->c_str());
+                if (!path.empty() && !g_resMgr.IsLoaded(path.c_str())) reads.request(path);
+            }
+            for (; first != last; ++first) g_texMgr.GetTexture(first->c_str(),false);
+        }
+    }
+    size_t requested = 0, attached = 0;
     for (const C3dWorldRes::effectSrcInfo* effectInfo : worldRes.m_particles) {
         if (effectIndex < startIndex) {
             ++effectIndex;
@@ -7179,6 +7418,16 @@ bool CWorld::AppendFixedEffects(const C3dWorldRes& worldRes,
         ++effectIndex;
 
         if (!effectInfo) {
+            continue;
+        }
+
+        if (effectInfo->type == effecttool::effectId) {
+            ++requested;
+            const auto entry = emitters.find(effectInfo);
+            if (entry != emitters.end()) {
+                m_gameObjectList.push_back(new CFixedWorldEffect(*effectInfo,&entry->second));
+                ++attached;
+            }
             continue;
         }
 
@@ -7201,6 +7450,10 @@ bool CWorld::AppendFixedEffects(const C3dWorldRes& worldRes,
             effectInfo->param[3]);
     }
 
+    if (requested) {
+        DbgLog("[WorldEffect] map='%s' EffectTool attached=%zu requested=%zu\n",
+            worldRes.m_gndFile.c_str(), attached, requested);
+    }
     if (outNextIndex) {
         *outNextIndex = effectIndex;
     }
@@ -7346,6 +7599,12 @@ void CWorld::RenderGameObjects(const matrix& viewMatrix, u32* outRenderedObjects
         *outRenderedFixedEffects = renderedFixedEffects;
     }
     m_lastRenderStats.gameObjectRenderMs = WorldNowMs() - renderStartMs;
+    if (++particles.frames >= 120) {
+        if (particles.emitters)
+            DbgLog("[ParticlePerf] avg emitters=%.1f slots=%.1f submitted=%.1f cpu=%.3fms\n",
+                particles.emitters/120., particles.candidates/120., particles.drawn/120., particles.ms/120.);
+        particles = {};
+    }
 }
 
 void CWorld::UpdateBackgroundObjects(const matrix* viewMatrix)
@@ -7475,12 +7734,24 @@ void CWorld::UpdateNightLighting()
     g_renderer.SetLight(&lightDir, &diffuse, &ambient);
 }
 
+static float TitlePixelRatio(const tlvertex3d& point)
+{
+    const float average = g_renderer.m_height * 0.0017447917f;
+    return average > 0 ? point.oow * g_renderer.m_hpc * 0.14285715f / average : 1.0f;
+}
+
+bool worldBubble::ProjectTip(const matrix& view, const CGameActor& actor, int& x, int& y)
+{
+    tlvertex3d point{};
+    if (!actor.m_isVisible || !ProjectPoint(g_renderer, view, actor.m_pos, &point)) return false;
+    x = static_cast<int>(point.x);
+    y = TipY(static_cast<int>(point.y), TitlePixelRatio(point));
+    return true;
+}
+
 void CWorld::ProcessActorChatRoomTitles(const matrix& viewMatrix)
 {
-    // Ref ProcessChatBalloon caches its screen-height term on first use.
-    static float sourceOffset=-1;
     if(!m_player && m_actorList.empty())return;
-    if(sourceOffset<0)sourceOffset=static_cast<float>(81*g_renderer.m_height/480);
     const auto update=[&](CGameActor* actor){
         if(!actor)return;
         tlvertex3d point{};
@@ -7488,11 +7759,9 @@ void CWorld::ProcessActorChatRoomTitles(const matrix& viewMatrix)
             if(actor->m_chatTitle)actor->m_chatTitle->SetShow(0);return;
         }
         actor->m_lastTlvertX=static_cast<int>(point.x);actor->m_lastTlvertY=static_cast<int>(point.y);
-        const float average=g_renderer.m_height*0.0017447917f;
-        actor->m_lastPixelRatio=average>0?point.oow*g_renderer.m_hpc*0.14285715f/average:1.0f;
+        actor->m_lastPixelRatio = TitlePixelRatio(point);
         if(!actor->m_chatTitle)return;
-        const int rawY=static_cast<int>(static_cast<double>(actor->m_lastTlvertY)-sourceOffset*actor->m_lastPixelRatio-UiScaleLogicalToRawCoordinate(17));
-        actor->m_chatTitle->Move(UiScaleRawToLogicalCoordinate(actor->m_lastTlvertX)-100,UiScaleRawToLogicalCoordinate(rawY));
+        actor->m_chatTitle->PositionAboveOwner();
         actor->m_chatTitle->SetShow(1);
     };
     update(m_player);for(auto* actor:m_actorList)if(actor!=m_player)update(actor);
@@ -7915,7 +8184,7 @@ void CWorld::RenderActors(const matrix& viewMatrix, float cameraLongitude)
         RenderCachedActorShadow(entry, viewMatrix, zoom);
         if (entry.actor && entry.actor->m_cartEffect) {
             static std::map<u32, int> s_cartRenderLoopLogs;
-            if (entry.actor->m_gid != g_session.m_gid && s_cartRenderLoopLogs[entry.actor->m_gid] < 8) {
+            if (!ro::session::IsLocalMapActor(entry.actor->m_gid) && s_cartRenderLoopLogs[entry.actor->m_gid] < 8) {
                 ++s_cartRenderLoopLogs[entry.actor->m_gid];
                 DbgLog("[CartEffect] render loop gid=%u actor=%p effect=%p depth=%.4f screenY=%.2f visible=%d\n",
                     static_cast<unsigned int>(entry.actor->m_gid),
@@ -8118,9 +8387,25 @@ bool CWorld::GetActorSpeechBubbleAnchor(const matrix& viewMatrix,
         *outCenterX = static_cast<int>(std::lround(projectedBase.x));
     }
     if (outBottomY) {
-        *outBottomY = static_cast<int>(std::lround(projectedBase.y))
-            - verticalOffsetPx
-            - kActorSpeechBubbleHeadGapPx;
+        int clearance = verticalOffsetPx + kActorSpeechBubbleHeadGapPx;
+        if (actor->m_isPc) {
+            // Use the same projection as the player billboard. Keep the usual
+            // gap at distance, and raise the bubble only as the head approaches it.
+            const float tile = m_ground ? m_ground->m_zoom : (m_attr ? m_attr->m_zoom : 5.0f);
+            const float pixels = tile * kPlayerBillboardWorldHeightScale
+                * std::fabs(g_renderer.m_vpc) * projectedBase.oow;
+            // A stable standing height avoids bobbing with ordinary walk frames.
+            // Use cached opaque bounds for taller hats without rebuilding the sprite.
+            float fraction = 0.8f;
+            if (const auto* pc = dynamic_cast<const CPc*>(actor); pc && pc->m_billboardAnchorY > 0) {
+                const auto& bounds = pc->m_billboardOpaqueBounds;
+                if (bounds.bottom > bounds.top && bounds.top >= 0)
+                    fraction = (std::max)(fraction, 1.0f - float(bounds.top) / pc->m_billboardAnchorY);
+            }
+            constexpr int closeHeadGapPx = 12;
+            clearance = (std::max)(clearance, static_cast<int>(std::ceil(pixels * fraction)) + closeHeadGapPx);
+        }
+        *outBottomY = static_cast<int>(std::lround(projectedBase.y)) - clearance;
     }
     return true;
 }

@@ -11,14 +11,19 @@ namespace ro {
 
 void DecodeSourceResourceText(char* text)
 {
-    // Ref/MsgStrings.cpp:101. Korean XML resources use an involutive byte mapping.
-    if (g_serviceType != ServiceKorea || !text) return;
+    if (g_serviceType == ServiceKorea) DecodeDataTxt(text);
+}
+
+void DecodeDataTxt(char* text)
+{
+    // Ref/dhxj/MsgStrings.cpp: DataTxtDecode. Some international archives
+    // use this encoding for individual tables independently of service type.
+    if (!text) return;
     for (; *text; ++text) {
-        auto byte = static_cast<unsigned char>(*text);
-        if (byte >= 'a' && byte <= 'z') byte = static_cast<unsigned char>(-37 - byte);
-        if (byte >= 'A' && byte <= 'Z') byte = static_cast<unsigned char>(-101 - byte);
-        else if (byte >= 0xb0 && byte <= 0xbf) byte = static_cast<unsigned char>(111 - byte);
-        *text = static_cast<char>(byte);
+        const auto byte = static_cast<unsigned char>(*text);
+        if (byte >= 'a' && byte <= 'z') *text = static_cast<char>('a' + 'z' - byte);
+        else if (byte >= 'A' && byte <= 'Z') *text = static_cast<char>('A' + 'Z' - byte);
+        else if (byte >= 0xb0 && byte <= 0xbf) *text = static_cast<char>(0xb0 + 0xbf - byte);
     }
 }
 

@@ -34,6 +34,7 @@
 #include "GuildEmblemPicker.h"
 
 #include "QtUiStatusIconCatalog.h"
+#include "skill/SkillInfoz.h"
 #include "world/StatusStateIconMap.h"
 
 #include "network/Connection.h"
@@ -49,6 +50,7 @@
 #include "render3d/RenderBackend.h"
 #include "render3d/RenderDevice.h"
 #include "session/Session.h"
+#include "session/MapActorId.h"
 #include "skill/Skill.h"
 #include "ui/UiScale.h"
 #include "ui/UILoginWnd.h"
@@ -884,18 +886,27 @@ QString ResolveShortcutSlotLabel(const SHORTCUT_SLOT* slot, const PLAYER_SKILL_I
 
 QString ResolveStatusIconLabel(int statusType, int skillId)
 {
+    const auto* entry = qtui::FindStatusIconCatalogEntry(statusType);
+    if (entry && entry->archiveSymbol) {
+        const auto* icon = skillinfoz::FindStateIcon(entry->archiveSymbol);
+        if (icon && !icon->label.empty()) return ToQString(icon->label);
+        // Several effects can come from one spell (charges, cooldowns, etc.).
+        return ToQString(entry->fallbackLabel);
+    }
     if (skillId > 0) {
         if (const SkillMetadata* metadata = g_skillMgr.GetSkillMetadata(skillId)) {
             if (!metadata->displayName.empty()) {
                 return ToQString(metadata->displayName);
             }
-            if (!metadata->skillIdName.empty()) {
+            // Older archives can provide only the AB_ symbol. Prefer a
+            // readable name for its tooltip and missing-image badge.
+            if ((!entry || !entry->effectPath) && !metadata->skillIdName.empty()) {
                 return ToQString(metadata->skillIdName);
             }
         }
     }
 
-    if (const qtui::StatusIconCatalogEntry* entry = qtui::FindStatusIconCatalogEntry(statusType)) {
+    if (entry) {
         return ToQString(entry->fallbackLabel);
     }
 
@@ -2750,8 +2761,8 @@ void PopulateChatAuxiliaryState(QtUiState* state, QtUiRowCache& cache)
         if(const auto* title=dynamic_cast<const UIChatRoomTitle*>(child)){
             roomTitles.push_back(QVariantMap{{"visible",IsGameplayWindowVisible(state,title)},{"layer",chatLayer(title)},
                 {"x",title->m_x},{"y",title->m_y},{"width",title->m_w},{"height",title->m_h},
-                {"id",static_cast<qulonglong>(title->m_roomInfo.roomId)},{"text",ToQString(title->GetDisplayTitle())},
-                {"fullText",ToQString(title->GetTitle())},{"artwork",QString::fromStdString(title->GetArtworkUri())}});
+                {"id",static_cast<qulonglong>(title->m_roomInfo.roomId)},
+                {"fullText",ToQString(title->GetTitle())},{"locked",title->m_roomInfo.roomType==0}});
         }
     }
     chatUi.insert(QStringLiteral("roomTitles"),roomTitles);
@@ -4440,7 +4451,14 @@ void PopulateStatusIconsState(QtUiState* state, QtUiRowCache& cache, int mouseX,
         for (int priority = 0; priority < 4; ++priority) {
             for (size_t i = 0; i < activeIcons.size(); ++i) {
                 const int type = activeIcons[i].statusType;
-                if (!FindStatusStateIcon(priority, type)) continue;
+                const auto* legacy = FindStatusStateIconByStatus(type);
+                if (legacy) {
+                    if (legacy->priority != priority) continue;
+                } else {
+                    if (priority != 3) continue;
+                    const auto* extra = qtui::FindStatusIconCatalogEntry(type);
+                    if (!extra || !extra->effectPath) continue;
+                }
                 const int drawId = type == 42 ? 12 : type;
                 if (std::find(drawnIds.begin(), drawnIds.end(), drawId) != drawnIds.end()) continue;
                 orderedIcons.push_back(i);
@@ -4480,22 +4498,25 @@ void PopulateStatusIconsState(QtUiState* state, QtUiRowCache& cache, int mouseX,
     for (size_t index : orderedIcons) {
         const ACTIVE_STATUS_ICON& entry = activeIcons[index];
         const qtui::StatusIconCatalogEntry* const catalogEntry = qtui::FindStatusIconCatalogEntry(entry.statusType);
-        const int skillId = catalogEntry ? catalogEntry->skillId : 0;
+        const int sphereSkill = qtui::SphereSkillId(entry.statusType, entry.value1);
+        const int skillId = sphereSkill ? sphereSkill : (catalogEntry ? catalogEntry->skillId : 0);
         const u32 remainingMs = entry.RemainingMs(now);
-        const QString label = ResolveStatusIconLabel(entry.statusType, skillId);
-
         const int position = int(icons.size());
+        auto& old = cache.icons[position];
+        // Archive titles do not change as the timer ticks.
+        const QString label = catalogEntry && catalogEntry->archiveSymbol && old.type == entry.statusType
+            && old.skill == skillId && !old.label.isEmpty() ? old.label : ResolveStatusIconLabel(entry.statusType, skillId);
         const int x = right - (position / rows) * stride;
         const int y = top + (position % rows) * stride;
         const bool hovered = mouseX >= x && mouseX < x + size && mouseY >= y && mouseY < y + size;
         if (hovered) cache.hoveredIcon = position;
-        auto& old = cache.icons[position];
         if (old.values.isEmpty() || old.type != entry.statusType || old.skill != skillId ||
             old.label != label || old.timed != entry.hasTimer || old.x != x || old.y != y ||
             old.size != size || old.hovered != hovered) {
             old = {entry.statusType, skillId, x, y, size, entry.hasTimer, hovered, remainingMs, label, {
-                {"statusType", entry.statusType}, {"skillId", skillId}, {"name", label},
-                {"shortName", BuildStatusIconShortLabel(label)}, {"timed", entry.hasTimer},
+                {"sphereSkillId", sphereSkill}, {"statusType", entry.statusType}, {"skillId", skillId}, {"name", label},
+                {"shortName", catalogEntry && catalogEntry->effectPath && !label.contains(' ')
+                    ? label.left(2).toUpper() : BuildStatusIconShortLabel(label)}, {"timed", entry.hasTimer},
                 {"remainingMs", static_cast<int>(remainingMs)}, {"x", x}, {"y", y},
                 {"size", size}, {"hovered", hovered}}};
         } else if (old.remaining != remainingMs) {
@@ -4555,7 +4576,7 @@ std::string ResolveFallbackPartyNameForHoverActor(const std::string& actorName, 
         return std::string();
     }
 
-    if (actor->m_gid == g_session.m_gid || actor->m_gid == g_session.m_aid) {
+    if (ro::session::IsLocalMapActor(actor->m_gid)) {
         return g_session.m_partyName;
     }
 
@@ -4582,7 +4603,7 @@ QString BuildHoverActorLabel(QtUiRowCache::LabelText& cache, const std::string& 
     const auto fallback = !entry || entry->partyName.empty()
         ? ResolveFallbackPartyNameForHoverActor(actorName, actor) : std::string{};
     const auto& party = entry && !entry->partyName.empty() ? entry->partyName : fallback;
-    const bool localGuild = actor && (actor->m_gid == g_session.m_gid || actor->m_gid == g_session.m_aid)
+    const bool localGuild = actor && ro::session::IsLocalMapActor(actor->m_gid)
         && g_session.m_localGuild.characterId == g_session.m_gid;
     const auto& guild = localGuild ? g_session.m_localGuild.name : entry ? entry->guildName : empty;
     const auto& title = localGuild ? g_session.m_localGuild.title : entry ? entry->guildTitle : empty;
@@ -4637,7 +4658,7 @@ QString ResolveActorLabel(QtUiRowCache::LabelText& cache, const CGameMode& mode,
 
     const NamePair* const cachedEntry = FindCachedHoverActorNameEntry(mode, actor);
 
-    if (actor->m_gid == g_session.m_gid) {
+    if (ro::session::IsLocalMapActor(actor->m_gid)) {
         // The local name is known, but party/guild/rank still need the full
         // server name reply. Self-hover must not bypass that request.
         if(!cachedEntry || cachedEntry->name.empty())SendActorNameRequest(const_cast<CGameMode&>(mode),actor->m_gid);
@@ -4673,7 +4694,7 @@ QString ResolveActorLabel(QtUiRowCache::LabelText& cache, const CGameMode& mode,
 QString ResolveGuildEmblem(CGameMode& mode,const CGameActor* actor)
 {
     if(!actor)return {};
-    const bool self=(actor->m_gid==g_session.m_gid || actor->m_gid==g_session.m_aid)
+    const bool self=ro::session::IsLocalMapActor(actor->m_gid)
         && g_session.m_localGuild.characterId==g_session.m_gid;
     const u32 guild=self?g_session.m_localGuild.guildId:static_cast<u32>(actor->m_gdid);
     const u32 version=self?g_session.m_localGuild.emblemVersion:static_cast<u32>(actor->m_emblemVersion);
@@ -4735,11 +4756,7 @@ QString ResolveHoverForeground(const CGameActor* actor)
         return QStringLiteral("#ffffff");
     }
 
-    u32 actorId = actor->m_gid;
-    if (actorId != 0 && (actorId == g_session.m_gid || actorId == g_session.m_aid)) {
-        actorId = g_session.m_aid != 0 ? g_session.m_aid : actorId;
-    }
-    return IsNameYellow(actorId) ? QStringLiteral("#ffff00") : QStringLiteral("#ffffff");
+    return IsNameYellow(actor->m_gid) ? QStringLiteral("#ffff00") : QStringLiteral("#ffffff");
 }
 
 QVariantMap MakeAnchor(const QString& text,
@@ -5481,7 +5498,7 @@ bool QtUiStateAdapter::syncGameplay(CGameMode& mode,
             if (!actor || actor->m_isPc == 0 || !actor->m_isVisible) {
                 return;
             }
-            if (actor->m_gid == g_session.m_gid || actor->m_gid == g_session.m_aid) {
+            if (ro::session::IsLocalMapActor(actor->m_gid)) {
                 return;
             }
             if (actor->m_stateId == kGameActorDeathStateId) {
@@ -5588,7 +5605,7 @@ bool QtUiStateAdapter::syncGameplay(CGameMode& mode,
             if (!hoveredActor || hoveredActor->m_gid != mode.MarkerTargetGid()) {
                 int anchorX = labelX;
                 int anchorY = labelY + kQtActorLabelVerticalOffset;
-                if (hoveredActor == mode.m_world->m_player || hoveredActor->m_gid == g_session.m_gid) {
+                if (hoveredActor == mode.m_world->m_player || ro::session::IsLocalMapActor(hoveredActor->m_gid)) {
                     mode.m_world->GetPlayerScreenLabel(viewMatrix, cameraLongitude, &anchorX, &anchorY);
                 } else {
                     mode.m_world->ProjectKnownActorMarker(viewMatrix, cameraLongitude, hoveredActor, &anchorX, nullptr, &anchorY);

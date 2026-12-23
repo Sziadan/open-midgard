@@ -443,7 +443,7 @@ void ReplayCastAnnouncements(const std::string& fixturePath)
 
         const std::string board = "31010200000053686F70" + std::string(76 * 2, '0');
         DispatchLiteralReplayPacket(router, fixture.mode, board.c_str());
-        Require(ro::commerce::state.shopBoards.at(2) == "Shop" && seller.m_stateId == 0,
+        Require(ro::commerce::state.shopBoards.at(2).title == "Shop" && seller.m_stateId == 0,
             "opening the shop did not preserve the board and idle pose");
         DispatchLiteralReplayPacket(router, fixture.mode, "320102000000");
         Require(!ro::commerce::state.shopBoards.count(2) && seller.m_stateId == 0,
@@ -995,9 +995,9 @@ void ReplaySkillFailAck(const std::string& path)
     std::vector<int> actualNoticeIds;
     std::string logLine;
     constexpr const char* noticePrefix = "[GameMode] skill fail notice msgId=";
-    const std::string requiredItemText = "[" + g_ttemmgr.GetDisplayName(678, true, false) + "] required '1' amount.";
-    const std::string requiredEquipmentText = "[" + g_ttemmgr.GetDisplayName(2301, true, false)
-        + "] must be equipped to use this skill.";
+    const std::string requiredItemText = g_ttemmgr.GetDisplayName(678, true, false) + " required.";
+    const std::string requiredEquipmentText = g_ttemmgr.GetDisplayName(2301, true, false)
+        + " must be equipped to use this skill.";
     bool foundRequiredItem = false;
     while (std::getline(runtimeLog, logLine)) {
         const std::size_t marker = logLine.find(noticePrefix);
@@ -1016,6 +1016,21 @@ void ReplaySkillFailAck(const std::string& path)
     Require(std::count_if(chatEvents.begin(), chatEvents.end(), [&](const auto& event) {
         return event.text == requiredEquipmentText;
     }) == 1, "0x0110 cause 72 did not deliver exactly one equipment requirement to chat");
+    // Epiclesis reports the first missing ingredient, one per cast.
+    const std::pair<u8,const char*> dedicated[] = {
+        {14,"Ancilla required."}, {13,"Holy Water required."}, {24,"Paint Brush required."},
+        {34,"Kunai must be equipped to use this skill."}, {37,"Cannon Ball required."},
+        {43,"Guillotine Cross poison required."}, {84,"More bullets required."},
+        {90,"Bullets required."}, {91,"Arrows required."}
+    };
+    for (const auto& [cause,text] : dedicated) {
+        const auto before = g_windowMgr.GetChatEvents().size();
+        std::array<u8,10> ack{0x10,1,0xfc,7,0,0,0,0,0,cause};
+        Require(router.Dispatch(fixture.mode,{0x0110,10,ack.data()}), "0x0110 requirement rejected");
+        const auto& events = g_windowMgr.GetChatEvents();
+        Require(events.size() == before+1 && events.back().text == text,
+            "Missing or duplicate dedicated item failure notice");
+    }
     std::cout << "SkillFailAck opcode=0x0110 packets=" << packets.size() << " notices=" << actualNoticeIds.size()
         << " motionUnfreeze=" << packets.size() << " emotionRequestCleared=1 requiredItem=1\n";
 }

@@ -15,6 +15,8 @@
 #include "ui/UIPlayerContextMenuWnd.h"
 #include "ui/UiScale.h"
 #include "world/World.h"
+#include "world/GameActor.h"
+#include "ui/UIChatRoomEntry.h"
 #include "gamemode/View.h"
 #include <QVariantMap>
 #include <QColor>
@@ -390,7 +392,7 @@ void PopulateCommerceUi(QtUiState* ui,CGameMode& gameMode,bool suppressed){
                 actions.push_back(QVariantMap{{"id", entry.actionId}, {"label", str(entry.label)}, {"enabled", true}});
             }
         }
-        if(!kickOnly&&!w->IsRosterMenu()&&s.shopBoards.count(w->GetTargetAid())){actions.prepend(QVariantMap{{"id",8},{"label","Browse shop"},{"enabled",true}});}
+        if(auto board=s.shopBoards.find(w->GetTargetAid()); !kickOnly&&!w->IsRosterMenu()&&board!=s.shopBoards.end()&&!board->second.buying){actions.prepend(QVariantMap{{"id",8},{"label","Browse shop"},{"enabled",true}});}
         QFont font(QStringLiteral("Segoe UI"));font.setPixelSize(12);
         QFontMetrics metrics(font);
         int width=180;
@@ -400,12 +402,17 @@ void PopulateCommerceUi(QtUiState* ui,CGameMode& gameMode,bool suppressed){
         menu["actions"]=actions;
     }
     QVariantList boards;
-    if(auto* mode=&gameMode;!suppressed&&mode->m_world&&mode->m_view){
-        for(const auto& board:s.shopBoards){
-            if(board.first==g_session.m_aid)continue;
-            int x=0,y=0;
-            if(mode->m_world->GetActorScreenMarker(mode->m_view->GetViewMatrix(),mode->m_view->GetCameraLongitude(),board.first,&x,&y))
-                boards.push_back(QVariantMap{{"target",board.first},{"title",str(board.second)},{"x",UiScaleRawToLogicalCoordinate(x)},{"y",UiScaleRawToLogicalCoordinate(y)}});
+    if (!suppressed && !s.shopBoards.empty() && gameMode.m_world && gameMode.m_view) {
+        const auto& view = gameMode.m_view->GetViewMatrix();
+        for (const auto* actor : gameMode.m_world->m_actorList) {
+            if (!actor || actor->m_gid == g_session.m_aid) continue;
+            const auto board = s.shopBoards.find(actor->m_gid);
+            if (board == s.shopBoards.end()) continue;
+            int x, y;
+            if (!worldBubble::ProjectTip(view, *actor, x, y)) continue;
+            boards.push_back(QVariantMap{{"target",board->first},{"title",str(board->second.title)},
+                {"buying",board->second.buying},{"x",UiScaleRawToLogicalCoordinate(x)},
+                {"y",UiScaleRawToLogicalCoordinate(y)}});
         }
     }
     data.insert(QStringLiteral("shopBoards"), boards);
@@ -436,7 +443,7 @@ void BindCommerceUi(QtUiState* ui){
             if(window)g_windowMgr.DeleteWindow(window);
             return;
         }
-        if(action=="browseShop"){const auto target=args.value("target").toUInt();auto it=state.shopBoards.find(target);if(it!=state.shopBoards.end())PlayerAction(8,target,it->second);return;}
+        if(action=="browseShop"){const auto target=args.value("target").toUInt();auto it=state.shopBoards.find(target);if(it!=state.shopBoards.end())PlayerAction(8,target,it->second.title);return;}
         if(action=="contextClose"){g_windowMgr.ClosePlayerContextMenu();return;}
         if(action=="context"){
             auto* menu=g_windowMgr.m_playerContextMenuWnd;if(!menu||!menu->m_show)return;

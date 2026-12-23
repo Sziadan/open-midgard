@@ -6,6 +6,9 @@
 #include "UiScale.h"
 #include "session/Session.h"
 #include "skill/Skill.h"
+#include "skill/SkillInfoz.h"
+#include "lua/LuaBridge.h"
+#include "DebugLog.h"
 #include "gamemode/GameMode.h"
 #include "gamemode/Mode.h"
 #include "main/WinMain.h"
@@ -15,6 +18,7 @@
 #include <QJsonObject>
 #include <algorithm>
 #include <chrono>
+#include <cstdlib>
 #include <functional>
 #include <windows.h>
 
@@ -35,6 +39,50 @@ struct CatalogJob {
     std::string name;
     std::vector<skilltree::Skill> skills;
 };
+
+bool SupplementJob(int jobId, CatalogJob& result)
+{
+    const auto nodes = skillinfoz::Tree(jobId);
+    if (nodes.empty()) return false;
+    auto merged = result.skills;
+    std::map<int,size_t> indices;
+    for (size_t i = 0; i < merged.size(); ++i) indices.emplace(merged[i].id,i);
+
+    for (const auto& node : nodes) {
+        const auto& row = *node.entry;
+        const auto [pos,added] = indices.emplace(row.id,merged.size());
+        if (added) {
+            // Play Dead is a Novice-only quest, not inherited by later classes.
+            if (row.id == 143 && jobId != 0 && jobId != 4001) {
+                indices.erase(pos);
+                continue;
+            }
+            skilltree::Skill skill;
+            skill.id = row.id;
+            skill.symbol = row.symbol;
+            skill.name = row.name.empty() ? row.symbol : row.name;
+            skill.accessGroup = node.group;
+            skill.passive = row.passive;
+            skill.quest = row.quest;
+            merged.push_back(std::move(skill));
+        }
+        auto& skill = merged[pos->second];
+        // Keep server-specific level gates, grants and quest restrictions.
+        // Never reinterpret an ID that the server uses for another skill.
+        if (!added && (skill.quest || skill.grantedOnly || !skillinfoz::MatchesSymbol(row,skill.symbol))) continue;
+        skill.cap = row.cap;
+        skill.requires.clear();
+        for (const auto& req : *node.needs) skill.requires.push_back({req.first,req.second});
+    }
+    // Never hand the planner a partial graph or an impossible prerequisite.
+    skilltree::Model check;
+    if (!check.Load(skilltree::VisibleSkills(merged,{}))) {
+        DbgLog("[SkillInfoz] job=%d retaining catalog: %s\n",jobId,check.message.c_str());
+        return false;
+    }
+    result.skills = std::move(merged);
+    return true;
+}
 
 const CatalogJob& JobDefinition(int jobId)
 {
@@ -63,8 +111,90 @@ const CatalogJob& JobDefinition(int jobId)
         }
         break;
     }
+    g_skillMgr.EnsureLoaded();
+    if (SupplementJob(jobId,result) && result.name.empty()) {
+        if (const char* name = g_session.GetJobName(jobId)) result.name = name;
+    }
     return result;
 }
+}
+
+// Several English labels are also run together in SkillInfoList. Accept
+// only whitespace and case changes so translations and renames stay intact.
+std::string skilltree::CatalogSpelling(int id, const std::string& archiveName)
+{
+    static const auto spellings = [] {
+        std::map<int,std::string> names;
+        for (const auto& job : Catalog().value("jobs").toArray()) {
+            for (const auto& entry : job.toObject().value("skills").toArray()) {
+                const auto item = entry.toObject();
+                names.try_emplace(item.value("id").toInt(),item.value("name").toString().toStdString());
+            }
+        }
+        return names;
+    }();
+    const auto it = spellings.find(id);
+    if (it == spellings.end() || it->second == archiveName) return archiveName;
+    auto key = [](const std::string& text) {
+        auto result = QString::fromStdString(text).toCaseFolded();
+        result.remove(QLatin1Char(' '));
+        return result;
+    };
+    return key(it->second) == key(archiveName) ? it->second : archiveName;
+}
+
+void QtSkillTree::CheckArchiveTrees()
+{
+    int checked = 0, invalid = 0;
+    std::map<int,std::string> modern;
+    for (const auto& value : Catalog().value("jobs").toArray()) {
+        const int job = value.toObject().value("id").toInt();
+        const auto& def = JobDefinition(job);
+        skilltree::Model model;
+        if (!model.Load(skilltree::VisibleSkills(def.skills,{}))) ++invalid;
+        ++checked;
+        for (const auto& skill : def.skills) {
+            if (skill.id >= 2001 && skill.id < 8000)
+                modern.emplace(skill.id,skill.symbol);
+        }
+        if (job == 4254 || job == 4054 || job == 4068 || job == 4069 || job == 11 || job == 4011) {
+            for (int id : {131,387,2001,2022,2414,5289,6511}) {
+                if (!model.skills.count(id)) continue;
+                const auto& s = model.skills.at(id);
+                const auto* row = skillinfoz::Find(id);
+                DbgAlways("[SkillPreview] job=%d skill=%d cap=%d prereqs=%zu first=%d cost=%d range=%d\n",
+                    job,id,s.cap,s.requires.size(),s.requires.empty()?0:s.requires.front().id,
+                    row?row->cost(s.cap):-1,row?row->range(s.cap):-1);
+            }
+        }
+    }
+    int missing = 0, conflicts = 0;
+    for (const auto& [id,symbol] : modern) {
+        const auto* meta = g_skillMgr.GetSkillMetadata(id);
+        const auto* row = skillinfoz::Find(id);
+        const bool empty = !meta || meta->descriptionLines.empty();
+        const bool mismatch = row ? !skillinfoz::MatchesSymbol(*row,symbol) || (meta && meta->skillIdName != row->symbol)
+                                  : meta && meta->skillIdName != symbol;
+        if (std::getenv("RO_SKILL_AUDIT_DETAILS")) {
+            const auto* fx = skillinfoz::Effect(id);
+            auto ids = [](const std::vector<int>& list) {
+                std::string result;
+                for (int tag : list) result += std::to_string(tag) + ",";
+                return result;
+            };
+            DbgAlways("[SkillInventory] %d|%s|%d|%d|%d|%d|%s|%s|%s|%s|%s\n",id,symbol.c_str(),
+                int(row != nullptr),int(empty),int(fx != nullptr),fx ? fx->beginEffectId : 0,
+                fx ? ids(fx->effectIds).c_str() : "",fx ? ids(fx->targetIds).c_str() : "",
+                fx ? ids(fx->groundIds).c_str() : "",fx ? fx->wave.c_str() : "",fx ? fx->targetWave.c_str() : "");
+        }
+        missing += empty;
+        conflicts += mismatch;
+        if (mismatch || (empty && std::getenv("RO_SKILL_AUDIT_DETAILS")))
+            DbgAlways("[SkillAudit] %d %s archive=%s metadata=%s missing=%d\n",id,symbol.c_str(),
+                row ? row->symbol.c_str() : "-",meta ? meta->skillIdName.c_str() : "-",int(empty));
+    }
+    DbgAlways("[SkillPreview] modern=%zu missing=%d conflicts=%d\n",modern.size(),missing,conflicts);
+    DbgAlways("[SkillPreview] checked=%d invalid=%d\n",checked,invalid);
 }
 
 QtSkillTree::QtSkillTree(UISkillListWnd& owner) : m_owner(owner) { Tick(); }
@@ -320,12 +450,25 @@ void QtSkillTree::Describe(int x, int y)
 {
     const int id=Hit(x,y); if (!id) return;
     PLAYER_SKILL_INFO info{};
-    if (const auto* learned=g_session.GetSkillItemBySkillId(id)) info=*learned;
+    const auto* learned = g_session.GetSkillItemBySkillId(id);
+    if (learned) info = *learned;
     const auto& skill=m_model.skills.at(id);
     info.SKID=id; info.m_isValid=1; info.skillName=skill.name; info.skillIdName=skill.symbol;
     info.level=m_model.Learned(id); info.skillMaxLv=skill.cap;
     g_skillMgr.EnsureLoaded();
     if (const auto* metadata=g_skillMgr.GetSkillMetadata(id)) info.descriptionLines=metadata->descriptionLines;
+    if (const auto* row = skillinfoz::Find(id); row && skillinfoz::MatchesSymbol(*row,skill.symbol)) {
+        // Preview the selected level, or level one before learning a skill.
+        // Keep the authoritative packet values for the actual learned level.
+        const int level = std::max(1,m_model.Selected(id));
+        const int cost = row->cost(level), range = row->range(level);
+        if (!learned || level != info.level) {
+            if (cost >= 0) info.spcost = cost;
+            if (range >= 0) info.attackRange = range;
+            if (info.level > 0) info.level = level;
+            if (!skill.passive && !info.type) info.type = 1;
+        }
+    }
     g_windowMgr.ShowSkillDescribeWindow(info,x+12,y+12);
 }
 QVariantMap QtSkillTree::Data() const

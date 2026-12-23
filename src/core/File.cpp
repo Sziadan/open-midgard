@@ -14,6 +14,7 @@
 #include <string.h>
 #include <algorithm>
 #include <chrono>
+#include <climits>
 #include <cstdio>
 #include <filesystem>
 #include <set>
@@ -23,6 +24,10 @@
 
 #if !RO_PLATFORM_WINDOWS
 #include <optional>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <fcntl.h>
+#include <unistd.h>
 #include "MapDirectoryCache.h"
 #endif
 
@@ -317,7 +322,7 @@ void CFileMgr::AddPak(const char* pakName)
         delete memFile;
         return;
     }
-    DbgLog("[AddPak] memFile opened OK (size: %u bytes)\n", memFile->size());
+    DbgLog("[AddPak] memFile opened OK (size: %llu bytes)\n", static_cast<unsigned long long>(memFile->size()));
 
     if (!pak->Open(memFile))
     {
@@ -329,6 +334,20 @@ void CFileMgr::AddPak(const char* pakName)
     DbgLog("[AddPak] SUCCESS: '%s' loaded into pak list\n", pakName);
 
     m_pakList.emplace_front(memFile, pak);
+    const auto path = NormalizeLookupPath(pakName);
+    const auto name = path.substr(path.find_last_of('\\') + 1);
+    if (name == "data.grf") m_baseArchive = pak;
+}
+
+std::vector<unsigned char> CFileMgr::ReadModernBaseTable(const char* fileName)
+{
+    PakPack entry{};
+    if (!m_baseArchive || m_baseArchive->Version() < 0x300 ||
+        !m_baseArchive->GetInfo(CHash(fileName), &entry) ||
+        !entry.m_size || entry.m_size > 8u * 1024 * 1024) return {};
+    std::vector<unsigned char> bytes(entry.m_size);
+    if (!m_baseArchive->GetData(entry, bytes.data())) return {};
+    return bytes;
 }
 
 bool CFileMgr::IsDataExist(const char* fileName)
@@ -592,7 +611,8 @@ void AssetReadAhead::request(const std::string& path, unsigned limit, bool groun
             // move on the very next read, so never pass it to a worker.
             if (pack.m_type != 1 || !pack.m_size || pack.m_size > limit ||
                 !pack.m_compressSize || pack.m_compressSize > pack.m_dataSize ||
-                pack.m_dataSize > limit || 46ull + pack.m_Offset + pack.m_dataSize > file->size()) return;
+                pack.m_dataSize > limit || pack.m_Offset > file->size() - 46 ||
+                pack.m_dataSize > file->size() - 46 - pack.m_Offset) return;
             using Clock = std::chrono::steady_clock;
             const auto start = Clock::now();
             const auto elapsed = [](auto from, auto to) {
@@ -608,7 +628,7 @@ void AssetReadAhead::request(const std::string& path, unsigned limit, bool groun
             u32 alignment = 0;
             const auto dot = path.rfind('.');
             const auto ext = dot == std::string::npos ? "" : name + dot;
-            const bool mapAsset = !_stricmp(ext, ".bmp") || !_stricmp(ext, ".rsm") ||
+            const bool mapAsset = !_stricmp(ext, ".bmp") || !_stricmp(ext, ".rsm") || !_stricmp(ext, ".rsm2") ||
                                   !_stricmp(ext, ".gat") || !_stricmp(ext, ".rsw") || !_stricmp(ext, ".gnd");
             if (speculativeArchive || (groundSample ? !groundReads.contains(path)
                                                    : mapAsset || pack.m_dataSize >= (64u << 10))) {
@@ -656,9 +676,11 @@ void AssetReadAhead::request(const std::string& path, unsigned limit, bool groun
 #if RO_PLATFORM_WINDOWS
                 std::unique_ptr<void, decltype(&UnmapViewOfFile)> view(nullptr, UnmapViewOfFile);
                 if (section) {
-                    const u32 offset = pack.m_Offset + 46;
-                    const u32 delta = offset % alignment;
-                    view.reset(MapViewOfFile(section.get(), FILE_MAP_READ, 0, offset - delta,
+                    const u64 offset = pack.m_Offset + 46;
+                    const u32 delta = static_cast<u32>(offset % alignment);
+                    const u64 aligned = offset - delta;
+                    view.reset(MapViewOfFile(section.get(), FILE_MAP_READ,
+                                             static_cast<DWORD>(aligned >> 32), static_cast<DWORD>(aligned),
                                              size_t(delta) + pack.m_compressSize));
                     if (!view) return Result{}; // ordinary synchronous retry
                     input = static_cast<const unsigned char*>(view.get()) + delta;
@@ -806,6 +828,7 @@ unsigned char* CFileMgr::GetData(const char* fileName, int* outSize)
         if (!pak->GetInfo(key, &pack))
             continue;
 
+        if (pack.m_size > INT_MAX) continue;
         if (outSize) *outSize = (int)pack.m_size;
         unsigned char* buf = new unsigned char[pack.m_size + 1];
         if (!buf) continue;
@@ -998,48 +1021,51 @@ CMemMapFile::~CMemMapFile()
     close();
 }
 
-u32 CMemMapFile::size()
+u64 CMemMapFile::size()
 {
     return m_dwFileSize;
 }
 
-const u8* CMemMapFile::read(u32 offset, u32 len)
+const u8* CMemMapFile::read(u64 offset, u64 len)
 {
+    if (!m_pFile || offset > m_dwFileSize || len > m_dwFileSize - offset) return nullptr;
 #if RO_PLATFORM_WINDOWS
-    if (offset > m_dwFileSize || len > m_dwFileSize - offset) return nullptr;
-    if (!m_pFile || offset < m_dwOpenOffset || (offset + len) > (m_dwOpenOffset + m_dwOpenSize))
+    if (offset < m_dwOpenOffset || (offset + len) > (m_dwOpenOffset + m_dwOpenSize))
     {
-        if (m_pFile) UnmapViewOfFile(m_pFile);
-
-        u32 aligned = offset & ~(m_dwAllocationGranularity - 1);
+        const u64 aligned = offset - offset % m_dwAllocationGranularity;
         // A terrain request can exceed the nominal 4 MiB sliding window.
-        const u32 required = offset - aligned + len;
-        u32 viewSize = (std::min)(m_dwFileSize - aligned, (std::max)(m_dwFileMappingSize, required));
-
-        m_pFile = static_cast<const u8*>(
-            MapViewOfFile(m_hFileMap, FILE_MAP_READ, 0, aligned, viewSize));
-        if (!m_pFile) return nullptr;
+        const u64 required = offset - aligned + len;
+        const u64 viewSize = (std::min)(m_dwFileSize - aligned, (std::max<u64>)(m_dwFileMappingSize, required));
+        if (viewSize > SIZE_MAX) return nullptr;
+        const auto* view = static_cast<const u8*>(MapViewOfFile(m_hFileMap, FILE_MAP_READ,
+            static_cast<DWORD>(aligned >> 32), static_cast<DWORD>(aligned), static_cast<size_t>(viewSize)));
+        if (!view) return nullptr;
+        UnmapViewOfFile(m_pFile);
+        m_pFile = view;
 
         m_dwOpenOffset = aligned;
         m_dwOpenSize   = viewSize;
     }
-    return m_pFile + (offset - m_dwOpenOffset);
-#else
-    if (offset > m_dwFileSize || len > (m_dwFileSize - offset)) {
-        return nullptr;
-    }
-    return m_pFileBuf.data() + offset;
 #endif
+    return m_pFile + (offset - m_dwOpenOffset);
 }
 
 bool CMemMapFile::open(const char* fileName)
 {
+    close();
 #if RO_PLATFORM_WINDOWS
     m_hFile = CreateFileA(fileName, GENERIC_READ, FILE_SHARE_READ,
                           nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (m_hFile == INVALID_HANDLE_VALUE) return false;
-
-    m_dwFileSize = GetFileSize(m_hFile, nullptr);
+    if (m_hFile == INVALID_HANDLE_VALUE) {
+        m_hFile = nullptr;
+        return false;
+    }
+    LARGE_INTEGER size{};
+    if (!GetFileSizeEx(m_hFile, &size) || size.QuadPart <= 0) {
+        close();
+        return false;
+    }
+    m_dwFileSize = static_cast<u64>(size.QuadPart);
     m_hFileMap = CreateFileMappingA(m_hFile, nullptr, PAGE_READONLY, 0, 0, nullptr);
     if (!m_hFileMap)
     {
@@ -1047,7 +1073,7 @@ bool CMemMapFile::open(const char* fileName)
         return false;
     }
 
-    u32 viewSize = (std::min)(m_dwFileSize, m_dwFileMappingSize);
+    const auto viewSize = (std::min<u64>)(m_dwFileSize, m_dwFileMappingSize);
     m_pFile = static_cast<const u8*>(
         MapViewOfFile(m_hFileMap, FILE_MAP_READ, 0, 0, viewSize));
 
@@ -1060,19 +1086,20 @@ bool CMemMapFile::open(const char* fileName)
     m_dwOpenSize = viewSize;
     return true;
 #else
-    close();
-    int fileSize = 0;
-    unsigned char* data = ReadWholeFilePortable(fileName, &fileSize);
-    if (!data) {
+    // Map the archive on demand rather than loading several GiB into a vector.
+    const auto path = NormalizePortablePath(fileName);
+    const int fd = ::open(path.c_str(), O_RDONLY);
+    if (fd < 0) return false;
+    struct stat info{};
+    if (fstat(fd, &info) != 0 || info.st_size <= 0 || static_cast<u64>(info.st_size) > SIZE_MAX) {
+        ::close(fd);
         return false;
     }
-
-    m_pFileBuf.assign(data, data + fileSize);
-    delete[] data;
-    m_dwFileSize = static_cast<u32>(fileSize);
-    m_dwOpenOffset = 0;
-    m_dwOpenSize = m_dwFileSize;
-    m_pFile = m_pFileBuf.data();
+    void* view = mmap(nullptr, static_cast<size_t>(info.st_size), PROT_READ, MAP_PRIVATE, fd, 0);
+    ::close(fd);
+    if (view == MAP_FAILED) return false;
+    m_pFile = static_cast<const u8*>(view);
+    m_dwFileSize = static_cast<u64>(info.st_size);
     return true;
 #endif
 }
@@ -1088,10 +1115,9 @@ void CMemMapFile::close()
         m_hFile = nullptr;
     }
 #else
-    m_hFile = nullptr;
-    m_hFileMap = nullptr;
+    if (m_pFile) munmap(const_cast<u8*>(m_pFile), static_cast<size_t>(m_dwFileSize));
     m_pFile = nullptr;
-    m_pFileBuf.clear();
 #endif
+    m_dwOpenOffset = m_dwOpenSize = 0;
     m_dwFileSize = 0;
 }

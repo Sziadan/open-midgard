@@ -8,6 +8,7 @@ class UISkillListWnd;
 class QtSkillTree {
 public:
     explicit QtSkillTree(UISkillListWnd& owner);
+    static void CheckArchiveTrees();
     void Tick();
     QVariantMap Data() const;
     QVariantMap HoverData() const;

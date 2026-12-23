@@ -1,0 +1,138 @@
+--- a/src/map/clif.cpp
++++ b/src/map/clif.cpp
+@@ -5487,6 +5487,15 @@
+ 		case 0x011f:
+ 			WBUFB(buf,pos+14) = unit_id;
+ 			WBUFB(buf,pos+15) = visible;
++#ifndef RENEWAL
++			// OM test units 256..300 would alias invalid legacy ids 0..44.
++			// Keep the legacy frame size and visible bit. Never mark hidden traps.
++			if (visible && unit_id >= 256 && unit_id <= 300) {
++				auto* caster = map_id2sd(unit->group->src_id);
++				if (caster && om_skill_allowed(*caster, unit->group->skill_id))
++					WBUFB(buf,pos+15) = 0x81;
++			}
++#endif
+ 			break;
+ 		case 0x08c7:
+ 			WBUFB(buf,pos+14) = unit_id;
+--- a/src/map/skills/acolyte/earthshaker.cpp
++++ b/src/map/skills/acolyte/earthshaker.cpp
+@@ -8,6 +8,7 @@
+ #include "map/clif.hpp"
+ #include "map/map.hpp"
+ #include "map/mob.hpp"
++#include "map/pc.hpp"
+ #include "map/status.hpp"
+ 
+ SkillEarthShaker::SkillEarthShaker() : WeaponSkillImpl(SR_EARTHSHAKER) {
+@@ -17,7 +18,17 @@
+ 	mob_data* dstmd = BL_CAST(BL_MOB, target);
+ 
+ 	if (dstmd != nullptr && dstmd->guardian_data == nullptr) // Target is a mob (boss included) and not a guardian type. [Atemo]
+-		sc_start(src, target, SC_EARTHSHAKER, 100, skill_lv, skill_get_time2(getSkillId(), skill_lv));
++	{
++		int32 duration = skill_get_time2(getSkillId(), skill_lv);
++#ifndef RENEWAL
++		if (duration == 0) {
++			auto* caster = BL_CAST(BL_PC, src);
++			if (caster && om_skill_allowed(*caster, getSkillId()))
++				duration = 4500;
++		}
++#endif
++		sc_start(src, target, SC_EARTHSHAKER, 100, skill_lv, duration);
++	}
+ 	sc_start(src,target,SC_STUN, 25 + 5 * skill_lv,skill_lv,skill_get_time(getSkillId(),skill_lv));
+ 	status_change_end(target, SC_SV_ROOTTWIST);
+ }
+--- a/src/map/skills/archer/soundofdestruction.cpp
++++ b/src/map/skills/archer/soundofdestruction.cpp
+@@ -16,7 +16,15 @@
+ 	map_session_data* sd = BL_CAST(BL_PC, src);
+ 
+ 	if (flag&1) {
+-		sc_start(src, target, type, 100, skill_lv, (sd ? pc_checkskill(sd, WM_LESSON) * 500 : 0) + skill_get_time(getSkillId(), skill_lv)); // !TODO: Confirm Lesson increase
++		int32 duration = skill_get_time(getSkillId(), skill_lv);
++#ifndef RENEWAL
++		if (duration == 0) {
++			auto* caster = BL_CAST(BL_PC, src);
++			if (caster && om_skill_allowed(*caster, getSkillId()))
++				duration = 10000;
++		}
++#endif
++		sc_start(src, target, type, 100, skill_lv, (sd ? pc_checkskill(sd, WM_LESSON) * 500 : 0) + duration); // !TODO: Confirm Lesson increase
+ 	} else {
+ 		map_foreachinallrange(skill_area_sub, src, skill_get_splash(getSkillId(), skill_lv),BL_PC, src, getSkillId(), skill_lv, tick, flag|BCT_ENEMY|1, skill_castend_nodamage_id);
+ 		clif_skill_nodamage(src, *target, getSkillId(), skill_lv);
+--- a/src/map/skills/mage/frostymisty.cpp
++++ b/src/map/skills/mage/frostymisty.cpp
+@@ -6,6 +6,7 @@
+ #include <config/core.hpp>
+ 
+ #include "map/battle.hpp"
++#include "map/pc.hpp"
+ #include "map/status.hpp"
+ 
+ SkillFrostyMisty::SkillFrostyMisty() : SkillImpl(WL_FROSTMISTY) {
+@@ -19,7 +20,15 @@
+ void SkillFrostyMisty::castendDamageId(block_list *src, block_list *target, uint16 skill_lv, t_tick tick, int32& flag) const {
+ 	// Causes Freezing status through walls.
+ 	sc_start(src, target, SC_FREEZING, 25 + 5 * skill_lv, skill_lv, skill_get_time(getSkillId(), skill_lv));
+-	sc_start(src, target, SC_MISTY_FROST, 100, skill_lv, skill_get_time2(getSkillId(), skill_lv));
++	int32 duration = skill_get_time2(getSkillId(), skill_lv);
++#ifndef RENEWAL
++	if (duration == 0) {
++		auto* caster = BL_CAST(BL_PC, src);
++		if (caster && om_skill_allowed(*caster, getSkillId()))
++			duration = 10000;
++	}
++#endif
++	sc_start(src, target, SC_MISTY_FROST, 100, skill_lv, duration);
+ 	// Doesn't deal damage through non-shootable walls.
+ 	if( !battle_config.skill_wall_check || (battle_config.skill_wall_check && path_search(nullptr,src->m,src->x,src->y,target->x,target->y,1,CELL_CHKWALL)) )
+ 		skill_attack(BF_MAGIC,src,src,target,getSkillId(),skill_lv,tick,flag|SD_ANIMATION);
+--- a/src/map/skills/merchant/sporeexplosion.cpp
++++ b/src/map/skills/merchant/sporeexplosion.cpp
+@@ -5,13 +5,22 @@
+ 
+ #include <config/core.hpp>
+ 
++#include "map/pc.hpp"
+ #include "map/status.hpp"
+ 
+ SkillSporeExplosion::SkillSporeExplosion() : SkillImplRecursiveDamageSplash(GN_SPORE_EXPLOSION) {
+ }
+ 
+ void SkillSporeExplosion::applyAdditionalEffects(block_list *src, block_list *target, uint16 skill_lv, t_tick tick, int32 attack_type, enum damage_lv dmg_lv) const {
+-	sc_start(src, target, SC_SPORE_EXPLOSION, 100, skill_lv, skill_get_time(getSkillId(), skill_lv));
++	int32 duration = skill_get_time(getSkillId(), skill_lv);
++#ifndef RENEWAL
++	if (duration == 0) {
++		auto* caster = BL_CAST(BL_PC, src);
++		if (caster && om_skill_allowed(*caster, getSkillId()))
++			duration = 5000;
++	}
++#endif
++	sc_start(src, target, SC_SPORE_EXPLOSION, 100, skill_lv, duration);
+ }
+ 
+ void SkillSporeExplosion::calculateSkillRatio(const Damage *wd, const block_list *src, const block_list *target, uint16 skill_lv, int32 &skillratio, int32 mflag) const {
+--- a/src/map/skills/novice/napalmvulcanstrike.cpp
++++ b/src/map/skills/novice/napalmvulcanstrike.cpp
+@@ -13,7 +13,15 @@
+ }
+ 
+ void SkillNapalmVulcanStrike::applyAdditionalEffects(block_list *src, block_list *target, uint16 skill_lv, t_tick tick, int32 attack_type, enum damage_lv dmg_lv) const {
+-	sc_start(src,target,SC_CURSE,5*skill_lv,skill_lv,skill_get_time2(getSkillId(),skill_lv));
++	int32 duration = skill_get_time2(getSkillId(),skill_lv);
++#ifndef RENEWAL
++	if (duration == 0) {
++		auto* caster = BL_CAST(BL_PC, src);
++		if (caster && om_skill_allowed(*caster, getSkillId()))
++			duration = skill_get_time2(status_db.getSkill(SC_CURSE), 1);
++	}
++#endif
++	sc_start(src,target,SC_CURSE,5*skill_lv,skill_lv,duration);
+ }
+ 
+ void SkillNapalmVulcanStrike::calculateSkillRatio(const Damage *wd, const block_list *src, const block_list *target, uint16 skill_lv, int32 &skillratio, int32 mflag) const {

@@ -5,6 +5,8 @@ add_library(ro_world STATIC
     3dActor.cpp
     World.h
     World.cpp
+    EffectTool.cpp
+    EffectTool.h
     Weather.h
     Weather.cpp
     GameActor.h
@@ -64,4 +66,4 @@ target_link_libraries(ro_world PUBLIC
     ro_session
     ro_skill
 )
-target_link_libraries(ro_world PRIVATE zlibstatic)
+target_link_libraries(ro_world PRIVATE zlibstatic lua51)

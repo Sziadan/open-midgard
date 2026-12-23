@@ -1,16 +1,34 @@
 #pragma once
 
+#include <array>
+
 namespace qtui {
 
 // HUD labels for every status the canonical client can draw.
-// Filenames come from StatusStateIconMap (HighPriest.exe GetStateFileName).
+// Legacy filenames come from StatusStateIconMap (HighPriest.exe GetStateFileName).
 struct StatusIconCatalogEntry {
     int statusType;
     int skillId;
     const char* fallbackLabel;
+    // Newer EFSTs outside the legacy map. Empty paths use the skill image.
+    const char* effectPath = nullptr;
+    const char* archiveSymbol = nullptr;
 };
 
-constexpr StatusIconCatalogEntry kStatusIconCatalog[] = {
+// EFST_SUMMON1..5 identify slots. rAthena sends e_wl_spheres in val1.
+inline constexpr int SphereSkillId(int type, unsigned value1)
+{
+    if (type < 363 || type > 367) return 0;
+    switch (value1) {
+    case 0x44: return 2222; // Fire Ball
+    case 0x45: return 2223; // Lightning Ball
+    case 0x46: return 2224; // Water Ball
+    case 0x47: return 2229; // Stone
+    default: return 0; // Older packets omit the element.
+    }
+}
+
+inline constexpr StatusIconCatalogEntry kStatusIconCatalog[] = {
     {0, 6, "Provoke"},
     {1, 8, "Endure"},
     {2, 60, "Two-Hand Quicken"},
@@ -203,16 +221,29 @@ constexpr StatusIconCatalogEntry kStatusIconCatalog[] = {
     {312, 0, "Job EXP Boost"},
     {313, 0, "Food"},
     {314, 0, "Angel Protect"},
+    // Status IDs, not skill IDs. Only display these on a local status packet.
+    {330, 2046, "Oratio", ""},
+    {331, 2047, "Lauda Agnus", "effect\\laudaagnus.tga"},
+    {332, 2048, "Lauda Ramus", "effect\\laudaramus.tga"},
+    {336, 2050, "Renovatio", "effect\\\xb7\xb9\xb3\xeb\xb9\xd9\xc6\xbc\xbf\xc0.tga"},
+    {340, 2053, "Expiatio", "effect\\expiatio.tga"},
+    {350, 2054, "Duple Light", ""},
+    {472, 2515, "Sacrament", "effect\\\xbc\xbc\xc5\xa9\xb6\xf3\xb8\xe0\xc6\xae.tga"},
+    {716, 5011, "Offertorium", "effect\\offertorium.tga"},
+#include "JobStatusIcons.inc"
 };
 
 inline const StatusIconCatalogEntry* FindStatusIconCatalogEntry(int statusType)
 {
-    for (const StatusIconCatalogEntry& entry : kStatusIconCatalog) {
-        if (entry.statusType == statusType) {
-            return &entry;
-        }
-    }
-    return nullptr;
+    static constexpr auto byStatus = [] {
+        constexpr int last = kStatusIconCatalog[sizeof(kStatusIconCatalog)/sizeof(*kStatusIconCatalog)-1].statusType;
+        std::array<const StatusIconCatalogEntry*,last+1> index{};
+        for (const auto& entry : kStatusIconCatalog) index[entry.statusType] = &entry;
+        return index;
+    }();
+    return static_cast<unsigned>(statusType) < byStatus.size() ? byStatus[statusType] : nullptr;
 }
+
+void CheckJobStatusIcons();
 
 } // namespace qtui

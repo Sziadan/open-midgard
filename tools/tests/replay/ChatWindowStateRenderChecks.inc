@@ -110,6 +110,27 @@ void CheckActorWorldLabels(QGuiApplication& app, QQuickView& view, QtUiState* st
     int bottom = 0;
     Require(world.GetActorSpeechBubbleAnchor(camera.GetViewMatrix(), speaker.m_gid, &center, &bottom),
         "visible speaker did not project into the world view");
+    // Keep the projected feet fixed. A live camera can change the foot
+    // position as well as sprite height when the speaker is off centre.
+    const float previousVpc = g_renderer.m_vpc;
+    const auto previousPc = speaker.m_isPc;
+    speaker.m_isPc = 1;
+    g_renderer.m_vpc = 3500.0f;
+    const auto projectSpeech = [&](float depth) {
+        matrix projection{};
+        projection.m[3][2] = depth;
+        int y = 0;
+        Require(world.GetActorSpeechBubbleAnchor(projection, speaker.m_gid, nullptr, &y),
+            "player speech projection failed");
+        return g_renderer.m_yoffset - y;
+    };
+    const auto farGap = projectSpeech(1000);
+    const auto normalGap = projectSpeech(600);
+    const auto closeGap = projectSpeech(150);
+    g_renderer.m_vpc = previousVpc;
+    speaker.m_isPc = previousPc;
+    Require(farGap == normalGap && closeGap > normalGap && closeGap >= 198,
+        "speech must clear the projected player at close zoom and keep its usual gap at distance");
     const auto nearby = speechAnchor("Nearby speech");
     Require(!nearby.isEmpty() && nearby.value("centerX").toInt() == center && nearby.value("bottomY").toInt() == bottom,
         "Qt projected the bubble away from its speaking actor");
@@ -423,6 +444,10 @@ void CheckLoginProviderUi(QGuiApplication& app, QQuickView& view, CGameMode& mod
 void CheckGuildRankUi(QGuiApplication& app, QQuickView& view, QtUiState* state, CGameMode& mode, QtUiStateAdapter& adapter)
 {
     const auto savedGuild = g_session.m_localGuild;
+    const auto savedAccountId = g_session.m_aid;
+    const auto savedCharacterId = g_session.m_gid;
+    g_session.m_aid = 2000001;
+    g_session.m_gid = 150001;
     const auto savedWindow = g_session.m_guildWindow;
     g_session.m_localGuild.characterId = g_session.m_gid;
     g_session.m_localGuild.guildId = 77;
@@ -453,7 +478,7 @@ void CheckGuildRankUi(QGuiApplication& app, QQuickView& view, QtUiState* state, 
     state->guildAction("tab", {{"tab", 0}});
     {
         CPlayer player;
-        player.m_gid = g_session.m_gid;
+        player.m_gid = g_session.m_aid;
         auto* previous = mode.m_world->m_player;
         mode.m_world->m_player = &player;
         g_session.m_localGuild.emblemVersion = 2;
@@ -568,6 +593,8 @@ void CheckGuildRankUi(QGuiApplication& app, QQuickView& view, QtUiState* state, 
         "confirmed promotion did not restore rank controls or restored a previous draft");
     g_windowMgr.DeleteWindow(guild);
     g_session.m_localGuild = savedGuild;
+    g_session.m_aid = savedAccountId;
+    g_session.m_gid = savedCharacterId;
     g_session.m_guildWindow = savedWindow;
     refresh();
 }

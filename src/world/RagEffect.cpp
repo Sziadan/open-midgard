@@ -2,6 +2,8 @@
 #include "world/MapAssets.h"
 #include "ActorSpriteDepth.h"
 #include "RagEffect.h"
+#include "ModernSkillEffects.h"
+#include "skill/Skill.h"
 #include <array>
 #include "world/SpritePixels.h"
 
@@ -24,6 +26,7 @@
 #include "res/Sprite.h"
 #include "res/Texture.h"
 #include "session/Session.h"
+#include "session/MapActorId.h"
 #include "world/RagEffectDurationTable.generated.inc"
 
 #include <algorithm>
@@ -4110,7 +4113,7 @@ void UpdateGi2Primitive(CEffectPrim* prim)
         if (gi.process <= 10) {
             gi.alphaB = static_cast<short>(gi.alphaB + (gi.alphaT == 1 ? 10 : 20));
         } else {
-            gi.alphaB = static_cast<short>(gi.alphaB - (gi.alphaT == 2 ? 8 : 2));
+            gi.alphaB = static_cast<short>(gi.alphaB - (gi.alphaT == 2 ? 8 : gi.alphaT == 4 ? 5 : 2));
             if (gi.alphaB < 0) {
                 gi.alphaB = 0;
             }
@@ -8697,7 +8700,7 @@ void RenderAsuraCasting(const CEffectPrim& prim, const matrix& viewMatrix)
         const int kind = gi.flag[4];
         for (int ring = 10; ring >= 1; --ring) {
             const float span = static_cast<float>(10 - ring);
-            const float radius = gi.distance + (kind == 2 ? span : span * 3.0f);
+            const float radius = gi.distance + (kind == 2 || kind == 4 ? span : span * 3.0f);
             vector3d square[4]{};
             int angle = 45;
             for (int corner = 0; corner < 4; ++corner) {
@@ -8710,7 +8713,7 @@ void RenderAsuraCasting(const CEffectPrim& prim, const matrix& viewMatrix)
                 }
             }
             IntimidateTowardScreen(square, TableAngle(prim.m_gi[0].alphaT), TableAngle(prim.m_gi[1].alphaT));
-            const float drop = kind == 2 ? 40.0f : 30.0f;
+            const float drop = kind == 2 || kind == 4 ? 40.0f : 30.0f;
             for (vector3d& corner : square) {
                 corner.y -= drop;
             }
@@ -10031,6 +10034,18 @@ bool UpdateReferenceAsuraCasting(CEffectPrim* prim)
     prim->m_gi[1].alphaT = static_cast<short>(360 - prim->m_gi[1].alphaT + 90);
     if (prim->m_gi[1].alphaT >= 360) prim->m_gi[1].alphaT = static_cast<short>(prim->m_gi[1].alphaT - 360);
 
+    if (prim->m_gi[0].flag[4] == 4) {
+        prim->m_pos = prim->m_master->EffectPosition();
+        auto& gi = prim->m_gi[0];
+        ++gi.process;
+        for (int ring = 1; ring <= 10; ++ring) {
+            auto& alpha = gi.height[ring];
+            if (gi.process < 20) alpha = std::min(alpha + 13.f,50.f + ring*20.f);
+            else if (ring < 10 || gi.process > 25) alpha = std::max(0.f,alpha - 5.f);
+        }
+        if (gi.process > 25 && gi.height[10] > 0) gi.distance *= 1.01f;
+        return true;
+    }
     if (prim->m_gi[0].flag[4] == 1) prim->m_pos = prim->m_master->EffectPosition();
     for (EffectGi& gi : prim->m_gi) {
         if (gi.life != 1) continue;
@@ -10501,7 +10516,10 @@ void UpdateReferenceBash3D(CEffectPrim* prim)
 void UpdateReferenceRectUp2(CEffectPrim* prim)
 {
     auto updateHeight = [](EffectGi& gi) {
-        if (gi.process > gi.alphaT) {
+        if (gi.alphaT == 2140 || gi.alphaT == 2170) {
+            const int angle = std::clamp(std::min(gi.process,gi.alphaT+90-gi.process),0,90);
+            gi.height[2] = gi.maxHeight * g_sinTable[angle];
+        } else if (gi.process > gi.alphaT) {
             const int baseAngle = gi.height[4] == 0.0f ? 2505 : 2475;
             const int angle = baseAngle - gi.process;
             if (angle > 90) {
@@ -12829,7 +12847,7 @@ bool CEffectPrim::UsesReferenceTexture() const
     return m_type == PP_3DTEXTURE && m_master
         && (m_master->GetEffectType() == 13 || m_master->GetEffectType() == 48 || m_master->GetEffectType() == 60 || m_master->GetEffectType() == 82 || m_master->GetEffectType() == 93
             || m_master->GetEffectType() == 94 || m_master->GetEffectType() == 99
-            || m_master->GetEffectType() == 116 || m_master->GetEffectType() == 118 || m_master->GetEffectType() == 119 || m_master->GetEffectType() == 159
+            || m_master->GetEffectType() == 116 || m_master->GetEffectType() == 118 || m_master->GetEffectType() == 119 || m_master->GetEffectType() == 778 || m_master->GetEffectType() == 159
             || m_master->GetEffectType() == 160 || m_master->GetEffectType() == 196 || m_master->GetEffectType() == 452 || m_master->GetEffectType() == 114
             || m_master->GetEffectType() == 137);
 }
@@ -12838,7 +12856,7 @@ bool CEffectPrim::UsesReferenceCylinder() const
 {
     if (m_type != PP_3DCYLINDER || !m_master) return false;
     switch (m_master->GetEffectType()) {
-    case 0: case 2: case 3: case 6: case 9: case 14: case 34: case 36: case 81: case 122: case 180: case 184: case 218: case 219: case 220: case 221: return true;
+    case 0: case 2: case 3: case 6: case 9: case 14: case 34: case 36: case 81: case 122: case 180: case 184: case 218: case 219: case 220: case 221: case 756: return true;
     case 7: case 73: case 115: case 138: case 140: return true;
     default: return false;
     }
@@ -12847,7 +12865,8 @@ bool CEffectPrim::UsesReferenceCylinder() const
 bool CEffectPrim::UsesReferenceCrossTexture() const
 {
     return m_type == PP_3DCROSSTEXTURE && m_master
-        && (m_master->GetEffectType() == 456 || m_master->GetEffectType() == 220 || m_master->GetEffectType() == 115
+        && (m_master->GetEffectType() == 756 || m_master->GetEffectType() == 847 || m_master->GetEffectType() == 848
+            || m_master->GetEffectType() == 861 || m_master->GetEffectType() == 864 || m_master->GetEffectType() == 456 || m_master->GetEffectType() == 220 || m_master->GetEffectType() == 115
             || m_master->GetEffectType() == 43 || m_master->GetEffectType() == 38 || m_master->GetEffectType() == 37
             || m_master->GetEffectType() == 31 || m_master->GetEffectType() == 26 || m_master->GetEffectType() == 9);
 }
@@ -12963,6 +12982,12 @@ public:
         if (!prim.m_master) return;
         bool useBase = false;
         switch (prim.m_type) {
+        case PP_RECT_UP2:
+            if (prim.m_master->GetEffectType() != 802) return;
+            break;
+        case PP_ASURACASTING:
+            if (prim.m_master->GetEffectType() != 803) return;
+            break;
         case PP_HEAL: case PP_3DCASTING_4: case PP_3DCASTING_5:
             useBase = true; // Includes the effect's authored displacement.
             break;
@@ -13003,6 +13028,66 @@ private:
 bool CEffectPrim::ProcessPrimitiveFrame()
 {
     const int primitiveType = static_cast<int>(m_type);
+    // kRO CEffectPrim::OnProcess, D71070 and D6541A. These IDs are
+    // above the original primitive range. Only the two handlers opt in.
+    if (m_type == PP_FROST_MIST) {
+        auto& gi = m_gi[0];
+        ++gi.process;
+        for (int i = 0; i < 10; ++i) {
+            float& alpha = gi.height[i];
+            if (gi.process < 20) alpha = std::min(alpha + 13.f, 70.f + i * 20.f);
+            else if (i != 9 || gi.process > 100) alpha = std::max(0.f, alpha - 5.f);
+        }
+        if (gi.process > 100 && gi.height[9] > 0) gi.distance *= 1.01f;
+        return true;
+    }
+    if (m_type == PP_DUPLE_LIGHT) {
+        // D9C5F0 varies three small displacements independently of the orbit.
+        auto& h = m_gi[0].height;
+        for (int axis=0; axis<6; axis+=2) {
+            auto& angle = h[axis];
+            auto& goal = h[axis+1];
+            if (angle < goal) {
+                angle = std::min(359.f,angle+1.f);
+                if (angle > goal) goal = float(rand()%std::max(1,int(angle)));
+            } else {
+                angle = std::max(0.f,angle-1.f);
+                if (angle <= goal) goal = float(359-rand()%std::max(1,int(angle)));
+            }
+        }
+        if (m_stateCnt & 1) h[6] = float((int(h[6])+1)%360);
+        h[8] = float((int(h[8])+5+rand()%5)%360);
+        for (auto& gi : m_gi) {
+            if (++gi.process <= 0) continue;
+            gi.fullDisplayAngle = (gi.fullDisplayAngle+1)%360;
+            gi.maxHeight *= 1.02f;
+            if (gi.maxHeight > 6.f && (gi.alphaT -= 3) <= 0) {
+                gi.maxHeight = 3.f;
+                gi.rotStart = rand()%360;
+                gi.alphaT = 200;
+            }
+            gi.height[12] = gi.maxHeight * (.9f + .1f*g_sinTable[gi.fullDisplayAngle]);
+        }
+        return true;
+    }
+    if (m_type == PP_SONG_GLINT) {
+        for (auto& gi : m_gi) {
+            if (!gi.life || ++gi.process <= 0) continue;
+            gi.fullDisplayAngle = (gi.fullDisplayAngle + 1) % 360;
+            gi.maxHeight *= 1.02f;
+            if (gi.maxHeight > 20.f && (gi.alphaB -= 3) <= 0) {
+                if (gi.process > 300) {
+                    gi.life = 0;
+                    continue;
+                }
+                gi.maxHeight = 10.f;
+                gi.rotStart = rand() % 360;
+                gi.alphaB = 100;
+            }
+            gi.height[2] = gi.maxHeight * (.9f + .1f * g_sinTable[gi.fullDisplayAngle]);
+        }
+        return true;
+    }
     if (primitiveType < 0 || primitiveType > 0x80 || primitiveType == 0x53) {
         char message[128];
         std::snprintf(message, sizeof(message), "Illegal Effect PrimitiveId %d", primitiveType);
@@ -13618,6 +13703,71 @@ void CEffectPrim::Render(matrix* viewMatrix)
     }
     if (m_type == PP_LIGHTSPHERE) {
         RenderReferenceLightSphere(*this, *viewMatrix);
+        return;
+    }
+    if (m_type == PP_DUPLE_LIGHT || m_type == PP_FROST_MIST || m_type == PP_SONG_GLINT) {
+        if (!m_master || !g_session.m_isEffectOn) return;
+        if (const auto* actor = dynamic_cast<const CGameActor*>(m_master->MovingActorAnchor());
+            actor && (actor->m_effectState & 6)) return;
+    }
+    if (m_type == PP_DUPLE_LIGHT) {
+        auto* actor = m_master->MovingActorAnchor();
+        if (!actor || !g_session.m_isEffectOn || g_session.m_isMinEffect || m_texture.size()<2) return;
+        const auto& h = m_gi[0].height;
+        auto pos = actor->m_pos;
+        pos.x += 7*g_sinTable[int(h[6])] + .5f*g_sinTable[int(h[0])];
+        pos.z += 7*g_cosTable[int(h[6])] + .5f*g_sinTable[int(h[2])];
+        pos.y += -15.f + .5f*g_sinTable[int(h[4])];
+        const unsigned alpha = unsigned(std::min(m_stateCnt,200)) << 24;
+        const float span = (1.f + .05f*g_sinTable[int(h[8])]) * 2.f / kEffectPixelRatioScale;
+        SubmitBillboard(pos,*viewMatrix,m_texture[0],span,span,alpha|0x442affu,D3DBLEND_ONE,0,5);
+        SubmitBillboard(pos,*viewMatrix,m_texture[1],span*2,span*2,alpha|0x9b9bffu,D3DBLEND_ONE,0,5);
+        constexpr unsigned channel[] = {105,35,5,75};
+        constexpr float uv[4][2] = {{0,0},{1,0},{0,1},{1,1}};
+        for (int i=0; i<4; ++i) {
+            const auto& gi = m_gi[i];
+            if (gi.process <= 0) continue;
+            const float size = gi.height[12]*.5f;
+            const float dx = size*g_cosTable[gi.rotStart], dz = size*g_sinTable[gi.rotStart];
+            const vector3d quad[4] = {{pos.x-dx,pos.y-size,pos.z-dz},{pos.x+dx,pos.y-size,pos.z+dz},
+                {pos.x-dx,pos.y+size,pos.z-dz},{pos.x+dx,pos.y+size,pos.z+dz}};
+            const unsigned color = (unsigned(gi.alphaT)<<24) | channel[i]*0x10100u | 255u;
+            const unsigned colors[4] = {color,color,color,color};
+            SubmitWorldQuad(quad,*viewMatrix,m_texture[1],colors,uv,D3DBLEND_ONE,0,5);
+        }
+        return;
+    }
+    if (m_type == PP_FROST_MIST || m_type == PP_SONG_GLINT) {
+        if (m_texture.empty() || !m_texture[0] || m_texture[0] == &CTexMgr::s_dummy_texture) return;
+        const auto origin = m_master->ActorPosition();
+        if (m_type == PP_FROST_MIST) {
+            // D8C140 draws ten nested camera-facing squares, outermost blue.
+            const auto& gi = m_gi[0];
+            for (int i = 9; i >= 0; --i) {
+                if (gi.height[i] <= 0) continue;
+                const float side = (gi.distance + 3.f * (9-i)) * 1.41421356f / kEffectPixelRatioScale;
+                SubmitBillboard({origin.x,origin.y-30.f,origin.z}, *viewMatrix, m_texture[0],
+                    side,side,(unsigned(gi.height[i]) << 24) | (i == 9 ? 0x3737ffu : 0x0505ffu),
+                    D3DBLEND_ONE,0,5);
+            }
+        } else {
+            // D87610 profile 2. Each lane is a vertical quad through the actor.
+            constexpr unsigned channel[] = {105,5,55,155};
+            constexpr float uv[4][2] = {{0,0},{1,0},{0,1},{1,1}};
+            for (int i = 0; i < 4; ++i) {
+                const auto& gi = m_gi[i];
+                if (!gi.life || gi.process <= 0 || gi.alphaB <= 0) continue;
+                const float size = gi.height[2];
+                const float dx = .5f * size * g_cosTable[gi.rotStart];
+                const float dz = .5f * size * g_sinTable[gi.rotStart];
+                const float y = origin.y - 10.f;
+                const vector3d quad[4] = {{origin.x-dx,y-size,origin.z-dz},{origin.x+dx,y-size,origin.z+dz},
+                    {origin.x-dx,y,origin.z-dz},{origin.x+dx,y,origin.z+dz}};
+                const unsigned color = (unsigned(gi.alphaB)<<24) | 0xff00u | channel[i]*0x10001u;
+                const unsigned colors[4] = {color,color,color,color};
+                SubmitWorldQuad(quad,*viewMatrix,m_texture[0],colors,uv,D3DBLEND_ONE,0,5);
+            }
+        }
         return;
     }
     if (IsCloudRendererType(m_type)) {
@@ -14519,6 +14669,11 @@ bool CRagEffect::ProcessEZ2STR(float x, float y, float z)
     CGameMode* mode = g_modeMgr.GetCurrentGameMode();
     if (!mode || !mode->m_view) return false;
     m_strAnchorPosition = master->m_pos;
+    if (modern_skill::clip(m_type) && dynamic_cast<const CSkill*>(master)) {
+        m_strAnchorPosition.x += m_deltaPos.x;
+        m_strAnchorPosition.y += m_deltaPos.y;
+        m_strAnchorPosition.z += m_deltaPos.z;
+    }
     const vector3d projected = ProjectStrPoint(m_strAnchorPosition, mode->m_view->GetViewMatrix(), g_renderer.m_halfWidth, g_renderer.m_halfHeight);
     m_tlvertX = projected.x + x;
     m_tlvertY = projected.y + y;
@@ -14606,6 +14761,7 @@ bool CRagEffect::ProcessEZ2STR(float x, float y, float z)
                 // advanced the cursor to a new key; it does not recompute age.
                 const int motion = static_cast<int>(static_cast<double>(frameOffset) * key->XformData.anidelta + xform.aniframe);
                 const int span = layer.cTex - 1;
+                if (span <= 0) { xform.aniframe = 0; break; }
                 xform.aniframe = ((motion / span) & 1) != 0
                     ? static_cast<float>(span * ((motion / span) + 1) - motion)
                     : static_cast<float>(motion % span);
@@ -14751,6 +14907,8 @@ bool CRagEffect::ProcessEffectSprite(int spriteVariant)
         { 34, "\xC0\xCC\xC6\xD1\xC6\xAE\\\xC6\xF8\xC1\xD7_\xB9\xDF\xB7\xBB\xC5\xB8\xC0\xCE.spr", "\xC0\xCC\xC6\xD1\xC6\xAE\\\xC6\xF8\xC1\xD7_\xB9\xDF\xB7\xBB\xC5\xB8\xC0\xCE.act", 4, false, nullptr },
         { 35, "\xC0\xCC\xC6\xD1\xC6\xAE\\\xC6\xF8\xC1\xD7_\xBB\xFD\xC0\xCF.spr", "\xC0\xCC\xC6\xD1\xC6\xAE\\\xC6\xF8\xC1\xD7_\xBB\xFD\xC0\xCF.act", 4, false, nullptr },
         { 36, "\xC0\xCC\xC6\xD1\xC6\xAE\\\xC6\xF8\xC1\xD7_\xC5\xA9\xB8\xAE\xBD\xBA\xB8\xB6\xBD\xBA.spr", "\xC0\xCC\xC6\xD1\xC6\xAE\\\xC6\xF8\xC1\xD7_\xC5\xA9\xB8\xAE\xBD\xBA\xB8\xB6\xBD\xBA.act", 4, false, nullptr },
+        { 38, "\xC0\xCC\xC6\xD1\xC6\xAE\\mashofa.spr", "\xC0\xCC\xC6\xD1\xC6\xAE\\mashofa.act", 4, false, "effect\\t_\xBF\xA1\xB3\xCA\xC1\xF6\xB9\xE6\xC3\xE2.wav" },
+        { 60, "\xB8\xF3\xBD\xBA\xC5\xCD\\stapo.spr", "\xB8\xF3\xBD\xBA\xC5\xCD\\stapo.act", 4, false, nullptr },
     };
     for (const SpriteAsset& asset : assets) {
         if (asset.variant != spriteVariant) continue;
@@ -14773,6 +14931,10 @@ bool CRagEffect::ProcessEffectSprite(int spriteVariant)
         if (spriteVariant == 19) prim->m_animSpeed = rand() % 5 + 3;
         prim->m_spriteAction = 0;
         prim->m_curMotion = 0;
+        if (spriteVariant == 60) {
+            prim->m_deltaPos2.y = -8.0f;
+            prim->m_spriteAction = (rand() & 1) ? 4 : 0;
+        }
         if (spriteVariant == 15 || spriteVariant == 17) {
             const int value = rand() & 0x80000001;
             const bool alternate = value == 0 || (value < 0
@@ -14989,7 +15151,8 @@ void CRagEffect::RenderAniClip(const KAC_LAYER& layer, const KAC_XFORMDATA& xfor
     face->srcAlphaMode = static_cast<D3DBLEND>(xform.srcalpha);
     face->destAlphaMode = static_cast<D3DBLEND>(xform.destalpha);
     face->mtPreset = static_cast<int>(xform.mtpreset);
-    g_renderer.AddRP(face, 5);
+    const auto* clip = modern_skill::clip(m_type);
+    g_renderer.AddRP(face, clip && clip->floor ? 5 | kGroundDecalFlag : 5);
 }
 // TEST_BODY_END str_render_family
 
@@ -15016,12 +15179,96 @@ void CRagEffect::Init(CRenderObject* master, int effectId, const vector3d& delta
     m_duration = (effectId >= 0 && effectId < kRagEffectDurationCount)
         ? kRagEffectDurationTable[effectId]
         : 100;
+    switch (effectId) {
+    case 726: m_duration = 100; break;
+    case 802: m_duration = 2999; break;
+    case 803: m_duration = 500; break;
+    case 756: {
+        // DD0961 reuses the Berserk animation, independent of the pillar.
+        const auto path = ResolveStrName(220);
+        if (!path.empty() && g_fileMgr.IsDataExist(("data\\texture\\effect\\"+path).c_str())) {
+            LoadEzEffect(path.c_str());
+            InitEZ2STRFrame();
+        }
+        m_duration = 152;
+        break;
+    }
+    case 768: m_duration = 120; break;
+    case 771: case 797: case 886: case 934: m_duration = 300; break;
+    case 861: m_duration = 400; break;
+    default: break;
+    }
     m_stateCnt = 0;
     m_lastProcessTick = timeGetTime();
     m_tickCarryMs = kEffectTickMs;
     m_targetPos = vector3d{};
     m_hasTargetPos = false;
     m_devotionTargetAid = 0;
+
+    if (effectId >= modern_skill::LuaBase) return;
+    if (const auto* clip = modern_skill::clip(effectId)) {
+        // Try each authored variant before the older clip or procedural
+        // fallback. Do this at launch, never on a frame-by-frame basis.
+        std::string path;
+        auto load = [&](const std::string& candidate) {
+            path = candidate;
+            if (!g_fileMgr.IsDataExist(("data\\texture\\effect\\" + path).c_str())) return false;
+            LoadEzEffect(path.c_str());
+            if (!m_aniClips || m_aniClips->cLayer < 2) {
+                m_aniClips = nullptr;
+                return false;
+            }
+            if ((effectId == modern_skill::SacramentAura || effectId == modern_skill::OffertoriumRing)
+                && m_aniClips->cLayer == 2) {
+                const auto* texture = m_aniClips->aLayer[1].GetTexture(0);
+                if (!texture || texture == &CTexMgr::s_dummy_texture || texture->m_updateWidth <= 1) {
+                    m_aniClips = nullptr;
+                    return false;
+                }
+            }
+            return true;
+        };
+        for (const char* name : {clip->preferredPath,clip->path}) {
+            if (!name) continue;
+            if (g_session.m_isMinEffect && load(std::string("mineffect\\")+name)) break;
+            if (load(name)) break;
+        }
+        InitEZ2STRFrame();
+        m_loop = clip->loop;
+        if (m_aniClips)
+            DbgLog("[SkillFx] decoded tag=%d layers=%d fps=%d last=%d path=%s\n",
+                effectId,int(m_aniClips->cLayer),int(m_aniClips->cFrame),int(m_aniClips->nFPS),path.c_str());
+        else
+            DbgLog("[SkillFx] unavailable tag=%d path=%s\n",effectId,path.c_str());
+        return;
+    }
+    if (effectId == modern_skill::DupleOrbs) {
+        // EFST 350 sends effect 833 with a count of two. E24180 loads
+        // both textures before constructing the two opposing orbits.
+        auto* core = g_texMgr.GetTexture("effect\\thunder_center.bmp",false);
+        auto* flare = g_texMgr.GetTexture("effect\\freeze_a.bmp",false);
+        if (!core || !flare || core == &CTexMgr::s_dummy_texture || flare == &CTexMgr::s_dummy_texture) return;
+        for (int i=0; i<2; ++i) {
+            auto* prim = LaunchEffectPrim(PP_DUPLE_LIGHT,vector3d{});
+            if (!prim) return;
+            prim->m_texture = {core,flare};
+            prim->m_renderFlag = 5;
+            prim->m_duration = 0x3fffffff;
+            auto& h = prim->m_gi[0].height;
+            for (int axis=0; axis<6; ++axis) h[axis] = float(rand()%360);
+            h[6] = float(i*180);
+            h[8] = float(rand()%360);
+            for (int j=0; j<4; ++j) {
+                auto& gi = prim->m_gi[j];
+                gi.process = -j*20;
+                gi.fullDisplayAngle = rand()%360;
+                gi.rotStart = rand()%360;
+                gi.maxHeight = 3.f;
+                gi.alphaT = 200;
+            }
+        }
+        return;
+    }
 
     switch (effectId) {
     case 40: case 41: case 49:
@@ -17131,12 +17378,19 @@ void CRagEffect::SpawnSight2()
 // TEST_BODY_BEGIN fireball_emitter_family
 void CRagEffect::SpawnFireBall()
 {
-    if (m_stateCnt != 20 && m_stateCnt != 24 && m_stateCnt != 28 && m_stateCnt != 32) return;
-    CGameMode* mode = g_modeMgr.GetCurrentGameMode();
-    if (mode && mode->m_world && mode->m_world->m_player) {
-        const vector3d& listener = mode->m_world->m_player->m_pos;
-        PlayWave("effect\\EF_FireBall.wav", m_effectPos.x - listener.x, 0.0f,
-            m_effectPos.z - listener.z, 250, 40, 1.0f);
+    // kRO 0xDC7620 uses three four-frame trails with a single sound.
+    const bool release = m_type == 751;
+    if (release) {
+        if (m_stateCnt == 5) TryPlaySingleEffectWave(m_effectPos, "effect\\EF_FireBall.wav", 0.0f, true);
+        if (m_stateCnt >= 16 || m_stateCnt % 6 >= 4) return;
+    } else {
+        if (m_stateCnt != 20 && m_stateCnt != 24 && m_stateCnt != 28 && m_stateCnt != 32) return;
+        CGameMode* mode = g_modeMgr.GetCurrentGameMode();
+        if (mode && mode->m_world && mode->m_world->m_player) {
+            const vector3d& listener = mode->m_world->m_player->m_pos;
+            PlayWave("effect\\EF_FireBall.wav", m_effectPos.x - listener.x, 0.0f,
+                m_effectPos.z - listener.z, 250, 40, 1.0f);
+        }
     }
     CEffectPrim* prim = LaunchEffectPrim(PP_3DPARTICLE, vector3d{});
     prim->m_duration = 20;
@@ -17155,11 +17409,15 @@ void CRagEffect::SpawnFireBall()
     prim->m_speed = static_cast<float>(-(std::sqrt(static_cast<double>(squared)) / prim->m_duration));
     MatrixIdentity(prim->m_matrix);
     MatrixAppendYRotation(prim->m_matrix, GetRadian(static_cast<int>(prim->m_longitude)));
-    prim->m_size = 1.3f;
+    prim->m_size = release ? 1.0f : 1.3f;
     prim->m_animSpeed = 1;
     prim->m_alpha = 254.0f; prim->m_maxAlpha = 254.0f;
     prim->m_fadeOutCnt = -1; prim->m_repeatAnim = true; prim->m_numSegments = 1;
-    if (m_stateCnt != 20) {
+    if (release) {
+        static constexpr COLORREF colors[] = {RGB(155,155,255), RGB(155,255,155), RGB(255,155,155)};
+        prim->m_tintColor = colors[m_stateCnt / 6];
+        prim->m_alpha = float(40 * (5 - m_stateCnt % 6));
+    } else if (m_stateCnt != 20) {
         prim->m_tintColor = RGB(246,199,76);
         if (m_stateCnt == 24) prim->m_alpha = 180.0f;
         else if (m_stateCnt == 28) prim->m_alpha = 130.0f;
@@ -20718,7 +20976,7 @@ CRenderObject* CRagEffect::ResolveDevotionTarget() const
         return nullptr;
     }
     const auto* player = world->m_player;
-    if (player && (m_devotionTargetAid == g_session.m_aid || m_devotionTargetAid == g_session.m_gid
+    if (player && (ro::session::IsLocalMapActor(m_devotionTargetAid)
         || m_devotionTargetAid == player->m_gid)) {
         return world->m_player;
     }
@@ -25748,7 +26006,7 @@ void CRagEffect::SpawnDetecting()
 {
     if (m_stateCnt != 0) return;
     CGameMode* mode = g_modeMgr.GetCurrentGameMode();
-    if (mode && mode->m_world && mode->m_world->m_player) {
+    if (m_type != 778 && mode && mode->m_world && mode->m_world->m_player) {
         const vector3d& listener = mode->m_world->m_player->m_pos;
         PlayWave("effect\\hunter_detecting.wav", m_effectPos.x - listener.x, 0.0f,
             m_effectPos.z - listener.z, 250, 40, 1.0f);
@@ -25762,10 +26020,10 @@ void CRagEffect::SpawnDetecting()
     prim->m_deltaPos2.y = -7.0f;
     prim->m_speed3d.y = -0.5f;
     prim->m_roll = 90.0f;
-    prim->m_changePoint = 17;
+    prim->m_changePoint = m_type == 778 ? 10 : 17;
     prim->m_changeWidthSpeed = 0.1f;
     prim->m_changeHeightSpeed = 0.1f;
-    prim->m_fadeOutCnt = 40;
+    prim->m_fadeOutCnt = m_type == 778 ? 30 : 40;
     prim->m_changeWidthAccel = prim->m_changeWidthSpeed * 0.033333335f;
     prim->m_changeHeightAccel = prim->m_changeHeightSpeed * 0.033333335f;
     prim->m_deltaPos2.y = -5.0f;
@@ -27190,6 +27448,197 @@ bool CRagEffect::OnProcess2()
 bool CRagEffect::OnProcess3()
 {
     switch (m_type) {
+    // kRO OnProcess3 indexes the jump table relative to effect 491.
+    case 726: { // DF8A70, E2B820(1)
+        m_effectPos = m_cachedPos;
+        if (!m_stateCnt) {
+            auto* ice = LaunchEffectPrim(PP_FROST_MIST,vector3d{});
+            if (!ice) return false;
+            ice->m_duration = m_duration;
+            ice->m_renderFlag = 5;
+            ice->m_texture.push_back(g_texMgr.GetTexture("effect\\freeze_a.bmp",false));
+            ice->m_gi[0].distance = 24.f;
+            ice->m_gi[0].height.fill(0.f);
+            ice->m_gi[0].process = 0;
+        }
+        if (m_stateCnt <= 100 && !(m_stateCnt % 8)) {
+            auto* snow = LaunchEffectPrim(PP_PARTICLE_UP,vector3d{});
+            if (!snow) return false;
+            snow->m_duration = m_duration;
+            snow->m_pos = m_effectPos;
+            snow->m_renderFlag = 5;
+            snow->m_texture.push_back(g_texMgr.GetTexture("effect\\E9_snow03.tga",false));
+            snow->m_texture.push_back(g_texMgr.GetTexture("effect\\E9_snow02.tga",false));
+            for (auto& gi : snow->m_gi) {
+                gi.life = 1;
+                gi.distance = 1.5f + .1f*(rand()%6);
+                const int radius = rand()%41;
+                const int angle = rand()%360;
+                gi.sparkX = m_effectPos.x + radius*g_cosTable[angle];
+                gi.sparkZ = m_effectPos.z + radius*g_sinTable[angle];
+                gi.sparkY = m_effectPos.y - 6.f - (rand()%31);
+                gi.height[2] = .1f + .01f*(rand()%20);
+                gi.flag[1] = gi.flag[2] = 1;
+            }
+        }
+        m_targetPos = m_effectPos;
+        if (m_stateCnt == 10) {
+            const auto* listener = g_world.m_player;
+            const auto& origin = listener ? listener->m_pos : m_targetPos;
+            PlayWave("effect\\t_\xBF\xA1\xB3\xCA\xC1\xF6\xB9\xE6\xC3\xE2.wav",
+                     m_targetPos.x-origin.x,0,m_targetPos.z-origin.z,250,40,1.0f);
+        }
+        return true;
+    }
+    case 802: { // DF66A0 profiles 20 and 21 share Basilica's renderer only.
+        if (m_stateCnt) return true;
+        for (int outer = 0; outer < 2; ++outer) {
+            auto* prim = LaunchEffectPrim(PP_RECT_UP2,vector3d{});
+            if (!prim) return false;
+            prim->m_renderFlag = 5;
+            prim->m_duration = m_duration;
+            prim->m_texture.push_back(g_texMgr.GetTexture("effect\\alpha_down.tga",false));
+            for (int i=0; i<4; ++i) {
+                auto& gi = prim->m_gi[i];
+                gi.life = 1;
+                gi.maxHeight = (outer ? 20.f : 30.f) + i;
+                gi.alphaB = i >= 2 ? 15 : outer ? 32 : 65;
+                gi.alphaT = outer && i < 2 ? 2140 : 2170;
+                gi.height[0] = gi.height[1] = i < 2 ? (outer ? 8.5f : 7.f) + i*.4f : outer ? 9.3f : 7.8f;
+                gi.height[3] = 18.6f;
+                gi.height[4] = float(outer);
+                if (i >= 2) gi.distance = (i-2)*30.2f + (outer ? 15.1f : 0.f);
+            }
+        }
+        return true;
+    }
+    case 803:
+        // BeginAsura1's positive-delay variant uses a random spell icon
+        // at ticks 1, 31, ... 271, rather than a martial arts glyph.
+        m_effectPos = m_cachedPos;
+        if (m_stateCnt <= 271 && m_stateCnt % 30 == 1) {
+            const int skill = rand() % 2 ? 80 + rand() % 13 : 9 + rand() % 12;
+            const std::string icon = std::string("\xC0\xAF\xC0\xFA\xC0\xCE\xC5\xCD\xC6\xE4\xC0\xCC\xBD\xBA\\item\\")
+                + SKILL_INFO::GetSkillIdNameBySkillId(skill) + ".bmp";
+            auto* prim = LaunchEffectPrim(PP_ASURACASTING,vector3d{});
+            if (!prim) return false;
+            prim->m_renderFlag = 5;
+            prim->m_duration = m_duration;
+            prim->m_totalTexture = 1;
+            prim->m_texture.push_back(g_texMgr.GetTexture(icon.c_str(),false));
+            prim->m_gi[0].life = 1;
+            prim->m_gi[0].distance = 5.f;
+            prim->m_gi[0].height[0] = 1.f;
+            prim->m_gi[0].flag[4] = 4;
+        }
+        return true;
+    case 729: return ProcessEffectSprite(38);
+    case 751: SpawnFireBall(); return true;
+    case 778: SpawnDetecting(); return true;
+    case 756: case 847: case 848: case 864: {
+        // Stasis and the song variants use the same cross texture with
+        // opposite motion and different emission intervals (DEAA40/E288F0).
+        auto* master = ResolveCurrentMaster();
+        if (!master) return false;
+        m_effectPos = master->m_pos;
+        const bool stasis = m_type == 756;
+        const bool pink = m_type == 847;
+        if (stasis) {
+            if (m_aniClips) ProcessEZ2STR(0.f,-80.f,0.f);
+            if (m_stateCnt == 0) ApplyPotionPillar(1.0f,50);
+            if (m_stateCnt == 18) {
+                if (auto* mode = g_modeMgr.GetCurrentGameMode()) mode->SendMsg(135,1,0,0);
+            }
+            if (m_stateCnt <= 150) {
+                master->m_BeZero = 1;
+                master->SetArgb(-1,250,250,200);
+            } else master->SetArgb(-1,255,255,255);
+            if (m_stateCnt < 13 || m_stateCnt > 109 || m_stateCnt % 4) return true;
+        } else {
+            if (m_stateCnt <= 86) {
+                if (m_stateCnt & 1) master->SetArgb(-1,255,255,255);
+                else master->SetArgb(-1,pink ? 255 : 182,89,pink ? 182 : 255);
+            }
+            if (m_stateCnt % 2) return true;
+        }
+        // Gloomy Day invokes both E288F0(2) and E25630(6).
+        auto strand = [&](bool descending) {
+            auto* prim = LaunchEffectPrim(PP_3DCROSSTEXTURE,vector3d{});
+            if (!prim) return false;
+            prim->m_duration = stasis ? 40 : 50;
+            const auto angle = GetRadian(rand() % 360);
+            const float radius = float(rand() % 7 + (stasis ? 2 : 3));
+            prim->m_deltaPos2 = {float(radius*std::sin(angle)),stasis ? 0.0f : descending ? -20.f : -5.0f,float(radius*std::cos(angle))};
+            MatrixIdentity(prim->m_matrix);
+            MatrixAppendXRotation(prim->m_matrix,GetRadian(stasis ? 90 : -90));
+            if (stasis) prim->m_speed = (rand() % 50 + 20) / 60.0f;
+            else prim->m_accel = descending ? 0.015f : -0.015f;
+            prim->m_widthSize = (rand() % 60 + 30) / 10.0f;
+            prim->m_heightSize = stasis ? 0.2f : 0.18f;
+            prim->m_alpha = 0;
+            prim->m_maxAlpha = stasis ? 180.0f : 200.0f;
+            prim->m_alphaSpeed = prim->m_maxAlpha / 20;
+            prim->m_fadeOutCnt = prim->m_duration - 20;
+            const int tint = stasis ? 240 : rand() % 256;
+            prim->m_red = pink ? 255 : tint;
+            prim->m_green = tint;
+            prim->m_blue = stasis ? 120 : pink ? tint : 255;
+            if (descending) {
+                prim->m_red = rand()%3 ? 140 : 255;
+                prim->m_green = rand()%3 ? 140 : 255;
+                prim->m_blue = rand()%3 ? 140 : 255;
+            }
+            prim->m_tintColor = RGB(prim->m_red,prim->m_green,prim->m_blue);
+            prim->m_texture.push_back(g_texMgr.GetTexture("effect\\ac_center2.tga",false));
+            return true;
+        };
+        return strand(false) && (m_type != 864 || strand(true));
+    }
+    case 797: return ProcessEffectSprite(60);
+    case 861:
+        // E24A50(2) creates two groups, each with four staggered lanes.
+        if (m_stateCnt == 0 || m_stateCnt == 10) {
+            auto* prim = LaunchEffectPrim(PP_SONG_GLINT,vector3d{});
+            if (!prim) return false;
+            prim->m_duration = m_duration;
+            prim->m_renderFlag = 5;
+            prim->m_texture.push_back(g_texMgr.GetTexture("effect\\freeze_a.bmp",false));
+            for (int i=0; i<4; ++i) {
+                auto& gi = prim->m_gi[i];
+                gi.life = 1;
+                gi.process = -20*i;
+                gi.fullDisplayAngle = rand()%360;
+                gi.rotStart = rand()%360;
+                gi.maxHeight = 10.f;
+                gi.alphaB = 100;
+            }
+        }
+        return true;
+    case 886:
+        ApplyVolcano("effect\\ring_blue.tga", 3, false);
+        if (auto* master = ResolveCurrentMaster()) {
+            master->m_BodyLight |= 0x1000;
+            master->m_BodyTime = static_cast<u16>(m_stateCnt);
+            if (m_stateCnt <= 30) {
+                master->m_BodyLight |= 9;
+                master->SetArgb(-1, 0, 0, 255);
+            }
+        }
+        return true;
+    case 934: ApplyVolcano("effect\\ring_white.tga", 4, false); return true;
+    case 768:
+        if (auto* master = ResolveCurrentMaster(); master && m_stateCnt < 31) {
+            master->m_BodyLight |= 8;
+            if (!(m_stateCnt & 1)) master->m_BodyLight |= 1;
+            master->SetArgb(-1, 255, (m_stateCnt & 1) ? 255 : 0, 255);
+        }
+        return true;
+    case 771:
+        if (m_stateCnt == 1) {
+            TryPlaySingleEffectWave(m_effectPos, "effect\\assasin_enchantpoison.wav", 0.0f, true);
+            TryPlaySingleEffectWave(m_effectPos, "effect\\EF_PoisonAttack.wav", 0.0f, true);
+        }
+        return true;
 #include "RagEffectOnProcess3Cases.generated.inc"
     default:
         DbgError("[RagEffect] Invalid Effect Id %d\n", m_type);
@@ -27543,6 +27992,52 @@ u8 CRagEffect::OnProcess()
     }
     m_cachedPos = master->m_pos;
     m_longitude = master->m_roty;
+    if (m_type >= modern_skill::LuaBase) {
+        const int fx = m_type-modern_skill::LuaBase;
+        const u32 age = timeGetTime()-m_lastProcessTick;
+        if (age >= unsigned(modern_skill::luaLifetime(fx))) return 0;
+        if (fx == 1202 && m_stateCnt == 0) {
+            TryPlaySingleEffectWave(m_effectPos,"effect\\wizard_fire_pillar_a.wav",0.f,true);
+            m_stateCnt = 1;
+        }
+        if (fx == 1202 && m_stateCnt == 1 && age >= 517) {
+            TryPlaySingleEffectWave(m_effectPos,"effect\\wizard_fire_pillar_b.wav",0.f,true);
+            m_stateCnt = 2;
+        }
+        return 1;
+    }
+    if (m_type >= modern_skill::JudexCastFloor && m_type < modern_skill::End) {
+        const u32 age = timeGetTime() - m_lastProcessTick;
+        if (m_skillLifetimeMs && age >= m_skillLifetimeMs) return 0;
+        m_effectPos = master->m_pos;
+        if (!m_aniClips) return m_type == modern_skill::DupleOrbs
+            || m_type == modern_skill::SacramentAura || m_type == modern_skill::OffertoriumRing;
+        // STR v148 stores fps first and the final frame second. The historic
+        // field names are reversed. Keep legacy playback on its original clock.
+        const int fps = m_aniClips->cFrame;
+        const int last = m_aniClips->nFPS;
+        if (fps < 1 || fps > 240 || last < 1 || last > 3600) {
+            DbgError("[SkillFx] invalid timing tag=%d fps=%d last=%d\n",m_type,fps,last);
+            return 0;
+        }
+        const auto frame = static_cast<unsigned long long>(age) * fps / 1000;
+        if (!m_loop && frame > static_cast<unsigned>(last)) return 0;
+        const int local = static_cast<int>(frame % (last + 1));
+        if (local + 1 < m_stateCnt) InitEZ2STRFrame();
+        // Delta keys must be integrated even when the display skips frames.
+        while (m_stateCnt <= local) {
+            if (!ProcessEZ2STR(0, 0, 0)) {
+                if (!m_stateCnt && frame <= unsigned(last)) DbgLog("[SkillFx] empty first frame tag=%d\n",m_type);
+                if (!m_loop) return 0;
+                m_isLayerDrawn.fill(0);
+                m_stateCnt = local + 1;
+                break;
+            }
+            if (!m_stateCnt && frame <= unsigned(last)) DbgLog("[SkillFx] started tag=%d\n",m_type);
+            ++m_stateCnt;
+        }
+        return 1;
+    }
     int ticks = ro::animation::actorTicks;
     if (ticks < 0) {
         const bool risingHeal = m_type == 312 || m_type == 313 || m_type == 325;
@@ -28500,21 +28995,371 @@ void CRagEffect::SendMsg(CGameObject* sender, int msg, msgparam_t par1, msgparam
     }
 }
 
+// Ambient layer owned by the visible CSkill. Never replay a cast, its
+// audio or an impact on refresh. The field ends with the server unit.
+void modern_skill::renderField(const UnitVisual& unit, const vector3d& pos, const matrix& view, unsigned age)
+{
+    const int tick = int(age * 60ull / 1000);
+    // Effect_SPR(61) and E2C510(10) reuse monster motions. Pick a
+    // stable variant per cell so the wall does not flicker on refresh.
+    if (unit.job == 230 || unit.job == 231) {
+        const bool fire = unit.job == 231;
+        static const std::string base = "data\\sprite\\\xB8\xF3\xBD\xBA\xC5\xCD\\";
+        static const std::string acts[] = {base+"ancient_tree.act",base+"ifrit.act"};
+        static const std::string sprites[] = {base+"ancient_tree.spr",base+"ifrit.spr"};
+        const auto* act = g_resMgr.GetAs<CActRes>(acts[fire].c_str());
+        if (!act) return;
+        // E2C510 launches one Ifrit per step, on alternating rings.
+        const int count = fire ? std::min(tick+1,20) : 1;
+        for (int i=0; i<count; ++i) {
+            if (fire && g_session.m_isMinEffect && i%4) continue;
+            const unsigned seed = unsigned(int(pos.x)*31 + int(pos.z)*17) + unsigned(i)*2654435761u;
+            const int action = (fire ? 32 : 0) + int((seed>>4)%8);
+            const int frames = act->GetMotionCount(action);
+            if (frames <= 0) continue;
+            const int delay = fire ? 4 : 8 + int(seed%3);
+            const auto* frame = GetBakedEffectSpriteFrame(acts[fire],sprites[fire],action,((tick-i)/delay)%frames);
+            if (!frame || !frame->texture) continue;
+            vector3d center = pos;
+            if (fire) {
+                const float a = i*(kPi/10);
+                const float radius = i%2 ? 12 : 6;
+                center.x += radius*std::sin(a);
+                center.z += radius*std::cos(a);
+                if (g_world.m_attr) center.y = g_world.m_attr->GetHeight(center.x,center.z);
+            }
+            tlvertex3d anchor{};
+            if (!ProjectPoint(center,view,&anchor)) continue;
+            const float size = fire ? (i%2 ? .5f : .4f) + .03f*(seed%11) : .4f + .04f*(seed%11);
+            const float scale = ResolveEffectPixelRatio(anchor)*size;
+            if (!std::isfinite(scale) || scale <= 0) continue;
+            const unsigned alpha = fire ? unsigned(std::min(150,5*(tick-i+1))) : 70 + seed%71;
+            SubmitScreenQuadPivot(anchor,frame->texture,frame->pivotX*scale,frame->pivotY*scale,
+                frame->width*scale,frame->height*scale,0,(alpha<<24)|(fire ? 0xffffffu : 0x55ff55u),
+                D3DBLEND_INVSRCALPHA,0,5,kEffectSpriteDepthBias);
+        }
+        return;
+    }
+    const auto texture = [](const char* path) {
+        auto* tex = g_texMgr.GetTexture(path,false);
+        return tex == &CTexMgr::s_dummy_texture ? nullptr : tex;
+    };
+    if (unit.job == 218) { // Effect 856, E22E30 and Prim 156
+        auto* melody = texture("effect\\melody_a.bmp");
+        if (!melody) return;
+        const unsigned seed = unsigned(int(pos.x)*31 + int(pos.z)*17);
+        const int phase = (seed%360 + tick%360)%360;
+        const float side = 6.f * 1.41421356f * (1.f+.05f*g_sinTable[(tick%72)*5]) / kEffectPixelRatioScale;
+        SubmitBillboard({pos.x,pos.y-6+3*g_sinTable[phase],pos.z},view,melody,
+            side,side,0x78ffffff,D3DBLEND_ONE,0,5);
+        return;
+    }
+    if (unit.job != 202 && unit.job != 207 && unit.job != 208) return;
+
+    // CSkill 207 launches 828 alone. The following dispatch entry
+    // (208, Bloody Lust) owns the orbiting trails and red portal bands.
+    if (unit.job != 207) {
+        // D74620 / D7CA90. The argument to E2A850 is a colour selector,
+        // not an initial radius. Both profiles start at radius zero.
+        const bool tree = unit.job == 202;
+        if (auto* ring = texture("effect\\ring_white.tga")) {
+            for (int lane = 0; lane < 3; ++lane) {
+                const int elapsed = tick - lane*10;
+                if (elapsed < 0) continue;
+                const int local = elapsed % (tree ? 30 : 22);
+                const int alpha = tree ? std::min(120,local*24) - std::max(0,local-14)*8
+                                       : std::min(36,local*4) - std::max(0,local-14)*5;
+                if (alpha <= 0) continue;
+                const float radius = .5f*local;
+                const float extent = 6.001f*g_sinTable[9*std::min(10,local)];
+                const auto color = (unsigned(alpha)<<24)|(tree ? 0xb1ff3au : 0xff6464u);
+                auto point = [&](int n, float height) {
+                    const float r = radius+height*g_cosTable[2];
+                    return vector3d{pos.x+r*g_cosTable[n*18],pos.y-2.f-height*g_sinTable[2],pos.z+r*g_sinTable[n*18]};
+                };
+                for (int n=0; n<20; ++n)
+                    SubmitWorldTeiRect(point(n,0),point(n+1,0),point(n+1,extent),point(n,extent),view,ring,
+                        color,n*.05f,(n+1)*.05f,1,0,D3DBLEND_ONE,0,5|kGroundDecalFlag);
+            }
+        }
+        if (tree) return;
+
+        // E228B0 / DA07E0: animated rotating ground squares, 120 degrees apart.
+        char path[48];
+        std::snprintf(path,sizeof(path),"effect\\W_c_%02d.tga",(tick/4)%51);
+        if (auto* trail = texture(path)) {
+            for (int i=0;i<3;++i) {
+                const float r = 18.f*(.9f+.1f*g_sinTable[(i*120+tick%120*3)%360]);
+                vector3d quad[4];
+                constexpr int angles[] = {0,90,270,180};
+                for (int j=0;j<4;++j) {
+                    const int a = (tick%60*6+i*120+angles[j])%360;
+                    quad[j] = {pos.x+r*g_cosTable[a],pos.y-2,pos.z+r*g_sinTable[a]};
+                }
+                SubmitGroundQuad(quad,view,trail,0xc8ffffffu,0xc8ffffffu,D3DBLEND_ONE,0,5|kGroundDecalFlag);
+            }
+        }
+        return;
+    }
+
+    // Maelstrom 828. Bottom_LandProtector profiles 10, 11 and 12.
+    const auto layer = [&](const char* name,float radius,float degrees) {
+        char path[128];
+        auto find = [&](bool reduced) {
+            std::snprintf(path,sizeof(path),"effect\\%snew_maelstrom\\new_maelstrom\\%s",
+                reduced ? "mineffect\\" : "",name);
+            return texture(path);
+        };
+        auto* tex = find(g_session.m_isMinEffect);
+        if (!tex && g_session.m_isMinEffect) tex = find(false);
+        if (!tex) return;
+        const float radians = degrees * (kPi/180.f);
+        const float c = radius*std::cos(radians), s = radius*std::sin(radians);
+        const float y = pos.y-2;
+        const vector3d quad[4] = {
+            {pos.x-c+s,y,pos.z-s-c}, {pos.x+c+s,y,pos.z+s-c},
+            {pos.x-c-s,y,pos.z-s+c}, {pos.x+c-s,y,pos.z+s+c}
+        };
+        SubmitGroundQuad(quad,view,tex,0xc8ffffffu,0xc8ffffffu,D3DBLEND_ONE,0,5|kGroundDecalFlag);
+    };
+    const float spin = float(tick%120)*3;
+    layer("mae_flare_00.bmp",30,0);
+    layer("mae_ring_00.tga",28,spin);
+    layer("mae_ring_01.tga",20,spin);
+}
+
+namespace {
+// kRO classic CSpriteEffect, CScatterEffect. Use the same composed ACT
+// frames as field sprites so offsets, transparency and palette are retained.
+void RenderLuaSprite(int fx, int tick, const vector3d& pos, matrix& view)
+{
+    static const std::string base = "data\\sprite\\\xC0\xCC\xC6\xD1\xC6\xAE\\";
+    struct Motion { int fx; std::string act, spr; };
+    static const Motion motions[] = {
+        {990,base+"m_ef03.act",base+"m_ef03.spr"},
+        {1002,base+"sakura01.act",base+"sakura01.spr"},
+        {1231,base+"book_of_dimension\\book_of_dimension.act",base+"book_of_dimension\\book_of_dimension.spr"},
+        {1233,base+"curse_explosion\\curse_explosion.act",base+"curse_explosion\\curse_explosion.spr"},
+        {1234,base+"soul_reaper\\soul_reaper.act",base+"soul_reaper\\soul_reaper.spr"},
+        {1242,base+"soul_explosion\\soul_explosion.act",base+"soul_explosion\\soul_explosion.spr"},
+    };
+    for (const auto& motion : motions) {
+        if (motion.fx != fx) continue;
+        const auto* act = g_resMgr.GetAs<CActRes>(motion.act.c_str());
+        if (!act || act->GetMotionCount(0) <= tick/4) return;
+        const auto* frame = GetBakedEffectSpriteFrame(motion.act,motion.spr,0,tick/4);
+        tlvertex3d anchor{};
+        if (!frame || !frame->texture || !ProjectPoint(pos,view,&anchor)) return;
+        const float scale = ResolveEffectPixelRatio(anchor)*(fx == 990 ? 1.5f : 1.f);
+        if (!std::isfinite(scale) || scale <= 0) return;
+        SubmitScreenQuadPivot(anchor,frame->texture,frame->pivotX*scale,frame->pivotY*scale,
+            frame->width*scale,frame->height*scale,0,0xffffffffu,D3DBLEND_INVSRCALPHA,0,5,kEffectSpriteDepthBias);
+        return;
+    }
+}
+
+// Use elapsed time rather than frame counts for moving or rotating layers.
+// The classic effect allocator IDs are independent of legacy packet IDs.
+void RenderLuaPrimitive(int fx, unsigned age, const vector3d& pos, const vector3d& dest,
+                        int element, int count, matrix& view)
+{
+    const int tick = int(age*60ull/1000);
+    const auto texture = [](const char* path) {
+        auto* tex = g_texMgr.GetTexture(path,false);
+        return tex == &CTexMgr::s_dummy_texture ? nullptr : tex;
+    };
+    auto floorLayer = [&](const char* name, float radius, float angle, unsigned tint) {
+        auto* tex = texture(name);
+        if (!tex) return;
+        const float c = radius*std::cos(angle), s = radius*std::sin(angle);
+        const float x = pos.x, y = pos.y-.1f, z = pos.z;
+        const vector3d quad[4] = {{x-c+s,y,z-s-c},{x+c+s,y,z+s-c},{x-c-s,y,z-s+c},{x+c-s,y,z+s+c}};
+        SubmitGroundQuad(quad,view,tex,tint,tint,D3DBLEND_ONE,0,5|kGroundDecalFlag);
+    };
+    switch (fx) {
+    case 991: // CSquareRangeEffect, seven cells
+        floorLayer("effect\\SquareRange.tga",17.5f,0,0xff5c5c5cu);
+        return;
+    case 1197: case 1198: case 1199: {
+        constexpr unsigned colors[] = {0xff7c80,0xffff37,0x3bccff};
+        const unsigned color = colors[fx-1197];
+        const float t = std::min(1.f,age/600.f);
+        const unsigned alpha = unsigned(255*(1-t));
+        if (auto* tex = texture("effect\\thunder_center.bmp")) {
+            for (int i=0; i<4; ++i) {
+                const float a = i*kPi/2+t*2*kPi;
+                const float r = 7*std::sin(t*kPi);
+                const float side = 7/kEffectPixelRatioScale;
+                SubmitBillboard({pos.x+r*std::sin(a),pos.y-10,pos.z+r*std::cos(a)},view,tex,
+                    side,side,(alpha<<24)|color,D3DBLEND_ONE,0,5);
+            }
+        }
+        if (!g_session.m_isMinEffect) {
+            if (auto* tex = texture("effect\\white02.bmp")) {
+                for (int i=0; i<20; ++i) {
+                    const float a = i*2.4f, r = (2+i%7)*t;
+                    const float side = 2/kEffectPixelRatioScale;
+                    SubmitBillboard({pos.x+r*std::sin(a),pos.y-10-t*(i%9),pos.z+r*std::cos(a)},view,tex,
+                        side,side,(unsigned(40*(1-t))<<24)|color,D3DBLEND_ONE,0,5);
+                }
+            }
+        }
+        return;
+    }
+    case 1202: {
+        const float t = std::min(age/600.f,1.f);
+        const unsigned tint = (unsigned(255*(1-t))<<24)|0xffffffu;
+        floorLayer("effect\\star_emperor\\ring_white.tga",4+14*t,0,tint);
+        if (auto* tex = texture("effect\\star_emperor\\boom.tga")) {
+            const float size = (10+12*t)/kEffectPixelRatioScale;
+            SubmitBillboard({pos.x,pos.y-8,pos.z},view,tex,size,size,tint,D3DBLEND_ONE,0,5);
+        }
+        return;
+    }
+    case 1223: case 986: case 1000: {
+        const float t = std::min(age/500.f,1.f);
+        const unsigned alpha = unsigned(255*(1-t))<<24;
+        if (fx == 1223) floorLayer("effect\\storm2.tga",12,2*kPi*t,alpha|0x8282ff);
+        floorLayer("effect\\cloud11.tga",9+5*t,4*kPi*t,alpha|(fx==986 ? 0x323232u : 0x6464ffu));
+        return;
+    }
+    case 989: { // CThrowItemEffect D2F2E4, ZC_SPIRITS_ATTRIBUTE order
+        static constexpr const char* orb[] = {"effect\\WaterOrb.bmp","effect\\StoneOrb.bmp",
+            "effect\\FireOrb.bmp","effect\\LightningOrb.bmp"};
+        if (element < 1 || element > 4 || count < 1 || count > 10) return;
+        auto* tex = texture(orb[element-1]);
+        if (!tex) return;
+        const float t = age/200.f;
+        for (int i=0; i<count; ++i) {
+            const float a = i*2*kPi/count, radius = 6*(1-t);
+            const vector3d p{pos.x+(dest.x-pos.x)*t+radius*std::cos(a),
+                pos.y+(dest.y-pos.y)*t-10, pos.z+(dest.z-pos.z)*t+radius*std::sin(a)};
+            const float side = 4/kEffectPixelRatioScale;
+            SubmitBillboard(p,view,tex,side,side,0xffffffffu,D3DBLEND_ONE,0,5);
+        }
+        return;
+    }
+    case 981: case 983: case 984: {
+        // CThrowItemEffect and CRotateItemEffect use inventory bitmaps.
+        auto* tex = texture(fx == 983
+            ? "\xC0\xAF\xC0\xFA\xC0\xCE\xC5\xCD\xC6\xE4\xC0\xCC\xBD\xBA\\item\\\xC4\xED\xB3\xAA\xC0\xCC_\xC8\xAD.bmp"
+            : "\xC0\xAF\xC0\xFA\xC0\xCE\xC5\xCD\xC6\xE4\xC0\xCC\xBD\xBA\\item\\\xC4\xED\xB3\xAA\xC0\xCC_\xB5\xB6.bmp");
+        if (!tex) return;
+        const float t = std::min(age/(fx == 981 ? 200.f : 300.f),1.f);
+        for (int i=0; i<(fx == 981 ? 8 : 1); ++i) {
+            const float a = i*kPi/4;
+            vector3d p = pos;
+            if (fx == 981) {
+                p.x += 15*t*std::sin(a);
+                p.z += 15*t*std::cos(a);
+            } else if (fx == 983) {
+                p.x += (dest.x-pos.x)*t;
+                p.z += (dest.z-pos.z)*t;
+                p.y += (dest.y-pos.y)*t;
+            }
+            p.y -= 8;
+            tlvertex3d anchor{};
+            if (!ProjectPoint(p,view,&anchor)) continue;
+            const float side = (fx == 984 ? 60 : 24)*ResolveEffectPixelRatio(anchor);
+            if (!std::isfinite(side) || side <= 0) continue;
+            SubmitScreenQuadPivot(anchor,tex,side/2,side/2,side,side,fx==984 ? 360*t : i*45.f,
+                0xffffc8ffu,D3DBLEND_INVSRCALPHA,0,5,kEffectSpriteDepthBias);
+        }
+        return;
+    }
+    default: RenderLuaSprite(fx,tick,pos,view); return;
+    }
+}
+} // namespace
+
 // HighPriest.exe.c:422017-422048: STR layers are independent of the
 // reconstructed handler tag; layer zero is deliberately excluded.
 void CRagEffect::Render(matrix* viewMatrix)
 {
-    if (!viewMatrix || !m_aniClips) return;
+    if (!viewMatrix) return;
+    if (m_type >= modern_skill::LuaBase) {
+        const auto* anchor = ResolveCurrentMaster();
+        if (!anchor || !g_session.m_isEffectOn) return;
+        const auto* actor = dynamic_cast<const CGameActor*>(anchor);
+        if (actor && (actor->m_effectState & 6)) return;
+        const int fx = m_type-modern_skill::LuaBase;
+        const u32 age = timeGetTime()-m_lastProcessTick;
+        if (age < unsigned(modern_skill::luaLifetime(fx)))
+            RenderLuaPrimitive(fx,age,(fx == 983 || fx == 989) ? m_effectPos : anchor->m_pos,
+                               m_deltaPos,m_charmElement,m_charmCount,*viewMatrix);
+        return;
+    }
+    if (m_type >= modern_skill::JudexCastFloor && m_type < modern_skill::End) {
+        if (!g_session.m_isEffectOn) return;
+        // Ground announcements use an invisible stationary launcher. Only
+        // moving actors participate in the visibility and follow checks.
+        const auto* anchor = ResolveCurrentMaster();
+        if (const auto* unit = dynamic_cast<const CSkill*>(anchor); unit && !unit->m_isVisibleBody) return;
+        if (const auto* actor = dynamic_cast<const CGameActor*>(anchor)) {
+            if (actor->m_effectState & 6) return;
+        } else if (m_type < modern_skill::ArchiveFirst || !dynamic_cast<const CDummyEffectLauncher*>(anchor)) {
+            return;
+        }
+    }
+    if (!m_aniClips && (m_type == modern_skill::SacramentAura || m_type == modern_skill::OffertoriumRing)) {
+        const auto* actor = MovingActorAnchor();
+        tlvertex3d anchor{};
+        if (!actor || !ProjectPoint(actor->m_pos,*viewMatrix,&anchor)) return;
+        const float scale = ResolveEffectPixelRatio(anchor);
+        if (!std::isfinite(scale) || scale <= 0) return;
+        const bool halo = m_type == modern_skill::OffertoriumRing;
+        const float wave = std::sin(((timeGetTime()-m_lastProcessTick) % 2400) * (6.2831853f / 2400));
+        const auto alpha = static_cast<unsigned>(150 + 30 * wave);
+        const float width = scale * (halo ? 62 : 128 + 6 * wave);
+        SubmitScreenQuad(anchor,GetSoftGlowTexture(),0,halo ? -89*scale : 0,width,width*(halo ? 0.32f : 0.48f),
+            (alpha << 24) | (halo ? 0xffdc92u : 0xffebaau),D3DBLEND_ONE,0,halo ? 5 : 5 | kGroundDecalFlag);
+        return;
+    }
+    if (m_type == modern_skill::DupleOrbs) {
+        if (!m_primList.empty()) return;
+        const auto* master = ResolveCurrentMaster();
+        if (!master || g_session.m_isMinEffect) return;
+        auto* light = GetSoftDiscTexture();
+        if (!light || light == &CTexMgr::s_dummy_texture) return;
+        const float phase = ((timeGetTime() - m_lastProcessTick) % 3200) * (6.2831853f / 3200);
+        for (int i = 0; i < 2; ++i) {
+            const float angle = phase + i * 3.14159265f;
+            vector3d pos = master->m_pos;
+            pos.x += 5.5f * std::cos(angle);
+            pos.z += 5.5f * std::sin(angle);
+            pos.y -= 9.0f + 1.6f * std::sin(2 * phase + i * 3.14159265f);
+            SubmitBillboard(pos, *viewMatrix, light, 54, 54, i ? 0xee87ccffu : 0xeeffda79u, D3DBLEND_ONE, 0, 5);
+            SubmitBillboard(pos, *viewMatrix, light, 20, 20, 0xffffffffu, D3DBLEND_ONE, 0, 5);
+        }
+        return;
+    }
+    if (!m_aniClips) return;
     // ProcessEZ2STR samples the master, except when ProcessTargetPositionStr
     // substitutes the packet's target for effect 185. Follow the same actor
     // at draw time without advancing the clip or changing its scale/OOW.
     const auto* actor = m_type == 185 ? nullptr : MovingActorAnchor();
-    const vector3d& anchor = actor ? actor->m_pos : m_strAnchorPosition;
+    vector3d anchor = actor ? actor->m_pos : m_strAnchorPosition;
+    if (m_type >= modern_skill::SphereFirst && m_type < modern_skill::End) {
+        const int slot = (m_type - modern_skill::SphereFirst) / 4;
+        const auto age = timeGetTime() - m_lastProcessTick;
+        const float phase = slot * 1.256637f + (timeGetTime() % 4800) * (6.2831853f / 4800);
+        const float rise = std::min(1.f, age / 300.f);
+        anchor.x += 6.f * rise * std::cos(phase);
+        anchor.z += 6.f * rise * std::sin(phase);
+        anchor.y -= 5.f + rise * (8.f + std::sin(phase * 2));
+    }
     vector3d screen = ProjectStrPoint(anchor, *viewMatrix,
         g_renderer.m_halfWidth, g_renderer.m_halfHeight);
     screen.x += m_strScreenOffset.x;
     screen.y += m_strScreenOffset.y;
-    screen.z = ProjectStrPoint(m_effectPos, *viewMatrix, g_renderer.m_xoffset, g_renderer.m_yoffset).z;
+    // Paired clips share a canvas origin. Scale the offset with the same
+    // projection as the artwork, so the floor remains at the actor's feet.
+    if (const auto* clip = modern_skill::clip(m_type)) {
+        const float origin = m_type <= modern_skill::JudexTarget ? 82.0f
+            : m_type <= modern_skill::Adoramus ? 66.0f : clip->floorOffset;
+        screen.y -= origin * screen.z * g_renderer.m_hpc / 7.0f;
+    } else
+        screen.z = ProjectStrPoint(m_effectPos, *viewMatrix, g_renderer.m_xoffset, g_renderer.m_yoffset).z;
     if (!std::isfinite(screen.x) || !std::isfinite(screen.y) || !std::isfinite(screen.z)) return;
     for (int layer = 1; layer < m_aniClips->cLayer && layer < static_cast<int>(m_isLayerDrawn.size()); ++layer) {
         if (m_isLayerDrawn[static_cast<size_t>(layer)]) {

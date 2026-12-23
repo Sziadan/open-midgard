@@ -9,6 +9,10 @@ class C3dGround;
 class C3dWorldRes;
 class AssetReadAhead;
 
+// Only accessed on the renderer thread. A texture reference can survive
+// a map cache hit, but never a texture manager reset.
+unsigned long long MapTextureGeneration();
+
 void StageFirstMapModels(const C3dWorldRes& world, AssetReadAhead& batch);
 
 

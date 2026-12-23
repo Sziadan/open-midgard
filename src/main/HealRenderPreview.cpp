@@ -9,8 +9,12 @@
 #include "world/Gr2Monster.h"
 #include "core/Timer.h"
 #include "world/RagEffect.h"
+#include "world/ModernSkillEffects.h"
 #include "world/MsgEffect.h"
 #include "item/Item.h"
+#include "skill/Skill.h"
+#include "skill/SkillInfoz.h"
+#include "ui/QtSkillTree.h"
 #include "world/Emotion.h"
 #include "world/OverheadEffect.h"
 #include "res/ActRes.h"
@@ -66,6 +70,7 @@ void SendMessageW(HWND window, UINT msg, WPARAM w, LPARAM l) { WindowProc(window
 #if RO_ENABLE_QT6_UI
 #include "ui/UISkillListWnd.h"
 #include "qtui/QtUiStateAdapter.h"
+#include "qtui/QtUiStatusIconCatalog.h"
 #include "qtui/QtUiState.h"
 #include "render3d/RenderBackend.h"
 #include <QImage>
@@ -80,7 +85,18 @@ void SendMessageW(HWND window, UINT msg, WPARAM w, LPARAM l) { WindowProc(window
 static void OpenOverlayBenchmarkWindow(const std::string& scene)
 {
     UIWindow* window = nullptr;
-    if (scene == "buffs") {
+    if (scene == "job-buff-aliases") {
+        for (int type = 363; type <= 367; ++type)
+            g_session.SetActiveStatusIcon(type, true, 120000, type == 367 ? 0 : 0x44 + type - 363);
+        for (int type : {1159, 1560, 1665, 1666, 1667, 1668, 1669, 1670, 1671})
+            g_session.SetActiveStatusIcon(type, true, 120000);
+    } else if (scene == "job-buffs") {
+        for (int type : {10, 316, 340, 472, 1053, 1174, 1193, 1198, 1345, 1560, 1667})
+            g_session.SetActiveStatusIcon(type, true, 120000);
+    } else if (scene == "archbishop-buffs") {
+        for (int type : {330, 331, 332, 336, 340, 350, 472, 716})
+            g_session.SetActiveStatusIcon(type, true, 120000);
+    } else if (scene == "buffs") {
         // Timed icons keep changing even with no mouse or camera movement.
         for (int type : {8, 13, 32, 33, 34, 35, 36, 50, 51, 52, 53, 90})
             g_session.SetActiveStatusIcon(type, true, 30000);
@@ -327,6 +343,393 @@ static void RunMapCellRenderPreview(std::string_view scene)
     world.m_player = nullptr;
 }
 
+struct PacketPreviewMode final : CGameMode {
+    std::function<void(CGameMode&)> render;
+    void OnInit(const char*) override {}
+    void OnExit() override {}
+    int OnRun() override {
+        render(*this);
+        g_modeMgr.Quit();
+        return 1;
+    }
+};
+
+// Render a real skill result or status without logging into a server.
+static void PreviewSkillEffect(CPlayer& player, matrix& camera, int id)
+{
+    ModeRunServices services;
+    services.createMode = [&](int) -> CMode* {
+        auto* preview = new PacketPreviewMode();
+        preview->render = [&](CGameMode& mode) {
+            CView view;
+            mode.m_world = &g_world;
+            mode.m_view = &view;
+            g_session.m_aid = player.m_gid;
+            g_session.m_isEffectOn = true;
+            CGameModePacketRouter router;
+            RegisterDefaultGameModePacketHandlers(router);
+            const auto send = [&](auto bytes) {
+                PacketView packet{};
+                int read = 0;
+                return TryReadPacket(bytes.data(),static_cast<int>(bytes.size()),packet,read)
+                    && read == static_cast<int>(bytes.size()) && router.Dispatch(mode,packet);
+            };
+            // A projectile sent to the caster is already inside its arrival radius.
+            CPc remote;
+            const bool ranged = id == 2210 || id == 2230 || id == 2259 || id == 2464 || id == 2480;
+            if (ranged) {
+                remote.m_gid = 2;
+                remote.m_pos = player.m_pos;
+                remote.m_pos.x += 32;
+                g_world.RegisterActor(&remote);
+                mode.m_runtimeActors[remote.m_gid] = &remote;
+            }
+            auto icon = [&](bool active) {
+                if (id >= 363 && id <= 367)
+                    return send(std::array<u8,25>{0x3f,4,u8(id),u8(id>>8),1,0,0,0,u8(active),
+                        0x10,0x27,0,0,u8(0x44 + (id-363)%4)});
+                return send(std::array<u8,9>{0x96,1,u8(id),u8(id>>8),1,0,0,0,u8(active)});
+            };
+            const auto count = [&] {
+                return std::count_if(player.m_effectList.begin(),player.m_effectList.end(),
+                    [](const CRagEffect* e) { return e && e->GetEffectType() >= modern_skill::JudexCastFloor; });
+            };
+            bool ok = true;
+            const bool statusLoop = id == 645 || id == 756 || id == 760 || id == 917 || id == 1041
+                || (id >= 1150 && id <= 1395);
+            if (id == 3019 && std::getenv("RO_PREVIEW_CHARMS")) {
+                ok = send(std::array<u8,10>{0xcf,8,1,0,0,0,3,0,4,0})
+                    && send(std::array<u8,10>{0xcf,8,1,0,0,0,0,0,0,0})
+                    && send(std::array<u8,15>{0x1a,1,u8(id),u8(id>>8),1,0,1,0,0,0,1,0,0,0,1})
+                    && count() == 2 && !player.m_spiritCharms.count;
+            } else if (id == 2464 || id == 2480) {
+                ok = send(std::array<u8,15>{0x1a,1,u8(id),u8(id>>8),1,0,2,0,0,0,1,0,0,0,1});
+                auto& origin = id == 2464 ? player.m_effectList : remote.m_effectList;
+                ok = ok && std::any_of(origin.begin(),origin.end(),[&](const auto* e) {
+                    return e && e->GetEffectType() == 216 && e->TargetPosition().x == player.m_pos.x
+                        && e->TargetPosition().z == player.m_pos.z;
+                });
+            } else if (std::getenv("RO_PREVIEW_PAIRED_SKILL")) {
+                const auto announce = [&] {
+                    return send(std::array<u8,15>{0x1a,1,u8(id),u8(id>>8),1,0,1,0,0,0,1,0,0,0,1});
+                };
+                const auto damage = [&] {
+                    return send(std::array<u8,33>{0xde,1,u8(id),u8(id>>8),1,0,0,0,1,0,0,0,
+                        0,0,0,0,200,0,0,0,200,0,0,0,5,0,0,0,1,0,1,0,6});
+                };
+                ok = announce();
+                const auto layers = count();
+                const auto hits = player.m_willBeAttackedList.size();
+                ok = ok && layers > 0 && damage() && count() == layers
+                    && announce() && damage() && count() == 2*layers
+                    && player.m_willBeAttackedList.size() == hits+2;
+            } else if (id == 2210 || id == 2212) {
+                const auto damage = [&](u8 hits, u8 amount) {
+                    return send(std::array<u8,33>{0xde,1,u8(id),u8(id>>8),1,0,0,0,
+                        u8(ranged ? 2 : 1),0,0,0,0,0,0,0,200,0,0,0,200,0,0,0,
+                        amount,0,0,0,5,0,hits,0,6});
+                };
+                if (id == 2210) {
+                    ok = damage(1,1) && remote.m_willBeAttackedList.size() == 1;
+                    if (ok) {
+                        auto& hit = remote.m_willBeAttackedList.front();
+                        ok = hit.effectId2 == 216;
+                        hit.time = timeGetTime();
+                        remote.ProcessWillBeAttacked();
+                        ok = ok && std::any_of(remote.m_effectList.begin(),remote.m_effectList.end(),
+                            [&](const auto* e) { return e && e->GetEffectType() == 216
+                                && e->TargetPosition().x == player.m_pos.x; });
+                    }
+                } else {
+                    ok = send(std::array<u8,15>{0x1a,1,u8(id),u8(id>>8),5,0,1,0,0,0,1,0,0,0,1})
+                        && count() == 2 && damage(1,1) && count() == 2;
+                    std::this_thread::sleep_for(std::chrono::milliseconds(300));
+                    ok = ok && damage(3,0) && count() == 2 && player.m_willBeAttackedList.size() >= 2;
+                }
+            } else if (const char* field = std::getenv("RO_PREVIEW_FIELD_JOB")) {
+                const int job = std::atoi(field);
+                const auto op = ro::net::GetActiveMapReceiveProfile().skillUnitSetBasic;
+                const auto place = [&](u8 visible) {
+                    return send(std::array<u8,16>{u8(op),u8(op>>8),2,0,0,0,3,0,0,0,0,0,0,0,u8(job),visible});
+                };
+                const auto remove = [&] {
+                    if (!send(std::array<u8,6>{0x20,1,2,0,0,0})) return false;
+                    g_world.UpdateGameObjects();
+                    return g_world.m_skillList.empty() && g_world.m_gameObjectList.empty();
+                };
+                const auto visible = u8(job > 255 ? 0x81 : 1);
+                const auto* visual = modern_skill::unitVisual(job);
+                ok = visual && visual->skill == id;
+                if (job <= 255) {
+                    ok = ok && place(0) && !g_world.m_skillList.empty();
+                    if (ok) {
+                        auto* hidden = g_world.m_skillList.front();
+                        hidden->OnProcess();
+                        ok = !hidden->m_isVisibleBody && hidden->m_effectList.empty() && remove();
+                    }
+                }
+                ok = ok && place(visible) && g_world.m_skillList.size() == 1;
+                if (ok) {
+                    auto* unit = g_world.m_skillList.front();
+                    modern_skill::tickField(*unit,0);
+                    const auto active = unit->m_effectList.size();
+                    ok = place(visible) && g_world.m_skillList.size() == 1 && g_world.m_skillList.front() == unit;
+                    if (ok) {
+                        modern_skill::tickField(*unit,0);
+                        ok = unit->m_isVisibleBody && active == unit->m_effectList.size() && remove();
+                    }
+                }
+                ok = ok && place(visible) && g_world.m_skillList.size() == 1;
+                if (ok) {
+                    auto* unit = g_world.m_skillList.front();
+                    unit->m_pos = player.m_pos;
+                    unit->m_fieldLevel = 3;
+                    unit->OnProcess();
+                }
+            } else if (std::getenv("RO_PREVIEW_SERVER_UNIT")) {
+                const auto op = ro::net::GetActiveMapReceiveProfile().skillUnitSetBasic;
+                auto place = [&](int job, u8 visible) {
+                    return send(std::array<u8,16>{u8(op),u8(op>>8),2,0,0,0,1,0,0,0,0,0,0,0,u8(job),visible});
+                };
+                const auto remove = [&] {
+                    return send(std::array<u8,6>{0x20,1,2,0,0,0}) && g_world.m_skillList.empty();
+                };
+                ok = place(5,1) && place(261,0x80) && place(203,0x81) && g_world.m_skillList.empty();
+                for (int job : {202,207,208,214,215,217,218,219,230,231,261,266,267,269,270,271,272,273,275,276,277,278,279,280,281,282,283,284,293}) {
+                    const auto visible = u8(job > 255 ? 0x81 : 1);
+                    ok = ok && place(job,visible) && place(job,visible) && g_world.m_skillList.size() == 1;
+                    if (!ok) break;
+                    auto* unit = g_world.m_skillList.front();
+                    ok = unit->m_job == job && unit->m_isVisibleBody && modern_skill::unitVisual(job)
+                        && ((job != 214 && job != 215 && job != 217) || unit->m_3dactor);
+                    ok = ok && remove() && place(job,visible) && remove();
+                    if (!ok) DbgAlways("[UnitPreview] failed job=%d\n",job);
+                }
+                ok = ok && place(207,1) && g_world.m_skillList.size() == 1;
+                if (ok) g_world.m_skillList.front()->m_pos = player.m_pos;
+            } else if (id == 2216) {
+                const auto op = ro::net::GetActiveMapReceiveProfile().skillUnitSetBasic;
+                ok = send(std::array<u8,16>{u8(op),u8(op>>8),2,0,0,0,1,0,0,0,0,0,0,0,203,1});
+                if (ok && !g_world.m_skillList.empty()) {
+                    auto* unit = g_world.m_skillList.back();
+                    unit->m_pos = player.m_pos;
+                    g_isSkipFrame = 1;
+                    unit->OnProcess();
+                    ok = unit->m_LoopEffect && unit->m_LoopEffect->GetEffectType() == 142;
+                } else ok = false;
+            } else if (id == 2201) {
+                player.SetAttrState(8,0,0,true);
+            } else if (id == 12204 || id == 12206) {
+                const int spell = id - 10000;
+                ok = send(std::array<u8,24>{0x3e,1,1,0,0,0,1,0,0,0,0,0,0,0,
+                    u8(spell),u8(spell>>8),6,0,0,0,0xdc,5,0,0});
+                if (id == 12204) {
+                    ok = ok && player.m_jackFrostDue.has_value();
+                    const auto due = player.m_jackFrostDue.value_or(0);
+                    modern_skill::finishCast(player,due);
+                    ok = ok && !player.m_jackFrostDue && count() == 1;
+                }
+            } else if (statusLoop) {
+                const bool paired = id == 1173 || id == 1176 || id == 1201 || id == 1377 || (id >= 1230 && id <= 1233);
+                const int layers = paired ? 2 : 1;
+                ok = icon(true) && count() == layers && icon(true) && count() == layers;
+            } else if (id >= 1667 && id <= 1670) ok = icon(true) && icon(true) && count() == 2;
+            else if (id < 1000) ok = icon(true) && icon(true) && count() <= 1;
+            else if (std::getenv("RO_PREVIEW_GROUND_PACKET")) {
+                int x = 0, y = 0;
+                mode.GetServerCoor(player.m_pos.x, player.m_pos.z, x, y);
+                ok = send(std::array<u8,18>{0x17,1,u8(id),u8(id>>8),1,0,0,0,
+                    1,0,u8(x),u8(x>>8),u8(y),u8(y>>8),0,0,0,0});
+            } else if (id == 2038 || id == 2040 || std::getenv("RO_PREVIEW_DAMAGE_PACKET")) {
+                ok = send(std::array<u8,33>{0xde,1,u8(id),u8(id>>8),1,0,0,0,1,0,0,0,
+                    0,0,0,0,200,0,0,0,200,0,0,0,0xa7,16,0,0,u8(id == 2215 ? 254 : id == 2220 ? 255 : 10),
+                    u8(id == 2215 || id == 2220 ? 255 : 0),3,0,8});
+                if (id == 2220) ok = ok && !count();
+            } else if (id == 12038) {
+                ok = send(std::array<u8,24>{0x3e,1,1,0,0,0,1,0,0,0,0,0,0,0,
+                    0xf6,7,6,0,0,0,0xdc,5,0,0});
+            } else {
+                const int level = id == 5404 ? 1 : 2822;
+                ok = send(std::array<u8,15>{0x1a,1,u8(id),u8(id>>8),u8(level),u8(level>>8),
+                    u8(ranged ? remote.m_gid : 1),0,0,0,1,0,0,0,1});
+            }
+            if (const char* delay = std::getenv("RO_PREVIEW_SAMPLE_MS"))
+                std::this_thread::sleep_for(std::chrono::milliseconds(std::clamp(std::atoi(delay), 0, 5000)));
+            else if (id == 12038 || count()) std::this_thread::sleep_for(std::chrono::milliseconds(300));
+            g_isSkipFrame = 1;
+            for (int i=0;i<8;++i) g_world.UpdateGameObjects();
+            g_world.RenderGameObjects(camera);
+            if (id == 2044 && std::getenv("RO_PREVIEW_FIELD_JOB")) {
+                // Check the tree independently. The procedural ring is visible
+                // even if the STR has expired after its first 101 frames.
+                ok = ok && g_world.m_skillList.size() == 1
+                    && g_world.m_skillList.front()->m_effectList.size() == 1
+                    && g_world.m_skillList.front()->m_effectList.front()->GetEffectType() == modern_skill::ArchiveFirst+14;
+            }
+            const int live = int(count());
+            const int total = int(player.m_effectList.size());
+            if (id < 1000 || statusLoop) ok = icon(false) && !count() && ok;
+            if (id == 2201) {
+                player.SetAttrState(0,0,0,true);
+                ok = ok && player.m_effectList.empty();
+            }
+            if (id == 12038 || id == 12206) {
+                modern_skill::cancel(player);
+                ok = ok && !count();
+            }
+            DbgAlways("[ArchPreview] skill=%d ok=%d modern=%d total=%d\n",id,int(ok),live,total);
+            if (ranged) {
+                remote.DetachEffects();
+                mode.m_runtimeActors.erase(remote.m_gid);
+                g_world.UnregisterActor(&remote);
+            }
+            player.DetachEffects();
+            mode.m_view = nullptr;
+            mode.m_world = nullptr;
+        };
+        return preview;
+    };
+    services.presentLoading = [](const char*, float) {};
+    g_modeMgr.Run(1,"skill-preview.rsw",&services);
+}
+
+static bool SendPreviewStatus(CGameModePacketRouter& router, CGameMode& mode, u8 aid, bool enable, u16 status, bool timed = false)
+{
+    std::array<u8,25> frame{0x3f,0x04,u8(status),u8(status >> 8),aid,0,0,0,1,0x0f,0x27};
+    // 9999 is the legacy indefinite marker. Test a real 10 s countdown
+    // for the additional job statuses, retaining the existing aura fixture.
+    if (timed) frame[9] = 0x10;
+    if (timed && status >= 363 && status <= 367) frame[13] = 0x46;
+    if (!enable) {
+        frame[0]=0x96;
+        frame[1]=0x01;
+        frame[8]=0;
+    }
+    PacketView packet{};
+    int consumed=0;
+    const int length=enable ? 25 : 9;
+    return TryReadPacket(frame.data(),length,packet,consumed)
+        && consumed==length && router.Dispatch(mode,packet);
+}
+
+static void RunStatusIdPreview()
+{
+    ModeRunServices services;
+    services.createMode = [](int) -> CMode* {
+        auto* preview = new PacketPreviewMode();
+        preview->render = [](CGameMode& mode) {
+            CWorld world;
+            CPlayer player;
+            player.m_gid = g_session.m_aid = 1;
+            g_session.m_gid = 2;
+            g_session.m_isEffectOn = true;
+            mode.m_world = &world;
+            world.m_player = &player;
+            CGameModePacketRouter router;
+            RegisterDefaultGameModePacketHandlers(router);
+            const auto sendStatus = [&](u8 aid, bool enable, u16 status, bool timed = false) {
+                return SendPreviewStatus(router, mode, aid, enable, status, timed);
+            };
+            // The remote player's account happens to equal our character ID.
+            CPc remote;
+            remote.m_gid = g_session.m_gid;
+            world.RegisterActor(&remote);
+            mode.m_runtimeActors[remote.m_gid] = &remote;
+            const auto changeJob = [&](u8 aid, u16 job) {
+                std::array<u8,11> frame{0xd7,1,aid,0,0,0,0,static_cast<u8>(job),static_cast<u8>(job>>8)};
+                PacketView packet{};
+                int consumed = 0;
+                return TryReadPacket(frame.data(), static_cast<int>(frame.size()), packet, consumed)
+                    && consumed == static_cast<int>(frame.size()) && router.Dispatch(mode, packet);
+            };
+            const auto check = [&] {
+                for (int id : {2042,2045,2047,2048,2237,2247}) {
+                    const auto* row = skillinfoz::Find(id);
+                    if (!row || row->name.empty()) continue;
+                    mode.SendMsg(99,id,reinterpret_cast<msgparam_t>(&player),10);
+                    if (player.GetChatBubbleText().empty()) return false;
+                    DbgAlways("[SkillBubble] id=%d text='%s'\n",id,player.GetChatBubbleText().c_str());
+                }
+                for (int id : {2215,2218,2219,2220,2221}) {
+                    const auto* parent = g_skillMgr.GetSkillMetadata(id == 2215 ? 2214 : 2217);
+                    if (!parent || parent->displayName.empty()) continue;
+                    mode.SendMsg(99,id,reinterpret_cast<msgparam_t>(&player),10);
+                    if (player.GetChatBubbleText() != parent->displayName + " !!") return false;
+                    DbgAlways("[SkillBubble] id=%d text='%s'\n",id,player.GetChatBubbleText().c_str());
+                }
+                struct Requirement { u8 cause, quantity; const char* text; u16 skill = 2204; };
+                constexpr Requirement requirements[] = {
+                    {7,1,"Red Gemstone required."}, {8,1,"Blue Gemstone required."},
+                    {14,0,"Ancilla required.",2044}, {13,0,"Holy Water required.",2044},
+                    {71,1,"Yellow Gemstone required."}, {71,3,"Yellow Gemstone x3 required."},
+                    {11,0,"This skill cannot be used on that target.",2201},
+                    {19,0,"All elemental sphere slots are full.",2222},
+                    {20,0,"Release requires an elemental sphere.",2230},
+                    {23,0,"Use Rolling Cutter before Cross Ripper Slasher.",2037}
+                };
+                for (auto [cause,quantity,expected,skill] : requirements) {
+                    player.m_jackFrostDue = 123;
+                    std::array<u8,10> frame{0x10,1,u8(skill),u8(skill>>8),quantity,0,u8(cause==71 ? 0xcb : 0),u8(cause==71 ? 2 : 0),0,cause};
+                    PacketView packet{};
+                    int read = 0;
+                    const auto& events = g_windowMgr.GetChatEvents();
+                    const auto before = events.size();
+                    if (!TryReadPacket(frame.data(),10,packet,read) || !router.Dispatch(mode,packet)
+                        || player.m_jackFrostDue || events.size() != before+1 || events.back().source.type != ro::chat::NoticeType::FailedSkill
+                        || events.back().source.route != ro::chat::NoticeRoute::Normal
+                        || events.back().text != expected) return false;
+                }
+                if (!changeJob(1,4254) || !changeJob(2,7) || remote.m_job != 7
+                    || player.m_job != 4254 || g_session.m_playerJob != 4254) return false;
+                PLAYER_SKILL_INFO devil{};
+                devil.SKID = 441;
+                devil.level = 3;
+                g_session.SetSkillItem(devil);
+                const auto count = [&](int id) {
+                    return std::count_if(player.m_effectList.begin(), player.m_effectList.end(),
+                        [id](const CRagEffect* e) { return e && e->GetEffectType() == id; });
+                };
+                if (!sendStatus(2,true,152) || g_session.IsStatusIconActive(152) || count(477)
+                    || !sendStatus(1,true,152) || !g_session.IsStatusIconActive(152)
+                    || !sendStatus(1,true,152) || count(477) != 1 || count(487) != 1
+                    || !sendStatus(2,false,152) || count(477) != 1
+                    || !sendStatus(1,false,152) || count(477) || count(487)
+                    || g_session.IsStatusIconActive(152)) return false;
+#if RO_ENABLE_QT6_UI
+                int checked = 0;
+                for (const auto& icon : qtui::kStatusIconCatalog) {
+                    if (!icon.archiveSymbol) continue;
+                    const u16 id = static_cast<u16>(icon.statusType);
+                    const auto before = g_session.GetActiveStatusIcons().size();
+                    if (!sendStatus(2,true,id) || g_session.IsStatusIconActive(id)
+                        || !sendStatus(1,true,id) || !sendStatus(1,true,id,true)
+                        || !g_session.IsStatusIconActive(id)
+                        || g_session.GetActiveStatusIcons().size() != before+1
+                        || !g_session.GetActiveStatusIcons().back().hasTimer
+                        || (id >= 363 && id <= 367 && g_session.GetActiveStatusIcons().back().value1 != 0x46)
+                        || !sendStatus(2,false,id) || !g_session.IsStatusIconActive(id)
+                        || !sendStatus(1,false,id) || g_session.IsStatusIconActive(id)) {
+                        DbgAlways("[StatusIdPreview] failed type=%u\n",unsigned(id));
+                        return false;
+                    }
+                    ++checked;
+                }
+                DbgAlways("[StatusIdPreview] job status packets checked=%d\n",checked);
+#endif
+                return true;
+            };
+            DbgLog("[StatusIdPreview] passed=%d\n", check() ? 1 : 0);
+            mode.m_runtimeActors.clear();
+            world.UnregisterActor(&remote);
+            world.m_player = nullptr;
+            mode.m_world = nullptr;
+        };
+        return preview;
+    };
+    services.presentLoading = [](const char*, float) {};
+    g_modeMgr.Run(1, "status-preview.rsw", &services);
+}
+
 static void RunSiegeEmblemRenderPreview(std::string_view scene)
 {
     const bool graffiti = scene == "graffiti" || scene == "missing-graffiti";
@@ -334,19 +737,9 @@ static void RunSiegeEmblemRenderPreview(std::string_view scene)
         DbgLog("[SiegeEmblemPreview] unknown scene\n");
         return;
     }
-    struct PreviewMode final : CGameMode {
-        std::function<void(CGameMode&)> render;
-        void OnInit(const char*) override {}
-        void OnExit() override {}
-        int OnRun() override {
-            render(*this);
-            g_modeMgr.Quit();
-            return 1;
-        }
-    };
     ModeRunServices services;
     services.createMode = [&](int) -> CMode* {
-        auto* mode = new PreviewMode();
+        auto* mode = new PacketPreviewMode();
         mode->render = [&](CGameMode& active) {
             constexpr u32 gid = 0x01123402;
             CWorld world;
@@ -612,6 +1005,23 @@ static void RunNpcClassChangeRenderPreview(std::string_view scene)
 // backend, without entering a game mode, logging in, or saving settings.
 void RunHealRenderPreview()
 {
+    if (std::getenv("RO_HEAL_PREVIEW_SKILL_METADATA")) {
+        g_skillMgr.EnsureLoaded();
+#if RO_ENABLE_QT6_UI
+        QtSkillTree::CheckArchiveTrees();
+        if (std::getenv("RO_CHECK_SKILL_MEDIA")) modern_skill::checkMedia();
+        if (std::getenv("RO_CHECK_JOB_STATUS_ICONS")) qtui::CheckJobStatusIcons();
+#endif
+        for (int id : {73, 2001, 2022, 2499, 2515, 2517, 2518, 5288, 5294}) {
+            const auto* skill = g_skillMgr.GetSkillMetadata(id);
+            DbgAlways("[SkillPreview] id=%d name='%s' lines=%zu\n", id,
+                skill ? skill->displayName.c_str() : "", skill ? skill->descriptionLines.size() : size_t{0});
+        }
+    }
+    if (std::getenv("RO_HEAL_PREVIEW_STATUS_IDS")) {
+        RunStatusIdPreview();
+        return;
+    }
     if (const char* scene = std::getenv("RO_NPC_CLASS_CHANGE_PREVIEW")) {
         RunNpcClassChangeRenderPreview(scene);
         return;
@@ -642,7 +1052,7 @@ void RunHealRenderPreview()
         const bool occlusion = test && std::sscanf(test, "%f,%f,%f", &cameraDepth, &separation, &pitch) >= 2
             && cameraDepth > 80 && cameraDepth + separation > 80;
         std::unique_ptr<CRagEffect> heal;
-        if (!occlusion) {
+        if (!occlusion && !std::getenv("RO_HEAL_PREVIEW_SKILL_EFFECT")) {
             heal = std::make_unique<CRagEffect>();
             heal->Init(&player,effect,{});
         }
@@ -721,10 +1131,26 @@ void RunHealRenderPreview()
                                 world->m_waterLevel,world->m_waterType,world->m_waterAnimSpeed,world->m_wavePitch,world->m_waveSpeed,world->m_waveHeight);
                         }
                         if(std::getenv("RO_HEAL_PREVIEW_NIGHT")) {
-                            g_world.SetNightMode(true);
+                            // Replay rAthena's timed status and short removal with
+                            // distinct account and character IDs, as in a real login.
+                            CGameMode mode;
+                            mode.m_world = &g_world;
+                            CGameModePacketRouter router;
+                            RegisterDefaultGameModePacketHandlers(router);
+                            g_session.m_aid = player.m_gid;
+                            g_session.m_gid = 2;
+                            const auto sendStatus = [&](u8 aid, bool enable, u8 status = 160) {
+                                return SendPreviewStatus(router, mode, aid, enable, status);
+                            };
+                            if (!sendStatus(2,true) || g_world.m_isNightMode
+                                || !sendStatus(1,true) || !g_world.m_isNightMode
+                                || !sendStatus(3,false) || !g_world.m_isNightMode
+                                || !sendStatus(1,true,68) || !sendStatus(1,false,68)
+                                || !sendStatus(1,true,149) || !sendStatus(1,false,149)
+                                || !g_world.m_isNightMode) return;
                             for(int tick=0;tick<120;++tick)g_world.UpdateNightLighting();
                             if(std::getenv("RO_HEAL_PREVIEW_DAY_AFTER_NIGHT")) {
-                                g_world.SetNightMode(false);
+                                if (!sendStatus(1,false) || g_world.m_isNightMode) return;
                                 for(int tick=0;tick<120;++tick)g_world.UpdateNightLighting();
                             }
                         }
@@ -749,6 +1175,16 @@ void RunHealRenderPreview()
                     }
                 };
                 queueScenery(view);
+                if (const char* enabled = std::getenv("RO_HEAL_PREVIEW_EMITTERS")) {
+                    const bool previous = g_session.m_isEffectOn;
+                    g_session.m_isEffectOn = std::atoi(enabled) != 0;
+                    g_world.BuildFixedEffects(*world);
+                    const auto before = g_renderer.m_rpAlphaOPList.size();
+                    g_world.RenderGameObjects(view);
+                    DbgLog("[MapPreview] effects=%d depth-tested AlphaOP quads=%zu\n",
+                        int(g_session.m_isEffectOn), g_renderer.m_rpAlphaOPList.size() - before);
+                    g_session.m_isEffectOn = previous;
+                }
                 if (std::getenv("RO_HEAL_PREVIEW_REFERENCE_OUT") && g_world.m_ground) {
                     // Render both paths with identical texture handles, camera,
                     // water phase and model poses, avoiding cross-run sort ties.
@@ -760,6 +1196,7 @@ void RunHealRenderPreview()
                     queueScenery(view);
                     g_renderer.DiscardRenderList();
                     g_world.m_ground->m_lastWaterAnimTick = 0;
+                    for (auto& zone : g_world.m_ground->waterZones) zone.m_lastWaterAnimTick = 0;
                     g_renderer.ClearBackground();
                     g_renderer.Clear(0);
                     g_world.m_ground->FlushGround(view);
@@ -827,11 +1264,32 @@ void RunHealRenderPreview()
                         monster.m_isPc = 1;
                         monster.m_head = player.m_head;
                         monster.m_sex = player.m_sex;
+                        if (const char* equipment = std::getenv("RO_ACTOR_PREVIEW_EQUIPMENT")) {
+                            int sex = 1, weapon = 0, dye = 0;
+                            if (std::sscanf(equipment, "%d,%d,%d", &sex, &weapon, &dye) == 3) {
+                                monster.m_sex = sex != 0;
+                                monster.m_weapon = weapon;
+                                monster.m_bodyPalette = dye;
+                            }
+                        }
                     }
                 } else {
                     monster.m_pos.x += 25;
                 }
                 monster.m_stateId=std::getenv("RO_HEAL_PREVIEW_MONSTER_STATE")?std::atoi(std::getenv("RO_HEAL_PREVIEW_MONSTER_STATE")):0;
+                if (monster.m_isPc && std::getenv("RO_ACTOR_PREVIEW_EQUIPMENT")) {
+                    const int state = monster.m_stateId;
+                    monster.m_stateId = 0;
+                    monster.SetState(state);
+                    if (const char* pose = std::getenv("RO_ACTOR_PREVIEW_POSE")) {
+                        int action, frame;
+                        if (std::sscanf(pose, "%d,%d", &action, &frame) == 2) {
+                            monster.m_isForceState = 1;
+                            monster.m_curAction = action;
+                            monster.m_curMotion = frame;
+                        }
+                    }
+                }
                 monster.m_stateStartTick=timeGetTime()-(std::getenv("RO_HEAL_PREVIEW_MONSTER_AGE")?std::atoi(std::getenv("RO_HEAL_PREVIEW_MONSTER_AGE")):0);
                 g_world.m_actorList.push_back(&monster);
                 g_world.m_bgLightDir={0.5f,0.70710678f,0.5f};g_world.m_bgDiffuseCol={1,1,1};g_world.m_bgAmbientCol={0.5f,0.5f,0.5f};
@@ -1841,6 +2299,8 @@ void RunHealRenderPreview()
             mode.m_view=nullptr;mode.m_world=nullptr;
         }
 #endif
+        if (const char* skill = std::getenv("RO_HEAL_PREVIEW_SKILL_EFFECT"))
+            PreviewSkillEffect(player,view,std::atoi(skill));
         if (std::getenv("RO_HEAL_PREVIEW_GUI")) {
             unsigned int pixel=0xFF00FFFFu;
             overlayTexture.Create(1,1,PF_A8R8G8B8);

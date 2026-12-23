@@ -5,6 +5,7 @@
 #include "QtNativeTarget.h"
 
 #include "QtUiStatusIconCatalog.h"
+#include "skill/SkillInfoz.h"
 #include "world/StatusStateIconMap.h"
 
 #include "DebugLog.h"
@@ -725,7 +726,14 @@ int StatusIconImageCacheKey(int statusType, int job)
 std::string ResolveQtStatusIconPath(int statusType)
 {
     const StatusStateIconEntry* const entry = FindStatusStateIconByStatus(statusType);
-    const char* const canonicalPath = StatusStateIconFilePath(entry, CurrentStatusIconJob());
+    const char* canonicalPath = StatusStateIconFilePath(entry, CurrentStatusIconJob());
+    if (!entry) {
+        const auto* extra = qtui::FindStatusIconCatalogEntry(statusType);
+        if (extra && extra->effectPath) {
+            const auto* icon = skillinfoz::FindStateIcon(extra->archiveSymbol);
+            canonicalPath = icon && !icon->path.empty() ? icon->path.c_str() : extra->effectPath;
+        }
+    }
     if (!canonicalPath || !canonicalPath[0]) {
         LOG_QTUI_STATUS_ICON("[QtUiStatusIcon] no canonical filename for statusType=%d label='%s'\n",
             statusType,
@@ -785,13 +793,18 @@ bool TryBuildStatusIconImage(int statusType, QImage* outImage)
     }
 
     const std::string path = ResolveQtStatusIconPath(statusType);
-    if (path.empty()) {
-        s_statusIconFailures.insert(cacheKey);
-        return false;
-    }
-
     QImage decodedImage;
-    if (!TryBuildGameImageWithBitmapRes(path, true, &decodedImage)) {
+    if (path.empty() || !TryBuildGameImageWithBitmapRes(path, true, &decodedImage)) {
+        const auto* extra = qtui::FindStatusIconCatalogEntry(statusType);
+        // Prefer native status and skill images. Earlier archives have Lux
+        // Anima itself and the four Kagerou/Oboro elemental charm skills.
+        if ((extra && extra->effectPath && TryBuildSkillIconImage(extra->skillId, outImage))
+            || (statusType == 1159 && TryBuildStatusIconImage(1154, outImage))
+            || (statusType >= 1667 && statusType <= 1670 &&
+                TryBuildSkillIconImage(3015 + (statusType - 1667), outImage))) {
+            s_statusIconCache[cacheKey] = *outImage;
+            return true;
+        }
         LOG_QTUI_STATUS_ICON("[QtUiStatusIcon] decode failed: statusType=%d label='%s' path='%s'\n",
             statusType,
             GetStatusIconDebugLabel(statusType),
@@ -2395,6 +2408,33 @@ bool QtUiRuntimeNeedsRender() {
     return false;
 #endif
 }
+
+#if RO_ENABLE_QT6_UI
+void qtui::CheckJobStatusIcons()
+{
+    int checked = 0, invalid = 0, artwork = 0;
+    for (const auto& entry : kStatusIconCatalog) {
+        if (!entry.archiveSymbol) continue;
+        ++checked;
+        if (FindStatusIconCatalogEntry(entry.statusType) != &entry ||
+            FindStatusStateIconByStatus(entry.statusType) || !entry.fallbackLabel[0]) ++invalid;
+        QImage icon;
+        if (TryBuildStatusIconImage(entry.statusType,&icon) && !icon.isNull()) ++artwork;
+        else DbgLog("[StateIcons] badge %d %s\n",entry.statusType,entry.archiveSymbol);
+    }
+    int spheres = 0;
+    for (int type = 363; type <= 367; ++type) {
+        if (SphereSkillId(type, 0) || SphereSkillId(type, 0x48)) ++invalid;
+        for (unsigned element = 0x44; element <= 0x47; ++element) {
+            QImage icon;
+            if (TryBuildSkillIconImage(SphereSkillId(type, element), &icon) && !icon.isNull()) ++spheres;
+        }
+    }
+    DbgAlways("[StateIcons] sphere images=%d/20\n", spheres);
+    DbgAlways("[StateIcons] checked=%d invalid=%d images=%d badges=%d\n",
+        checked,invalid,artwork,checked-artwork);
+}
+#endif
 
 void InitializeQtUiRuntime(RoNativeWindowHandle mainWindow)
 {

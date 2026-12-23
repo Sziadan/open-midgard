@@ -17,12 +17,16 @@ struct LuaSkillEffectInfo {
     int targetEffectId = -1;
     bool hasGroundEffectId = false;
     int groundEffectId = -1;
-    std::vector<int> effectIds;
+    std::vector<int> effectIds, targetIds, groundIds;
+    std::string wave, targetWave;
     bool hasOnTarget = false;
     bool onTarget = false;
     bool hasLaunchUseSkill = false;
     bool launchUseSkill = true;
 };
+
+// Reads the current table without retaining Lua state or running callbacks.
+LuaSkillEffectInfo ReadSkillEffectRow(lua_State* state);
 
 class CLuaBridge
 {
@@ -58,6 +62,7 @@ private:
     lua_State* m_state;
     mutable std::recursive_mutex m_mutex;
     std::vector<std::string> m_loadedScripts;
+    std::unordered_set<std::string> m_failedJobScripts;
     std::unordered_map<int, LuaSkillEffectInfo> m_skillEffectInfoCache;
     std::unordered_set<int> m_missingSkillEffectInfoIds;
     std::string m_lastError;

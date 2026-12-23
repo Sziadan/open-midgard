@@ -1,6 +1,10 @@
 // Skill.cpp - Skill data and usage logic
 #include "Skill.h"
+#include "SkillInfoz.h"
 #include "core/File.h"
+#include "lua/ArchiveTables.h"
+#include "core/SourceTextCodec.h"
+#include "DebugLog.h"
 
 #include <algorithm>
 #include <cctype>
@@ -156,7 +160,18 @@ bool CSkillMgr::LoadSkillMetadata()
 
     LoadSkillDisplayNames();
     LoadSkillDescriptions();
+    LoadLuaDescriptions();
     LoadSkillLevelSpCosts();
+    // Incomplete or absent tables leave the legacy SP source intact.
+    for (auto& [id, skill] : m_byId) {
+        const auto* entry = skillinfoz::Find(id);
+        if (!entry || !skill.levelSpCosts.empty()) continue;
+        for (int level = 1; level <= entry->cap; ++level) {
+            const int cost = entry->cost(level);
+            if (cost < 0) break;
+            skill.levelSpCosts.push_back(cost);
+        }
+    }
     LoadSourceLevelUseFlags();
     return !m_byId.empty();
 }
@@ -265,6 +280,81 @@ void CSkillMgr::LoadSkillDescriptions()
 
         currentMetadata->descriptionLines.push_back(rawLine);
     }
+}
+
+void CSkillMgr::LoadLuaDescriptions()
+{
+    // Only the modern base archive supplies these paired tables.
+    const auto ids = g_fileMgr.ReadModernBaseTable("data\\luafiles514\\lua files\\skillinfoz\\skillid.lub");
+    if (ids.empty()) return;
+    ro::tables::State state;
+    if (!state.run(ids.data(),static_cast<int>(ids.size()),"skillid")) return;
+    skillinfoz::Load(state);
+    lua_settop(state.get(),0);
+    const auto descriptions = g_fileMgr.ReadModernBaseTable("data\\luafiles514\\lua files\\skillinfoz\\skilldescript.lub");
+    const bool hasDescriptions = state.run(descriptions.data(),static_cast<int>(descriptions.size()),"skilldescript");
+    lua_settop(state.get(),0);
+    auto* L = state.get();
+    lua_getglobal(L,"SKID");
+    if (hasDescriptions) lua_getglobal(L,"SKILL_DESCRIPT");
+    else lua_newtable(L);
+    if (!lua_istable(L,1) || !lua_istable(L,2)) return;
+
+    unsigned added = 0;
+    lua_pushnil(L);
+    while (lua_next(L,1)) {
+        const double value = lua_tonumber(L,-1);
+        lua_pop(L,1);
+        if (lua_type(L,-1) != LUA_TSTRING || !(value >= 1 && value <= 65535) || int(value) != value) continue;
+        const int id = int(value);
+        const auto existing = m_byId.find(id);
+        if (existing != m_byId.end() && !existing->second.descriptionLines.empty()) continue;
+        const std::string symbol = lua_tostring(L,-1);
+        const auto key = ToLowerAscii(symbol);
+        const auto known = m_idBySkillName.find(key);
+        const auto* row = skillinfoz::Find(id);
+        if (known != m_idBySkillName.end() && known->second != id) {
+            // Some third-job symbols moved (AB_SECRAMENT: 2499 -> 2515).
+            // Trust a new ID only when SkillID and SkillInfoList agree and
+            // the slot is unused. Keep the legacy numeric entry intact.
+            if (existing != m_byId.end() || !row || ToLowerAscii(row->symbol) != key) continue;
+            known->second = id;
+        }
+
+        if (row) {
+            auto& metadata = m_byId[id];
+            metadata.skillId = id;
+            if (metadata.skillIdName.empty()) metadata.skillIdName = row->symbol;
+            if (metadata.displayName.empty()) metadata.displayName = row->name;
+            m_idBySkillName.emplace(key,id);
+        }
+        lua_rawgeti(L,2,id);
+        const size_t count = lua_istable(L,-1) ? lua_objlen(L,-1) : 0;
+        if (count > 1 && count <= 512) {
+            std::string title;
+            std::vector<std::string> lines;
+            for (size_t i = 1; i <= count; ++i) {
+                lua_rawgeti(L,-1,int(i));
+                if (lua_type(L,-1) == LUA_TSTRING) {
+                    const char* text = lua_tostring(L,-1);
+                    if (i == 1) title = ro::DecodeSourceName(text);
+                    else lines.emplace_back(ro::DecodeSourceName(text));
+                }
+                lua_pop(L,1);
+            }
+            if (!lines.empty()) {
+                auto& metadata = m_byId[id];
+                metadata.skillId = id;
+                if (metadata.skillIdName.empty()) metadata.skillIdName = symbol;
+                if (metadata.displayName.empty()) metadata.displayName = std::move(title);
+                metadata.descriptionLines = std::move(lines);
+                m_idBySkillName.emplace(key,id);
+                ++added;
+            }
+        }
+        lua_pop(L,1);
+    }
+    DbgLog("[SkillInfoz] filled %u descriptions from SkillDescript.lub\n",added);
 }
 
 void CSkillMgr::LoadSkillLevelSpCosts()

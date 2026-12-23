@@ -6,6 +6,9 @@
 #include <cstdint>
 
 namespace skilltree {
+#if RO_ENABLE_QT6_UI
+std::string CatalogSpelling(int id, const std::string& archiveName);
+#endif
 struct Requirement { int id = 0; int level = 0; };
 struct Skill {
     int id = 0, cap = 0, baseLevel = 0, jobLevel = 0, accessGroup = -1;

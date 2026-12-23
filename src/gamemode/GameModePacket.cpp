@@ -25,9 +25,11 @@
 #include "core/File.h"
 #include "pathfinder/PathFinder.h"
 #include "session/Session.h"
+#include "session/MapActorId.h"
 #include "session/SkillActionInfo.h"
 #include "session/SkillActionInfo2.h"
 #include "skill/Skill.h"
+#include "skill/SkillInfoz.h"
 #include "item/Item.h"
 #include "ui/UIItemInfoWnd.h"
 #include "ui/UIPetEggListWnd.h"
@@ -37,6 +39,7 @@
 #include "DebugLog.h"
 #include "audio/Audio.h"
 #include "lua/LuaBridge.h"
+#include "world/ModernSkillEffects.h"
 #include "ui/UIBasicInfoWnd.h"
 #include "ui/UITransBalloonText.h"
 #include "ui/UIGuildWnd.h"
@@ -98,7 +101,6 @@ namespace {
 
 void RecordChat(CGameMode& mode, const std::string& text, u32 color, u8 channel, ro::chat::NoticeSource source = {});
 
-constexpr int kUiChatEventMsg = 101;
 constexpr u32 kSystemNoticeColor = 0x0080C0FFu;
 constexpr u32 kSourceActorChatBubbleLifetimeMs = 5000;
 constexpr u32 kActorChatBubbleBaseLifetimeMs = 3200;
@@ -127,7 +129,7 @@ void RegisterHandlerIfValid(CGameModePacketRouter& router, u16 packetId, CGameMo
 
 void SendActorNameRequestIfNeeded(CGameMode& mode, u32 gid)
 {
-    if (gid == 0 || gid == g_session.m_gid) {
+    if (gid == 0 || ro::session::IsLocalMapActor(gid)) {
         return;
     }
 
@@ -245,19 +247,6 @@ int ResolveHideSkillEffectStateMask(u16 skillId)
     default:
         return 0;
     }
-}
-
-bool IsLocalActorId(u32 actorId)
-{
-    if (actorId == 0) {
-        return false;
-    }
-    if (actorId == g_session.m_gid || actorId == g_session.m_aid) {
-        return true;
-    }
-
-    CGameMode* gameMode = g_modeMgr.GetCurrentGameMode();
-    return gameMode && gameMode->m_world && gameMode->m_world->m_player && gameMode->m_world->m_player->m_gid == actorId;
 }
 
 bool IsPendingLocalHideSkillRequestActive(u32 now)
@@ -387,7 +376,7 @@ int ResolvePushCartEffectType(const CGameActor& actor)
 void RecordLocalHideSkillRequest(u16 skillId, u32 targetGid)
 {
     const int mask = ResolveHideSkillEffectStateMask(skillId);
-    if (mask == 0 || !IsLocalActorId(targetGid)) {
+    if (mask == 0 || !ro::session::IsLocalMapActor(targetGid)) {
         return;
     }
 
@@ -559,7 +548,7 @@ static bool ShouldSuppressDuplicateLevelUpEffect(u32 effectId)
 
 bool ShouldSuppressSelfNotifyEffect(u32 actorId, u32 effectId)
 {
-    if (actorId != g_session.m_aid && actorId != g_session.m_gid) {
+    if (!ro::session::IsLocalMapActor(actorId)) {
         return false;
     }
 
@@ -618,7 +607,7 @@ CGameActor* ResolveSkillPacketActor(CGameMode& mode, u32 aid)
         return nullptr;
     }
     CGameActor* player = mode.m_world->m_player;
-    if (aid == g_session.m_aid || aid == g_session.m_gid
+    if (ro::session::IsLocalMapActor(aid)
         || (player != nullptr && aid == player->m_gid)) {
         return player;
     }
@@ -741,7 +730,7 @@ void HandleNotifyEffect(CGameMode& mode, const PacketView& packet)
         actor == (mode.m_world ? static_cast<CGameActor*>(mode.m_world->m_player) : nullptr));
     if (levelUp) {
         LaunchLevelUpEffect(actor, effectId);
-        if (actorId == g_session.m_aid || actorId == g_session.m_gid) {
+        if (ro::session::IsLocalMapActor(actorId)) {
             RecordLocalLevelUpEffect(effectId);
         }
     } else {
@@ -819,6 +808,23 @@ void HandleSpirits(CGameMode& mode, const PacketView& packet)
         // The executable initializes only X before sending this vector. The
         // reconstructed client uses deterministic zeroes for the untouched axes.
         effect->SendMsg(nullptr, 14, reinterpret_cast<msgparam_t>(&position), 0, 0);
+    }
+}
+
+void HandleSpiritCharms(CGameMode& mode, const PacketView& packet)
+{
+    if (!packet.data || packet.packetLength < 10 || packet.packetId != 0x08CF) return;
+    auto* actor = ResolveSkillPacketActor(mode,ReadLE32(packet.data+2));
+    if (!actor) return;
+    const int type = ReadLE16(packet.data+6);
+    const int count = ReadLE16(packet.data+8);
+    auto& charms = actor->m_spiritCharms;
+    if (count == 0 && charms.count && !charms.consumed) {
+        charms.consumed = timeGetTime();
+    } else if (type >= 1 && type <= 4 && count >= 1 && count <= 10) {
+        charms = {type,count,{}};
+    } else {
+        charms = {};
     }
 }
 
@@ -1008,6 +1014,7 @@ void HandleSkillCastCancel(CGameMode& mode, const PacketView& packet)
         return;
     }
 
+    modern_skill::cancel(*actor);
     actor->SendMsg(actor, 84, 0, 0, 0);
     actor->SendMsg(actor, 87, 0, 0, 0);
     actor->SendMsg(actor, 83, 0, 0, 0);
@@ -1160,7 +1167,7 @@ void HandleIgnorePacket(CGameMode&, const PacketView&)
 {
 }
 
-void ApplyActorStatusVisual(CGameMode& mode, int statusType, u32 actorId, int flag, bool local)
+void ApplyActorStatusVisual(CGameMode& mode, int statusType, u32 actorId, int flag, bool local, u32 remainingMs, u32 value1)
 {
     if (!mode.m_world || actorId == 0) {
         return;
@@ -1191,17 +1198,32 @@ void ApplyActorStatusVisual(CGameMode& mode, int statusType, u32 actorId, int fl
         RetirePacketBladeStopActor(mode, actor->m_gid, BladeStopRetirement::CursedCircleCaster);
     }
 
+    if (flag && statusType >= 1667 && statusType <= 1670 && (!local || !g_session.IsStatusIconActive(statusType)))
+        modern_skill::charmPower(*actor,statusType);
+    modern_skill::status(*actor,statusType,flag != 0,remainingMs,value1);
     actor->SendMsg(actor, 110, statusType, flag, 0);
 }
 
-void ApplyStatusIconPacket(CGameMode& mode, int statusType, u32 actorId, int flag, u32 remainingMs, bool local)
+void ApplyStatusIconPacket(CGameMode& mode, int statusType, u32 actorId, int flag, u32 remainingMs, u32 value1 = 0)
 {
-    ApplyActorStatusVisual(mode, statusType, actorId, flag, local);
+    const bool local = ro::session::IsLocalMapActor(actorId);
+    // rAthena broadcasts EFST_SKE to the area. Only our own map actor
+    // controls lighting, even when the status arrives before player creation.
+    if (statusType == 160) {
+        if (!local) return;
+        g_session.SetActiveStatusIcon(statusType, flag != 0, 0);
+        if (mode.m_world) mode.m_world->SetNightMode(flag != 0);
+        DbgLog("[Status] night mode active=%d actor=%u\n", flag, actorId);
+        return;
+    }
+    ApplyActorStatusVisual(mode, statusType, actorId, flag, local, remainingMs, value1);
 
     if (!local) return;
 
     const bool active = flag != 0;
-    g_session.SetActiveStatusIcon(statusType, active, remainingMs);
+    g_session.SetActiveStatusIcon(statusType, active, remainingMs, value1);
+    if (statusType >= 316)
+        DbgLog("[Status] local type=%d active=%d duration=%u ms\n",statusType,int(active),remainingMs);
     if (statusType==34) {
         DbgLog("[Status] local Hallucination active=%d duration=%u ms (damage display values are supplied by the server)\n",
             active?1:0,remainingMs);
@@ -1216,7 +1238,7 @@ void HandlePacket0196(CGameMode& mode, const PacketView& packet)
     const u32 actorId = ReadLE32(packet.data + 4);
     if (statusType == 0xffff || actorId == 0) return; // EFST_BLANK has no icon.
     // The selected server uses the map block ID, which is the AID for a player.
-    ApplyStatusIconPacket(mode, statusType, actorId, packet.data[8], 0, actorId == g_session.m_aid);
+    ApplyStatusIconPacket(mode, statusType, actorId, packet.data[8], 0);
 }
 
 void HandlePacket043F(CGameMode& mode, const PacketView& packet)
@@ -1232,8 +1254,7 @@ void HandlePacket043F(CGameMode& mode, const PacketView& packet)
     const s32 wireDuration = static_cast<s32>(ReadLE32(packet.data + 9));
     // The historical client treats 9999 as the indefinite-status marker.
     const u32 remainingMs = wireDuration > 0 && wireDuration != 9999 ? static_cast<u32>(wireDuration) : 0;
-    const bool local = actorId == g_session.m_aid || actorId == g_session.m_gid;
-    ApplyStatusIconPacket(mode, statusType, actorId, flag, remainingMs, local);
+    ApplyStatusIconPacket(mode, statusType, actorId, flag, remainingMs, ReadLE32(packet.data + 13));
 }
 
 void MakePotionEffect(CGameMode& mode, unsigned int itemId, u32 actorId)
@@ -1965,7 +1986,9 @@ void ApplySkillMetadata(PLAYER_SKILL_INFO& skillInfo)
         skillInfo.descriptionLines = metadata->descriptionLines;
     }
     if (skillInfo.skillMaxLv <= 0) {
-        skillInfo.skillMaxLv = static_cast<int>(metadata->levelSpCosts.size());
+        const auto* row = skillinfoz::Find(skillInfo.SKID);
+        skillInfo.skillMaxLv = row && row->symbol == metadata->skillIdName
+            ? row->cap : static_cast<int>(metadata->levelSpCosts.size());
     }
     if (skillInfo.spcost <= 0 &&
         skillInfo.level > 0 &&
@@ -2014,12 +2037,12 @@ void HandleAutoRunSkill(CGameMode& mode, const PacketView& packet)
     mode.SendMsg(126,reinterpret_cast<msgparam_t>(&skill),skill.level,0);
 }
 
-// Matches Ref Zc_Skillinfo_List filtering for ZC_SKILLINFO_LIST (0x010F) player skills.
 static bool IsPlayerSkillTreeSkid(int skid)
 {
-    // Selected rAthena grants WE_CHEERUP to adopted characters and includes it
-    // in the next full skill snapshot.
-    return (skid > 0 && skid < 0x40F) || skid == 5065;
+    // The 2008 packet still carries a 16-bit ID. Keep Ref's original table
+    // and rAthena's later player ranges, even with no SkillInfoz archive.
+    // Companion, elemental and guild lists have separate packet handlers.
+    return (skid > 0 && skid < 0x40F) || modern_skill::playerSkill(skid);
 }
 
 static bool IsMercSkillTreeSkid(int skid)
@@ -4828,9 +4851,9 @@ void PrepareSameMapWarpReuse(CGameMode& mode)
     // The runtime map owns the player by its map actor ID, which is normally
     // the account ID. A second entry under the character ID would delete it twice.
     mode.m_runtimeActors[player->m_gid] = player;
-    mode.m_actorPosList[g_session.m_gid] = CellPos{ g_session.m_playerPosX, g_session.m_playerPosY };
-    mode.m_aidList[g_session.m_gid] = GetTickCount();
-    mode.m_lastPcGid = g_session.m_gid;
+    mode.m_actorPosList[player->m_gid] = CellPos{ g_session.m_playerPosX, g_session.m_playerPosY };
+    mode.m_aidList[player->m_gid] = GetTickCount();
+    mode.m_lastPcGid = player->m_gid;
     mode.m_lastMonGid = 0;
     mode.m_lastLockOnMonGid = 0;
     mode.StopAutoFollow();
@@ -5075,15 +5098,52 @@ SkillFailNoticeSet ResolveSkillFailNotices(u16 skillId, s16 reason, u16 itemId, 
         if (!skillFailEnabled) return result;
         result.notices[0] = { 0x11D, "Skill has failed." };
         break;
+    case 11:
+        if (!skillFailEnabled || (skillId != 2201 && skillId != 2451)) return result;
+        result.notices[0] = { -1, "This skill cannot be used on that target." };
+        break;
+    case 19:
+        if (!skillFailEnabled || !((skillId >= 2222 && skillId <= 2224) || skillId == 2229)) return result;
+        result.notices[0] = { -1, "All elemental sphere slots are full." };
+        break;
+    case 20:
+        if (!skillFailEnabled || skillId != 2230) return result;
+        result.notices[0] = { -1, "Release requires an elemental sphere." };
+        break;
+    case 23:
+        if (!skillFailEnabled || skillId != 2037) return result;
+        result.notices[0] = { -1, "Use Rolling Cutter before Cross Ripper Slasher." };
+        break;
+    // Dedicated rAthena failures omit the item ID and amount.
+    case 12: result.notices[0] = { -1, "You cannot carry any more Ancilla." }; break;
+    case 13: result.notices[0] = { -1, "Holy Water required." }; break;
+    case 14: result.notices[0] = { -1, "Ancilla required." }; break;
+    case 24: result.notices[0] = { -1, "Paint Brush required." }; break;
+    case 34: result.notices[0] = { -1, "Kunai must be equipped to use this skill." }; break;
+    case 37: result.notices[0] = { -1, "Cannon Ball required." }; break;
+    case 43: result.notices[0] = { -1, "Guillotine Cross poison required." }; break;
+    case 51: result.notices[0] = { -1, "Spell Book required." }; break;
+    case 84: result.notices[0] = { -1, "More bullets required." }; break;
+    case 90: result.notices[0] = { -1, "Bullets required." }; break;
+    case 91: result.notices[0] = { -1, "Arrows required." }; break;
+    case 95: result.notices[0] = { -1, "A weapon must be equipped to use this skill." }; break;
+    case 99: result.notices[0] = { -1, "Magic Spell Book required." }; break;
+    case 104: result.notices[0] = { -1, "Amulet required." }; break;
+    case 105: result.notices[0] = { -1, "A Gatling Gun or Shotgun must be equipped to use this skill." }; break;
+    case 106: result.notices[0] = { -1, "A Rifle or Revolver must be equipped to use this skill." }; break;
+    case 107: result.notices[0] = { -1, "A Grenade Launcher or Rifle must be equipped to use this skill." }; break;
+    case 108: result.notices[0] = { -1, "A Gatling Gun or Revolver must be equipped to use this skill." }; break;
+    case 109: result.notices[0] = { -1, "A Shotgun or Grenade Launcher must be equipped to use this skill." }; break;
+    case 110: result.notices[0] = { -1, "A shield must be equipped to use this skill." }; break;
     case 71: // rAthena USESKILL_FAIL_NEED_ITEM supplies a quantity and item ID.
         if (itemId == 0 || reason <= 0) return result;
-        result.notices[0] = { -1, "[" + g_ttemmgr.GetDisplayName(itemId, true, false)
-            + "] required '" + std::to_string(reason) + "' amount." };
+        result.notices[0] = { -1, g_ttemmgr.GetDisplayName(itemId, true, false)
+            + (reason == 1 ? std::string{} : " x" + std::to_string(reason)) + " required." };
         break;
     case 72: // rAthena USESKILL_FAIL_NEED_EQUIPMENT supplies the equipment ID.
         if (itemId == 0) return result;
-        result.notices[0] = { -1, "[" + g_ttemmgr.GetDisplayName(itemId, true, false)
-            + "] must be equipped to use this skill." };
+        result.notices[0] = { -1, g_ttemmgr.GetDisplayName(itemId, true, false)
+            + " must be equipped to use this skill." };
         break;
     default:
         return result;
@@ -5115,6 +5175,7 @@ void HandleSkillFailAck(CGameMode& mode, const PacketView& packet)
 
     if (mode.m_world != nullptr && mode.m_world->m_player != nullptr) {
         CPlayer* player = mode.m_world->m_player;
+        if (modern_skill::playerSkill(skillId)) modern_skill::cancel(*player);
         // A rejected skill must not leave the swing or cast pose running.
         // The server did not spend SP and will not send a hit.
         const int state = player->m_stateId;
@@ -5138,9 +5199,8 @@ void HandleSkillFailAck(CGameMode& mode, const PacketView& packet)
     for (std::size_t index = 0; index < notices.count; ++index) {
         const SkillFailNotice& notice = notices.notices[index];
         DbgLog("[GameMode] skill fail notice msgId=%d msg='%s'\n", notice.messageId, notice.message.c_str());
-        g_windowMgr.SendMsg(kUiChatEventMsg,
-            reinterpret_cast<msgparam_t>(notice.message.c_str()),
-            notice.color);
+        g_windowMgr.PushSourceChatEvent(notice.message.c_str(), notice.color, 6,
+            ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::FailedSkill);
     }
 }
 
@@ -5581,7 +5641,9 @@ void HandleSkillCastAck(CGameMode& mode, const PacketView& packet)
     } else {
         sourceActor->ClearCastMotionFreeze();
         sourceActor->SetState(motionType);
-        sourceActor->SendMsg(sourceActor, 85, beginEffectId, castTimeMs >> 4, 0);
+        beginEffectId = modern_skill::begin(*sourceActor,skillId,castTimeMs,beginEffectId);
+        if (beginEffectId >= 0 || !modern_skill::playerSkill(skillId))
+            sourceActor->SendMsg(sourceActor, 85, beginEffectId, castTimeMs >> 4, 0);
         sourceActor->SendMsg(sourceActor, 82, castTimeMs, 0, 0);
         if (IsMonsterSkillActor(sourceActor)) {
             int act = -1;
@@ -5855,12 +5917,12 @@ void HandleSkillDamageNotify(CGameMode& mode, const PacketView& packet)
     args.attackedMT = attackedMT;
     DeliverSkillUse(mode, args, srcGid, isLongDamage);
 
-    DbgLog("[GameMode] skill damage opcode=0x%04X src=%u dst=%u skill=%u level=%u damage=%d div=%u type=%u\n",
+    DbgLog("[GameMode] skill damage opcode=0x%04X src=%u dst=%u skill=%u level=%d damage=%d div=%u type=%u\n",
         packet.packetId,
         srcGid,
         dstGid,
         static_cast<unsigned int>(skillId),
-        static_cast<unsigned int>(level),
+        level,
         damage,
         static_cast<unsigned int>(div),
         static_cast<unsigned int>(actionType));
@@ -6104,7 +6166,7 @@ void DeliverUseSkill(CGameMode& mode, u32 sourceGid, u32 targetGid, int skillId,
     if (success && skillId == 361 && target != nullptr) {
         target->BeginLocalAssumptioAura(rawLevel);
     }
-    if (success) {
+    if (success && !modern_skill::result(source,target,skillId,rawLevel)) {
         ApplyUseSkillEffects(mode, source, target, skillId, rawLevel, sourceGid, targetGid);
     }
 }
@@ -6223,17 +6285,21 @@ void HandleSkillUnitSet(CGameMode& mode, const PacketView& packet)
 
     const u32 unitAid = ReadLE32(packet.data + 2);
     u8 visible = packet.data[15];
+    // OM 0x011f extension. Plain visibility bytes never imply a high bit.
+    const bool wide = visible == 0x81 && packet.data[14] < 45;
+    if (wide) visible = 1;
     if (unitAid == 0 || visible > 1) {
         return;
     }
     const u32 creatorAid = ReadLE32(packet.data + 6);
     const int cellX = static_cast<int>(static_cast<int16_t>(ReadLE16(packet.data + 10)));
     const int cellY = static_cast<int>(static_cast<int16_t>(ReadLE16(packet.data + 12)));
-    const int job = packet.data[14];
-    if (visible) {
-        RememberVisibleTrap(mode, unitAid, creatorAid, visible);
-    } else {
-        mode.m_visibleTrapList.remove(unitAid);
+    const int job = packet.data[14] + (wide ? 256 : 0);
+    // Repeated modern stand packets refresh a field. Legacy trap tracking
+    // toggles visibility on a second remote packet, which would hide it.
+    if (!modern_skill::unitVisual(job)) {
+        if (visible) RememberVisibleTrap(mode, unitAid, creatorAid, visible);
+        else mode.m_visibleTrapList.remove(unitAid);
     }
     PlaceSkillUnit(mode, unitAid, creatorAid, job, cellX, cellY, visible);
 }
@@ -7487,11 +7553,9 @@ void InitializeRuntimeActorDefaults(CGameActor* actor, u32 gid)
 
 bool IsLocalPlayerActor(const CGameMode& mode, u32 gid)
 {
-    if (gid == g_session.m_gid || gid == g_session.m_aid) {
-        return true;
-    }
-
-    return mode.m_world && mode.m_world->m_player && mode.m_world->m_player->m_gid == gid;
+    if (g_session.m_aid != 0) return gid == g_session.m_aid;
+    return gid != 0 && (gid == g_session.m_gid ||
+        (mode.m_world && mode.m_world->m_player && mode.m_world->m_player->m_gid == gid));
 }
 
 CGameActor* FindRuntimeActorForVanish(CGameMode& mode, u32 gid)
@@ -9039,7 +9103,7 @@ CGameActor* ResolveChatSpeakerActor(CGameMode& mode, u32 actorId)
 
     if (mode.m_world && mode.m_world->m_player) {
         CGameActor* const player = mode.m_world->m_player;
-        if (actorId == player->m_gid || actorId == g_session.m_gid || actorId == g_session.m_aid) {
+        if (actorId == player->m_gid || ro::session::IsLocalMapActor(actorId)) {
             return player;
         }
     }
@@ -9047,20 +9111,6 @@ CGameActor* ResolveChatSpeakerActor(CGameMode& mode, u32 actorId)
     const auto directIt = mode.m_runtimeActors.find(actorId);
     if (directIt != mode.m_runtimeActors.end() && directIt->second) {
         return directIt->second;
-    }
-
-    if (actorId == g_session.m_aid && g_session.m_gid != 0) {
-        const auto gidIt = mode.m_runtimeActors.find(g_session.m_gid);
-        if (gidIt != mode.m_runtimeActors.end() && gidIt->second) {
-            return gidIt->second;
-        }
-    }
-
-    if (actorId == g_session.m_gid && g_session.m_aid != 0) {
-        const auto aidIt = mode.m_runtimeActors.find(g_session.m_aid);
-        if (aidIt != mode.m_runtimeActors.end() && aidIt->second) {
-            return aidIt->second;
-        }
     }
 
     return nullptr;
@@ -9776,7 +9826,7 @@ void HandleStarPlace(CGameMode& mode, const PacketView& packet)
 CPc* FindVisiblePartyActor(CGameMode& mode, const std::string& characterName)
 {
     auto matchActor = [&](CGameActor* actor) -> CPc* {
-        if (!actor || actor->m_isPc == 0 || actor->m_gid == g_session.m_gid || actor->m_gid == g_session.m_aid) {
+        if (!actor || actor->m_isPc == 0 || ro::session::IsLocalMapActor(actor->m_gid)) {
             return nullptr;
         }
 
@@ -9838,9 +9888,15 @@ void HandleGuildMemberPresence(CGameMode& mode, const PacketView& packet)
     if (g_session.m_isLogInOut != 1) return;
 
     const u32 character = ReadLE32(packet.data + 6);
-    const auto identity = mode.m_actorNameListByGID.find(character);
-    const std::string name = identity != mode.m_actorNameListByGID.end() && !identity->second.name.empty()
-        ? identity->second.name : mode.ResolveCharacterName(character);
+    // A cached map name is keyed by account and can belong to a different
+    // character on that account. Prefer the exact guild membership record.
+    const u32 account = ReadLE32(packet.data + 2);
+    const auto& members = g_session.m_guildWindow.members;
+    const auto member = std::find_if(members.begin(), members.end(), [&](const auto& entry) {
+        return entry.account == account && entry.character == character;
+    });
+    const std::string name = member != members.end() && !member->name.empty()
+        ? member->name : mode.ResolveCharacterName(character);
     if (name.empty()) return;
 
     ro::UiMessageStrings strings;
@@ -9876,7 +9932,8 @@ void HandleGuildDeparture(CGameMode& mode, const PacketView& packet)
         g_session.ClearGuildSkillItems();
         g_session.SetGuildSkillPoint(0);
         mode.m_guildPosList.clear();
-        for (const u32 id : {g_session.m_aid, g_session.m_gid}) {
+        {
+            const u32 id = ro::session::LocalMapActorId();
             mode.m_actorNameListByGID.erase(id);
             mode.m_actorNameByGIDReqTimer.erase(id);
         }
@@ -9960,7 +10017,8 @@ void HandleGuildDisbandResult(CGameMode& mode, const PacketView& packet)
         mode.m_guildPosList.clear();
         mode.m_pendingGuildWindow = {};
         CancelPendingGuildEmblemUpload(mode);
-        for (u32 id : {g_session.m_gid, g_session.m_aid}) {
+        {
+            const u32 id = ro::session::LocalMapActorId();
             if (const auto entry = mode.m_actorNameListByGID.find(id); entry != mode.m_actorNameListByGID.end()) {
                 entry->second.guildName.clear();
                 entry->second.guildTitle.clear();
@@ -10053,8 +10111,8 @@ void HandleGuildCreateAck(CGameMode& mode, const PacketView& packet)
     if (result == 0) {
         // Membership/ID comes from ZC_UPDATE_GDID, not this acknowledgement.
         // Refresh the full name reply so self-hover gets the new guild/rank.
-        mode.m_actorNameListByGID.erase(g_session.m_gid);
-        mode.m_actorNameByGIDReqTimer.erase(g_session.m_gid);
+        mode.m_actorNameListByGID.erase(ro::session::LocalMapActorId());
+        mode.m_actorNameByGIDReqTimer.erase(ro::session::LocalMapActorId());
     }
 }
 
@@ -12187,7 +12245,7 @@ void HandleActorSpriteChange(CGameMode& mode, const PacketView& packet)
     }
 
     if (billboardDirty) {
-        if (gid == g_session.m_gid || gid == g_session.m_aid) {
+        if (ro::session::IsLocalMapActor(gid)) {
             CHARACTER_INFO* info = g_session.GetMutableSelectedCharacterInfo();
             switch (type) {
             case kLookBase:
@@ -12334,7 +12392,7 @@ void HandleActorNameAck(CGameMode& mode, const PacketView& packet)
     updateEntry(mode.m_actorNameList[gid]);
 
     const NamePair& entry = mode.m_actorNameListByGID[gid];
-    if(full && (gid==g_session.m_gid || gid==g_session.m_aid)) {
+    if(full && (ro::session::IsLocalMapActor(gid))) {
         auto& guild=g_session.m_localGuild;
         if(guild.characterId!=g_session.m_gid)guild={};
         guild.characterId=g_session.m_gid;
@@ -12689,7 +12747,7 @@ void RegisterDefaultGameModePacketHandlers(CGameModePacketRouter& router)
     router.Register(0x0181, HandleGuildRelationAck);
     router.Register(0x0152, HandleGuildEmblem);
     for(u16 id:{0x0122,0x0123,0x01ef,0x0297,0x02d2,0x02e9,0x0124,0x01c5,0x0125,0x012c,
-        0x012d,0x0131,0x0132,0x0133,0x0135,0x0136,0x0137,0x0138,
+        0x012d,0x0131,0x0132,0x0814,0x0816,0x0133,0x0135,0x0136,0x0137,0x0138,
         0x00e5,0x01f4,0x00e7,0x01f5,0x00e9,0x00ea,0x00ec,0x00ee,0x00f0,0x00f1,
         0x016a,0x0240,0x0242,0x0245,0x0249,0x024a,0x0255,0x0257,0x0260,0x0274,0x02d7})
         router.Register(id,[](CGameMode& mode,const PacketView& packet){ro::commerce::Receive(mode,packet);});
@@ -12750,6 +12808,7 @@ void RegisterDefaultGameModePacketHandlers(CGameModePacketRouter& router)
     router.Register(0x01D7, HandleActorSpriteChange);
     RegisterHandlerIfValid(router, receiveProfile.skillDamageNotifyExtended, HandleSkillDamageNotify);
     router.Register(0x01E1, HandleSpirits2);
+    router.Register(0x08CF, HandleSpiritCharms);
     RegisterHandlerIfValid(router, receiveProfile.notifyEffectDirect, HandleNotifyEffect2);
     router.Register(0x0201, HandleFriendsList);
     router.Register(0x0205, HandleDivorceNotice);
@@ -12806,8 +12865,6 @@ void RegisterDefaultGameModePacketHandlers(CGameModePacketRouter& router)
     router.Register(0x0196, HandlePacket0196);
     router.Register(0x043F, HandlePacket043F);
     router.Register(0x028A, HandleNpcShowEfstUpdate);
-    router.Register(0x0814, HandleIgnorePacket);
-    router.Register(0x0816, HandleIgnorePacket);
     if (receiveProfile.id == ro::net::PacketVersionId::PacketVer23) {
         router.Register(0x081D, HandleElementalInfo);
     }

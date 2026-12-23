@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
+#include <memory>
 #include <cstring>
 
 namespace {
@@ -44,13 +46,58 @@ bool ReadU8(const unsigned char* buffer, size_t size, size_t* offset, u8* outVal
 
 bool ReadI32(const unsigned char* buffer, size_t size, size_t* offset, int* outValue)
 {
-    if (!offset || !outValue || *offset + sizeof(int) > size) {
+    if (!offset || !outValue || *offset > size || size - *offset < sizeof(int)) {
         return false;
     }
 
     std::memcpy(outValue, buffer + *offset, sizeof(int));
     *offset += sizeof(int);
     return true;
+}
+
+// Validate the full span before allocating, even when a misaligned count
+// looks positive (e.g. the first four bytes of the next node's name).
+bool ReadCount(const unsigned char* buffer, size_t size, size_t* offset, int* count, size_t stride)
+{
+    return ReadI32(buffer, size, offset, count) && *count >= 0
+        && static_cast<size_t>(*count) <= (size - *offset) / stride;
+}
+
+// Some 1.5 exporters write only rotation keys per node. Check every node
+// boundary and the global track and volume tables before allocating.
+bool HasRotationOnlyNodes(const unsigned char* buffer, size_t size, size_t offset, int nodes)
+{
+    auto skipArray = [&](size_t stride) {
+        int count;
+        if (!ReadCount(buffer, size, &offset, &count, stride)) return false;
+        offset += static_cast<size_t>(count) * stride;
+        return true;
+    };
+    size_t rotationStart = offset;
+    constexpr size_t transform = sizeof(offsetMatrix34) + 10 * sizeof(float);
+    for (int i = 0; i < nodes; ++i) {
+        if (size - offset < 80) return false;
+        offset += 80; // node and parent names
+        if (!skipArray(sizeof(int)) || size - offset < transform) return false;
+        offset += transform;
+        if (!skipArray(sizeof(vector3d)) || !skipArray(sizeof(tvertex3d)) ||
+            !skipArray(sizeof(face3d))) return false;
+        rotationStart = offset;
+        if (!skipArray(sizeof(rotKeyframe))) return false;
+    }
+    const size_t globalTrack = offset;
+    if (!skipArray(20) || !skipArray(40)) return false;
+    // A single extended node with no position or scale samples looks like
+    // an empty rotation track followed by global scales and a padding word.
+    // Prefer the original extended layout when both interpretations fit.
+    if (nodes == 1 && globalTrack == rotationStart + 4 && size - offset == 4) {
+        size_t probe = globalTrack;
+        int keys;
+        if (ReadCount(buffer, size, &probe, &keys, sizeof(rotKeyframe)) && keys > 0 &&
+            size - probe == size_t(keys) * sizeof(rotKeyframe) + 8) return false;
+    }
+    int padding;
+    return offset == size || (size - offset == 4 && ReadI32(buffer, size, &offset, &padding) && padding == 0);
 }
 
 bool ReadF32(const unsigned char* buffer, size_t size, size_t* offset, float* outValue)
@@ -78,6 +125,7 @@ bool ReadBytes(const unsigned char* buffer, size_t size, size_t* offset, void* o
 std::string ReadFixedString(const unsigned char* buffer, size_t size, size_t* offset, size_t fieldLength)
 {
     if (!offset || *offset + fieldLength > size) {
+        if (offset) *offset = size + 1;
         return std::string();
     }
 
@@ -134,6 +182,220 @@ vector3d TransformPoint(const offsetMatrix34& matrix, const vector3d& point)
     };
 }
 
+// RSM2 uses frame numbers, variable-length strings and size-prefixed faces.
+// Convert authored time once to the actor clock's 6000 units per second.
+struct ModelReader {
+    const u8* data;
+    size_t size;
+    size_t pos;
+    float fps = 0;
+
+    bool count(int& value, size_t stride) { return ReadCount(data, size, &pos, &value, stride); }
+
+    template<class T> bool read(T& value) {
+        return ReadBytes(data, size, &pos, &value, sizeof(value));
+    }
+
+    bool string(std::string& value) {
+        int n;
+        if (!count(n, 1)) return false;
+        value = ReadFixedString(data, size, &pos, n);
+        return true;
+    }
+
+    template<class T> bool array(std::vector<T>& values, int& n) {
+        if (!count(n, sizeof(T))) return false;
+        values.resize(n);
+        return !n || ReadBytes(data, size, &pos, values.data(), n * sizeof(T));
+    }
+
+    bool time(int& frame, bool preRoll = false) const {
+        const double ticks = frame * 6000.0 / fps;
+        if (!(ticks >= (preRoll ? -6000 : 0) && ticks <= (std::numeric_limits<int>::max)())) return false;
+        frame = int(std::round(ticks));
+        return true;
+    }
+
+    bool tracks(C3dNodeRes& node, bool localTextures) {
+        int n, extra;
+        if (!count(n, 20)) return false;
+        for (int i = 0; i < n; ++i) {
+            scaleKeyframe key{};
+            if (!read(key.frame) || !time(key.frame) || !read(key.sx) || !read(key.sy) ||
+                !read(key.sz) || !read(extra)) return false;
+            node.scaleanim.m_animdata.push_back(key);
+        }
+        auto& rotation = node.rotanim.m_animdata;
+        if (!array(rotation, n)) return false;
+        for (auto& key : rotation) if (!time(key.frame)) return false;
+        if (n && rotation.front().frame > 0) rotation.insert(rotation.begin(), rotKeyframe{0,0,0,0,1});
+        if (!count(n, 20)) return false;
+        for (int i = 0; i < n; ++i) {
+            posKeyframe key;
+            if (!read(key) || !time(key.frame) || !read(extra)) return false;
+            node.posanim.m_animdata.push_back(key);
+        }
+        if (!localTextures) return true;
+        if (!count(n, 8)) return false;
+        for (int i = 0; i < n; ++i) {
+            int slot, channels;
+            if (!read(slot) || size_t(slot) >= node.textureIndices.size() || !count(channels, 8)) return false;
+            for (int j = 0; j < channels; ++j) {
+                TextureTrack track{};
+                track.slot = slot;
+                int keys;
+                if (!read(track.channel) || track.channel < 0 || track.channel > 4 ||
+                    !array(track.keys, keys)) return false;
+                for (auto& key : track.keys) if (!time(key.frame, true) || !std::isfinite(key.value)) return false;
+                if (keys) node.textureTracks.push_back(std::move(track));
+            }
+        }
+        return true;
+    }
+
+    bool mesh(C3dNodeRes& node, C3dModelRes& model, int minor) {
+        const bool localTextures = minor == 3;
+        int slots;
+        if (!string(node.name) || !string(node.parentname) || !count(slots, 4)) return false;
+        for (int i = 0; i < slots; ++i) {
+            int index;
+            if (localTextures) {
+                index = int(model.m_materialNames.size());
+                if (!string(model.m_materialNames.emplace_back())) return false;
+            } else if (!read(index) || size_t(index) >= model.m_materialNames.size()) return false;
+            node.textureIndices.push_back(index);
+        }
+        node.mesh = new C3dMesh();
+        auto& m = *node.mesh;
+        if (!read(node.basis) || !read(node.pos) || !array(m.m_vert, m.m_numVert) ||
+            !array(m.m_tvert, m.m_numTVert) || !count(m.m_numFace, minor == 1 ? 24 : 28)) return false;
+        m.m_face.resize(m.m_numFace);
+        std::vector<std::pair<size_t,int>> extraGroups;
+        for (auto& face : m.m_face) {
+            // RSM 2.1 has one smoothing group and no face length prefix.
+            int length = 24;
+            if ((minor >= 2 && !count(length, 1)) || length < 24 || length % 4 || !read(face) ||
+                face.meshMtlId >= slots) return false;
+            for (int i = 0; i < 3; ++i)
+                if (face.vertindex[i] >= m.m_numVert || face.tvertindex[i] >= m.m_numTVert) return false;
+            for (int bytes = 24; bytes < length; bytes += 4) {
+                int group;
+                if (!read(group)) return false;
+                extraGroups.emplace_back(&face - m.m_face.data(), group);
+            }
+        }
+        if (!tracks(node, localTextures)) return false;
+        m.UpdateNormal();
+        if (model.m_shadeType == 2 && !extraGroups.empty()) {
+            // Faces spanning smoothing groups also contribute their normal
+            // to neighbouring vertices in each additional group.
+            std::map<std::pair<int,u16>, vector3d> sums;
+            const auto contribute = [&](size_t i, int group) {
+                const auto& normal = m.m_faceNormal[i];
+                for (auto v : m.m_face[i].vertindex) {
+                    auto& sum = sums[{group,v}];
+                    sum.x += normal.x;
+                    sum.y += normal.y;
+                    sum.z += normal.z;
+                }
+            };
+            for (size_t i = 0; i < m.m_face.size(); ++i) contribute(i, m.m_face[i].smoothGroup);
+            for (auto [i, group] : extraGroups) contribute(i, group);
+            for (size_t i = 0; i < m.m_face.size(); ++i) {
+                const auto& face = m.m_face[i];
+                for (int j = 0; j < 3; ++j) {
+                    auto normal = sums[{face.smoothGroup,face.vertindex[j]}];
+                    NormalizeVector(&normal);
+                    m.m_vertNormal[i*3+j] = normal;
+                }
+            }
+        }
+        return true;
+    }
+};
+
+// The bind pose is stored in model space. Convert it once to parent space
+// for the existing row-vector scene graph. Animation keys are already local.
+bool Localize(C3dNodeRes& node)
+{
+    if (node.parent) {
+        const auto& p = *node.parent;
+        const auto& b = p.basis;
+        const auto dot = [](vector3d a, vector3d b) { return a.x*b.x + a.y*b.y + a.z*b.z; };
+        const auto x = Cross(b[1], b[2]), y = Cross(b[2], b[0]), z = Cross(b[0], b[1]);
+        const float det = dot(b[0], x);
+        if (!std::isfinite(det) || std::abs(det) < 1e-12f) return false;
+        const auto local = [&](vector3d v) {
+            return vector3d{dot(v,x)/det, dot(v,y)/det, dot(v,z)/det};
+        };
+        for (auto& axis : node.basis) axis = local(axis);
+        const auto offset = local({node.pos[0]-p.pos[0], node.pos[1]-p.pos[1], node.pos[2]-p.pos[2]});
+        node.pos[0] = offset.x;
+        node.pos[1] = offset.y;
+        node.pos[2] = offset.z;
+    }
+    auto& positions = node.posanim.m_animdata;
+    if (!positions.empty() && positions.front().frame > 0)
+        positions.insert(positions.begin(), posKeyframe{0,node.pos[0],node.pos[1],node.pos[2]});
+    auto& scales = node.scaleanim.m_animdata;
+    if (!scales.empty() && scales.front().frame > 0)
+        scales.insert(scales.begin(), scaleKeyframe{0,1,1,1,0,0,0,0});
+    return true;
+}
+
+bool LoadModern(C3dModelRes& model, ModelReader& r, int minor)
+{
+    int n;
+    if (!r.read(model.m_alpha) || !r.read(r.fps) || !(r.fps > 0 && r.fps <= 1000) ||
+        !r.time(model.m_animLen)) return false;
+    if (minor < 3) {
+        if (!r.count(n, 4)) return false;
+        for (int i = 0; i < n; ++i)
+            if (!r.string(model.m_materialNames.emplace_back())) return false;
+    }
+    if (!r.count(n, 4)) return false;
+    for (int i = 0; i < n; ++i)
+        if (!r.string(model.m_rootObjList.emplace_back())) return false;
+    if (!r.count(n, 84) || !n) return false;
+    std::map<std::string,C3dNodeRes*> byName;
+    for (int i = 0; i < n; ++i) {
+        auto node = std::make_unique<C3dNodeRes>();
+        node->scene = &model;
+        node->alpha = model.m_alpha;
+        if (!r.mesh(*node, model, minor)) return false;
+        // A child can share its parent's name. Keep the first definition.
+        byName.emplace(node->name, node.get());
+        model.m_meshList.emplace(node->name, node->mesh);
+        model.m_objectList.push_back(node.release());
+    }
+    model.m_numMaterials = int(model.m_materialNames.size());
+    std::vector<C3dNodeRes*> order;
+    for (auto* node : model.m_objectList) {
+        if (node->parentname.empty()) order.push_back(node);
+        else {
+            auto parent = byName.find(node->parentname);
+            if (parent == byName.end()) return false;
+            node->parent = parent->second;
+            node->parent->child.push_back(node);
+        }
+    }
+    const size_t roots = order.size();
+    for (size_t i = 0; i < order.size(); ++i)
+        order.insert(order.end(), order[i]->child.begin(), order[i]->child.end());
+    if (order.size() != model.m_objectList.size()) return false; // cyclic graph
+    for (auto it = order.rbegin(); it != order.rend(); ++it)
+        if (!Localize(**it)) return false;
+    // One scene root keeps all independent branches in the actor and converts
+    // the authored up direction into the client's downward-positive world.
+    auto root = std::make_unique<C3dNodeRes>();
+    root->scene = &model;
+    root->scale[1] = -1;
+    root->child.assign(order.begin(), order.begin() + roots);
+    model.m_objectList.push_front(root.release());
+    model.m_rsm2 = true;
+    return true;
+}
+
 } // namespace
 
 void C3dPosAnim::Reset()
@@ -146,7 +408,7 @@ bool C3dPosAnim::LoadFromBuffer(const unsigned char* buffer, size_t size, size_t
     Reset();
 
     int count = 0;
-    if (!ReadI32(buffer, size, offset, &count) || count < 0) {
+    if (!ReadCount(buffer, size, offset, &count, sizeof(posKeyframe))) {
         return false;
     }
 
@@ -168,7 +430,7 @@ bool C3dRotAnim::LoadFromBuffer(const unsigned char* buffer, size_t size, size_t
     Reset();
 
     int count = 0;
-    if (!ReadI32(buffer, size, offset, &count) || count < 0) {
+    if (!ReadCount(buffer, size, offset, &count, sizeof(rotKeyframe))) {
         return false;
     }
 
@@ -190,7 +452,7 @@ bool C3dScaleAnim::LoadFromBuffer(const unsigned char* buffer, size_t size, size
     Reset();
 
     int count = 0;
-    if (!ReadI32(buffer, size, offset, &count) || count < 0) {
+    if (!ReadCount(buffer, size, offset, &count, sizeof(scaleKeyframe))) {
         return false;
     }
 
@@ -327,6 +589,7 @@ void C3dNodeRes::Reset()
 {
     child.clear();
     textureIndices.clear();
+    textureTracks.clear();
     posanim.Reset();
     rotanim.Reset();
     scaleanim.Reset();
@@ -366,7 +629,8 @@ bool C3dModelRes::LoadFromBuffer(const char* fName, const unsigned char* buffer,
         return false;
     }
 
-    if (verMajor != 1 || verMinor > 5) {
+    const bool modern = verMajor == 2 && verMinor >= 1 && verMinor <= 3;
+    if (!modern && (verMajor != 1 || verMinor > 5)) {
         return false;
     }
 
@@ -375,6 +639,66 @@ bool C3dModelRes::LoadFromBuffer(const char* fName, const unsigned char* buffer,
         return false;
     }
 
+    if (modern) {
+        ModelReader reader{buffer, size_t(size), offset};
+        if (!LoadModern(*this, reader, verMinor)) {
+            Reset();
+            return false;
+        }
+        offset = reader.pos;
+    } else {
+        if (!LoadClassic(buffer, size, offset, verMinor)) return false;
+    }
+
+    int numVol = 0;
+    if (!(modern && offset == size_t(size)) &&
+        !ReadCount(buffer, size, &offset, &numVol, modern || verMinor >= 3 ? 40 : 36)) {
+        return false;
+    }
+
+    if (!modern && verMinor == 2) {
+        for (int volumeIndex = 0; volumeIndex < numVol; ++volumeIndex) {
+            CVolumeBox* volume = new CVolumeBox();
+            volume->flag = 0;
+            if (!ReadBytes(buffer, static_cast<size_t>(size), &offset, &volume->m_size, sizeof(vector3d))
+                || !ReadBytes(buffer, static_cast<size_t>(size), &offset, &volume->m_pos, sizeof(vector3d))
+                || !ReadBytes(buffer, static_cast<size_t>(size), &offset, &volume->m_rot, sizeof(vector3d))) {
+                delete volume;
+                return false;
+            }
+            m_volumeBoxList.push_back(volume);
+        }
+    } else if (modern || verMinor >= 3) {
+        for (int volumeIndex = 0; volumeIndex < numVol; ++volumeIndex) {
+            CVolumeBox* volume = new CVolumeBox();
+            if (!ReadBytes(buffer, static_cast<size_t>(size), &offset, &volume->m_size, sizeof(vector3d))
+                || !ReadBytes(buffer, static_cast<size_t>(size), &offset, &volume->m_pos, sizeof(vector3d))
+                || !ReadBytes(buffer, static_cast<size_t>(size), &offset, &volume->m_rot, sizeof(vector3d))
+                || !ReadI32(buffer, static_cast<size_t>(size), &offset, &volume->flag)) {
+                delete volume;
+                return false;
+            }
+            if (volume->flag == 0) {
+                volume->m_size.x += 3.0f;
+                volume->m_size.z += 3.0f;
+            }
+            m_volumeBoxList.push_back(volume);
+        }
+    }
+
+    if (modern && offset != size_t(size)) return false;
+    std::memset(name, 0, sizeof(name));
+    if (fName && *fName) {
+        const char* baseName = std::strrchr(fName, '\\');
+        baseName = baseName ? baseName + 1 : fName;
+        std::strncpy(name, baseName, sizeof(name) - 1);
+    }
+
+    return true;
+}
+
+bool C3dModelRes::LoadClassic(const u8* buffer, int size, size_t& offset, u8 verMinor)
+{
     if (verMinor < 4) {
         m_alpha = 0xFF;
     } else if (!ReadU8(buffer, static_cast<size_t>(size), &offset, &m_alpha)) {
@@ -386,7 +710,7 @@ bool C3dModelRes::LoadFromBuffer(const char* fName, const unsigned char* buffer,
         return false;
     }
 
-    if (!ReadI32(buffer, static_cast<size_t>(size), &offset, &m_numMaterials) || m_numMaterials < 0) {
+    if (!ReadCount(buffer, size, &offset, &m_numMaterials, 40)) {
         return false;
     }
 
@@ -404,10 +728,11 @@ bool C3dModelRes::LoadFromBuffer(const char* fName, const unsigned char* buffer,
     }
 
     int numNodes = 0;
-    if (!ReadI32(buffer, static_cast<size_t>(size), &offset, &numNodes) || numNodes < 0) {
+    if (!ReadCount(buffer, size, &offset, &numNodes, 80)) {
         return false;
     }
 
+    const bool extendedTracks = verMinor >= 5 && !HasRotationOnlyNodes(buffer, size, offset, numNodes);
     for (int nodeIndex = 0; nodeIndex < numNodes; ++nodeIndex) {
         C3dNodeRes* node = new C3dNodeRes();
         node->scene = this;
@@ -420,7 +745,7 @@ bool C3dModelRes::LoadFromBuffer(const char* fName, const unsigned char* buffer,
         }
 
         int numTexture = 0;
-        if (!ReadI32(buffer, static_cast<size_t>(size), &offset, &numTexture) || numTexture < 0) {
+        if (!ReadCount(buffer, size, &offset, &numTexture, sizeof(int))) {
             delete node;
             return false;
         }
@@ -443,7 +768,7 @@ bool C3dModelRes::LoadFromBuffer(const char* fName, const unsigned char* buffer,
         }
 
         node->mesh = new C3dMesh();
-        if (!ReadI32(buffer, static_cast<size_t>(size), &offset, &node->mesh->m_numVert) || node->mesh->m_numVert < 0) {
+        if (!ReadCount(buffer, size, &offset, &node->mesh->m_numVert, sizeof(vector3d))) {
             delete node;
             return false;
         }
@@ -457,7 +782,7 @@ bool C3dModelRes::LoadFromBuffer(const char* fName, const unsigned char* buffer,
             vertex = TransformPoint(offsetTM, vertex);
         }
 
-        if (!ReadI32(buffer, static_cast<size_t>(size), &offset, &node->mesh->m_numTVert) || node->mesh->m_numTVert < 0) {
+        if (!ReadCount(buffer, size, &offset, &node->mesh->m_numTVert, verMinor == 1 ? sizeof(texCoor) : sizeof(tvertex3d))) {
             delete node;
             return false;
         }
@@ -480,7 +805,7 @@ bool C3dModelRes::LoadFromBuffer(const char* fName, const unsigned char* buffer,
             return false;
         }
 
-        if (!ReadI32(buffer, static_cast<size_t>(size), &offset, &node->mesh->m_numFace) || node->mesh->m_numFace < 0) {
+        if (!ReadCount(buffer, size, &offset, &node->mesh->m_numFace, verMinor == 1 ? sizeof(face3d_v11) : sizeof(face3d))) {
             delete node;
             return false;
         }
@@ -516,7 +841,7 @@ bool C3dModelRes::LoadFromBuffer(const char* fName, const unsigned char* buffer,
         });
         node->mesh->UpdateNormal();
 
-        if (verMinor >= 5 && !node->posanim.LoadFromBuffer(buffer, static_cast<size_t>(size), &offset)) {
+        if (extendedTracks && !node->posanim.LoadFromBuffer(buffer, static_cast<size_t>(size), &offset)) {
             delete node;
             return false;
         }
@@ -524,7 +849,7 @@ bool C3dModelRes::LoadFromBuffer(const char* fName, const unsigned char* buffer,
             delete node;
             return false;
         }
-        if (verMinor >= 5 && !node->scaleanim.LoadFromBuffer(buffer, static_cast<size_t>(size), &offset)) {
+        if (extendedTracks && !node->scaleanim.LoadFromBuffer(buffer, static_cast<size_t>(size), &offset)) {
             delete node;
             return false;
         }
@@ -533,9 +858,42 @@ bool C3dModelRes::LoadFromBuffer(const char* fName, const unsigned char* buffer,
         m_objectList.push_back(node);
     }
 
+    if (verMinor == 5 && !extendedTracks) {
+        int count;
+        if (!ReadCount(buffer, size, &offset, &count, 20)) return false;
+        auto* root = FindNode(mainNode.c_str());
+        if (!root && !m_objectList.empty()) root = m_objectList.front();
+        for (int i = 0; i < count; ++i) {
+            scaleKeyframe key{};
+            if (!ReadBytes(buffer, size, &offset, &key.frame, 4)
+                || !ReadF32(buffer, size, &offset, &key.sx)
+                || !ReadF32(buffer, size, &offset, &key.sy)
+                || !ReadF32(buffer, size, &offset, &key.sz)) return false;
+            offset += 4;
+            if (root) root->scaleanim.m_animdata.push_back(key);
+        }
+    }
     if (verMinor < 5) {
         C3dNodeRes* rootNode = FindNode(mainNode.c_str());
-        if (rootNode && !rootNode->posanim.LoadFromBuffer(buffer, static_cast<size_t>(size), &offset)) {
+        // Some 1.4 exporters append a fourth word to each XYZ sample.
+        // Only select that layout when the complete volume table also fits.
+        size_t probe = offset;
+        int keys, volumes;
+        bool padded = false;
+        if (verMinor == 4 && ReadCount(buffer, size, &probe, &keys, 20) && keys) {
+            probe += size_t(keys) * 20;
+            padded = ReadCount(buffer, size, &probe, &volumes, 40) &&
+                     size_t(size) - probe == size_t(volumes) * 40;
+        }
+        if (padded) {
+            offset += 4;
+            for (int i = 0; i < keys; ++i) {
+                posKeyframe key;
+                if (!ReadBytes(buffer, size, &offset, &key, sizeof(key))) return false;
+                offset += 4;
+                if (rootNode) rootNode->posanim.m_animdata.push_back(key);
+            }
+        } else if (rootNode && !rootNode->posanim.LoadFromBuffer(buffer, size, &offset)) {
             return false;
         }
     }
@@ -553,49 +911,6 @@ bool C3dModelRes::LoadFromBuffer(const char* fName, const unsigned char* buffer,
     if (!mainNode.empty()) {
         m_rootObjList.push_back(mainNode);
     }
-
-    int numVol = 0;
-    if (!ReadI32(buffer, static_cast<size_t>(size), &offset, &numVol) || numVol < 0) {
-        return false;
-    }
-
-    if (verMinor == 2) {
-        for (int volumeIndex = 0; volumeIndex < numVol; ++volumeIndex) {
-            CVolumeBox* volume = new CVolumeBox();
-            volume->flag = 0;
-            if (!ReadBytes(buffer, static_cast<size_t>(size), &offset, &volume->m_size, sizeof(vector3d))
-                || !ReadBytes(buffer, static_cast<size_t>(size), &offset, &volume->m_pos, sizeof(vector3d))
-                || !ReadBytes(buffer, static_cast<size_t>(size), &offset, &volume->m_rot, sizeof(vector3d))) {
-                delete volume;
-                return false;
-            }
-            m_volumeBoxList.push_back(volume);
-        }
-    } else if (verMinor >= 3) {
-        for (int volumeIndex = 0; volumeIndex < numVol; ++volumeIndex) {
-            CVolumeBox* volume = new CVolumeBox();
-            if (!ReadBytes(buffer, static_cast<size_t>(size), &offset, &volume->m_size, sizeof(vector3d))
-                || !ReadBytes(buffer, static_cast<size_t>(size), &offset, &volume->m_pos, sizeof(vector3d))
-                || !ReadBytes(buffer, static_cast<size_t>(size), &offset, &volume->m_rot, sizeof(vector3d))
-                || !ReadI32(buffer, static_cast<size_t>(size), &offset, &volume->flag)) {
-                delete volume;
-                return false;
-            }
-            if (volume->flag == 0) {
-                volume->m_size.x += 3.0f;
-                volume->m_size.z += 3.0f;
-            }
-            m_volumeBoxList.push_back(volume);
-        }
-    }
-
-    std::memset(name, 0, sizeof(name));
-    if (fName && *fName) {
-        const char* baseName = std::strrchr(fName, '\\');
-        baseName = baseName ? baseName + 1 : fName;
-        std::strncpy(name, baseName, sizeof(name) - 1);
-    }
-
     return true;
 }
 
@@ -619,6 +934,7 @@ void C3dModelRes::Reset()
     m_rootObjList.clear();
     m_meshList.clear();
     m_materialNames.clear();
+    m_rsm2 = false;
     m_numMaterials = 0;
     m_shadeType = 0;
     m_animLen = 0;

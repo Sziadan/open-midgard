@@ -209,8 +209,16 @@ bool C3dWorldRes::LoadFromBuffer(const char* fName, const unsigned char* buffer,
         return FailWorldLoad(fName, "version", offset, size, m_verMajor, m_verMinor);
     }
 
-    if (m_verMajor > 2 || (m_verMajor == 2 && m_verMinor > 1)) {
+    if (m_verMajor > 2 || (m_verMajor == 2 && m_verMinor > 8)) {
         return FailWorldLoad(fName, "unsupported_version", offset, size, m_verMajor, m_verMinor);
+    }
+
+    const bool groundWater = WorldVersionAtLeast(m_verMajor, m_verMinor, 2, 6);
+    int build = 0;
+    u8 flags = 0;
+    if ((WorldVersionAtLeast(m_verMajor, m_verMinor, 2, 5) && !ReadI32(buffer, size, &offset, &build))
+        || (WorldVersionAtLeast(m_verMajor, m_verMinor, 2, 2) && !ReadU8(buffer, size, &offset, &flags))) {
+        return FailWorldLoad(fName, "build", offset, size, m_verMajor, m_verMinor);
     }
 
     const std::string ignoredIniFile = ReadFixedString(buffer, static_cast<size_t>(size), &offset, 40);
@@ -237,12 +245,12 @@ bool C3dWorldRes::LoadFromBuffer(const char* fName, const unsigned char* buffer,
         return FailWorldLoad(fName, "scr_file", offset, size, m_verMajor, m_verMinor);
     }
 
-    if (WorldVersionAtLeast(m_verMajor, m_verMinor, 1, 3)
+    if (!groundWater && WorldVersionAtLeast(m_verMajor, m_verMinor, 1, 3)
         && !ReadF32(buffer, static_cast<size_t>(size), &offset, &m_waterLevel)) {
         return FailWorldLoad(fName, "water_level", offset, size, m_verMajor, m_verMinor);
     }
 
-    if (WorldVersionAtLeast(m_verMajor, m_verMinor, 1, 8)) {
+    if (!groundWater && WorldVersionAtLeast(m_verMajor, m_verMinor, 1, 8)) {
         if (!ReadI32(buffer, static_cast<size_t>(size), &offset, &m_waterType)
             || !ReadF32(buffer, static_cast<size_t>(size), &offset, &m_waveHeight)
             || !ReadF32(buffer, static_cast<size_t>(size), &offset, &m_waveSpeed)
@@ -251,7 +259,7 @@ bool C3dWorldRes::LoadFromBuffer(const char* fName, const unsigned char* buffer,
         }
     }
 
-    if (WorldVersionAtLeast(m_verMajor, m_verMinor, 1, 9)
+    if (!groundWater && WorldVersionAtLeast(m_verMajor, m_verMinor, 1, 9)
         && !ReadI32(buffer, static_cast<size_t>(size), &offset, &m_waterAnimSpeed)) {
         return FailWorldLoad(fName, "water_anim", offset, size, m_verMajor, m_verMinor);
     }
@@ -284,6 +292,14 @@ bool C3dWorldRes::LoadFromBuffer(const char* fName, const unsigned char* buffer,
         }
     }
 
+    if (WorldVersionAtLeast(m_verMajor, m_verMinor, 2, 7) && build >= 221) {
+        int count;
+        if (!ReadI32(buffer, size, &offset, &count) || count < 0 ||
+            static_cast<size_t>(count) > (size - offset) / 4) {
+            return FailWorldLoad(fName, "object_indices", offset, size, m_verMajor, m_verMinor);
+        }
+        offset += size_t(count) * 4;
+    }
     int objectCount = 0;
     if (!ReadI32(buffer, static_cast<size_t>(size), &offset, &objectCount) || objectCount < 0) {
         return FailWorldLoad(fName, "object_count", offset, size, m_verMajor, m_verMinor);
@@ -314,11 +330,19 @@ bool C3dWorldRes::LoadFromBuffer(const char* fName, const unsigned char* buffer,
                 }
             }
 
-            if (!ReadBytes(buffer, static_cast<size_t>(size), &offset, actor->modelName, kActorTailSize)) {
+            int extra;
+            if ((groundWater && build >= 186 && !ReadU8(buffer, size, &offset, &flags))
+                || (WorldVersionAtLeast(m_verMajor, m_verMinor, 2, 7) && !ReadI32(buffer, size, &offset, &extra))
+                // 2.8 adds a placement flag before the fixed model record.
+                || (WorldVersionAtLeast(m_verMajor, m_verMinor, 2, 8) && !ReadU8(buffer, size, &offset, &flags))
+                || !ReadBytes(buffer, size, &offset, actor->modelName, kActorTailSize)) {
                 delete actor;
                 return FailWorldLoad(fName, "actor_tail", offset, size, m_verMajor, m_verMinor);
             }
 
+            actor->name[sizeof(actor->name)-1] = '\0';
+            actor->modelName[sizeof(actor->modelName)-1] = '\0';
+            actor->nodeName[sizeof(actor->nodeName)-1] = '\0';
             actor->animType = animType;
             actor->blockType = blockType;
             actor->animSpeed = animSpeed;

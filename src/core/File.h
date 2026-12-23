@@ -66,8 +66,8 @@ public:
     CMemFile() = default;
     virtual ~CMemFile() = default;
 
-    virtual u32   size() = 0;
-    virtual const u8* read(u32 offset, u32 len) = 0;
+    virtual u64   size() = 0;
+    virtual const u8* read(u64 offset, u64 len) = 0;
 };
 
 class CMemMapFile : public CMemFile
@@ -75,10 +75,12 @@ class CMemMapFile : public CMemFile
     friend class AssetReadAhead;
 public:
     CMemMapFile();
+    CMemMapFile(const CMemMapFile&) = delete;
+    CMemMapFile& operator=(const CMemMapFile&) = delete;
     virtual ~CMemMapFile() override;
 
-    u32   size() override;
-    const u8* read(u32 offset, u32 len) override;
+    u64   size() override;
+    const u8* read(u64 offset, u64 len) override;
 
     bool open(const char* fileName);
     void close();
@@ -86,13 +88,12 @@ public:
 protected:
     void* m_hFile = nullptr;
     void* m_hFileMap = nullptr;
-    u32   m_dwFileSize = 0;
-    u32   m_dwOpenOffset = 0;
-    u32   m_dwOpenSize = 0;
+    u64   m_dwFileSize = 0;
+    u64   m_dwOpenOffset = 0;
+    u64   m_dwOpenSize = 0;
     u32   m_dwFileMappingSize = 0;
     u32   m_dwAllocationGranularity = 0;
     const u8* m_pFile = nullptr;
-    std::vector<u8> m_pFileBuf;
 };
 
 //===========================================================================
@@ -111,11 +112,15 @@ public:
     // Reads a file into a buffer. Returns the buffer (must be free'd by caller).
     // `outSize` is populated with the read byte count.
     unsigned char* GetData(const char* fileName, int* outSize);
+    // Paired data tables must come from the same base archive, never
+    // mixed with loose files or overlays. Returns an empty vector on miss.
+    std::vector<unsigned char> ReadModernBaseTable(const char* fileName);
     void CollectDataNamesByExtension(const char* ext, std::vector<std::string>& out);
     void* GetObj(const char* fileName, int* outSize) { return GetData(fileName, outSize); }
 
 private:
     friend class AssetReadAhead;
+    CGPak* m_baseArchive = nullptr; // non-owning, held in m_pakList
     std::list<std::pair<CMemFile*, CGPak*>> m_pakList;
 };
 

@@ -27,12 +27,17 @@ def body(source: str, signature: str) -> str:
 actor_lookup = body(packet, "CGameActor* ResolveSkillPacketActor(CGameMode& mode, u32 aid)")
 compact = re.sub(r"\s+", "", actor_lookup)
 expected = ("mode.m_world==nullptr", "CGameActor*player=mode.m_world->m_player;",
-            "aid==g_session.m_aid||aid==g_session.m_gid",
+            "ro::session::IsLocalMapActor(aid)",
             "(player!=nullptr&&aid==player->m_gid)", "returnplayer;",
             "mode.m_world->GetGameActorByAID(aid)")
 positions = [compact.find(token) for token in expected]
 assert all(position >= 0 for position in positions) and positions == sorted(positions), \
-    "actor resolver must honor local AID/character/player GID aliases before non-creating world lookup"
+    "actor resolver must honor the map AID and player GID before non-creating world lookup"
+map_ids = (ROOT / "src/session/MapActorId.h").read_text(encoding="utf-8")
+assert "id != 0 && id == LocalMapActorId()" in body(map_ids, "bool IsLocalMapActor(")
+assert "g_session.m_aid != 0 ? g_session.m_aid : g_session.m_gid" in body(map_ids, "u32 LocalMapActorId(")
+assert "g_session.m_gid" not in actor_lookup
+assert "ResolveSkillPacketActor(mode," in body(packet, "void HandleSpiritCharms(")
 assert "m_runtimeActors" not in actor_lookup and "EnsureRuntimeActor" not in actor_lookup
 assert "ResolveCombatActor" not in actor_lookup
 
@@ -45,7 +50,7 @@ assert "mode.m_world ? mode.m_world->GetSkillByAID(aid) : nullptr" in unit_looku
 # The cast-cancel source check separately guards its map AID lookup.
 handlers = (
     "void HandleNotifyEffect(", "void HandleNotifyEffect2(", "void HandleNotifyEffect3(",
-    "void HandleSpirits(", "void HandleSpirits2(", "void HandleDevotionList(",
+    "void HandleSpirits(", "void HandleSpiritCharms(", "void HandleSpirits2(", "void HandleDevotionList(",
     "void HandleSound(", "void HandleComboDelay(",
     "void HandleBladeStop(", "void HandleSkillCastAck(", "void DeliverSkillUse(",
     "void HandleSkillDamageNotify(", "void HandleGroundSkillNotify(",

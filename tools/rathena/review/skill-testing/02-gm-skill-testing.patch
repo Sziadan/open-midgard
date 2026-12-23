@@ -1,0 +1,1219 @@
+diff --git a/db/import/skill_db.yml b/db/import/skill_db.yml
+--- a/db/import/skill_db.yml
++++ b/db/import/skill_db.yml
+@@ -141,3 +141,8 @@
+ Header:
+   Type: SKILL_DB
+   Version: 4
++
++Footer:
++  Imports:
++  - Path: db/import/om_skill_test.yml
++    Mode: Prerenewal
+diff --git a/src/custom/atcommand.inc b/src/custom/atcommand.inc
+--- a/src/custom/atcommand.inc
++++ b/src/custom/atcommand.inc
+@@ -17,3 +17,12 @@
+ //	clif_specialeffect(&sd->bl, EF_HEARTCASTING, AREA);
+ //	return 0;
+ //}
++
++#ifndef RENEWAL
++ACMD_FUNC(skilltest)
++{
++	if (!sd || sd->fd != fd || pc_get_group_level(sd) < 99)
++		return -1;
++	return om_skill_command(*sd, message) ? 0 : -1;
++}
++#endif
+diff --git a/src/custom/atcommand_def.inc b/src/custom/atcommand_def.inc
+--- a/src/custom/atcommand_def.inc
++++ b/src/custom/atcommand_def.inc
+@@ -9,3 +9,7 @@
+  **/
+ 
+ //ACMD_DEF(newcommand),
++
++#ifndef RENEWAL
++	ACMD_DEF(skilltest),
++#endif
+diff --git a/src/map/atcommand.cpp b/src/map/atcommand.cpp
+--- a/src/map/atcommand.cpp
++++ b/src/map/atcommand.cpp
+@@ -3799,6 +3799,10 @@
+ ACMD_FUNC(allskill)
+ {
+ 	nullpo_retr(-1, sd);
++	if (sd->om_test.job) {
++		om_skill_command(*sd,"on");
++		return 0;
++	}
+ 	pc_allskillup(sd); // all skills
+ 	sd->status.skill_point = 0; // 0 skill points
+ 	clif_updatestatus(*sd, SP_SKILLPOINT); // update
+diff --git a/src/map/chrif.cpp b/src/map/chrif.cpp
+--- a/src/map/chrif.cpp
++++ b/src/map/chrif.cpp
+@@ -280,6 +280,7 @@
+ 	nullpo_retr(-1, sd);
+ 
+ 	pc_makesavestatus(sd);
++	if (sd->testing_fourth()) sd->status.ap = sd->om_test.saved_ap;
+ 
+ 	if ( (flag&CSAVE_QUITTING) && sd->state.active) { //Store player data which is quitting
+ 		if (chrif_isconnected()) {
+diff --git a/src/map/clif.cpp b/src/map/clif.cpp
+--- a/src/map/clif.cpp
++++ b/src/map/clif.cpp
+@@ -3858,6 +3858,12 @@
+ 			break;
+ #else
+ 		case SP_AP:
++			if (sd.testing_fourth()) {
++				char msg[64];
++				snprintf(msg, sizeof(msg), "Skill test AP %u/%u", unsigned(sd.battle_status.ap), unsigned(sd.battle_status.max_ap));
++				clif_displaymessage(sd.fd, msg);
++			}
++			break;
+ 		case SP_TRAITPOINT:
+ 		case SP_MAXAP:
+ 		case SP_POW:
+diff --git a/src/map/pc.cpp b/src/map/pc.cpp
+--- a/src/map/pc.cpp
++++ b/src/map/pc.cpp
+@@ -2624,6 +2624,8 @@
+ 	return skill_point;
+ }
+ 
++#include "../custom/om_skill_test.inc"
++
+ static bool pc_grant_allskills(map_session_data *sd, bool addlv) {
+ 	if (!sd || !pc_has_permission(sd, PC_PERM_ALL_SKILL))
+ 		return false;
+@@ -2637,7 +2639,7 @@
+ 	for (const auto &skill : skill_db) {
+ 		uint16 skill_id = skill.second->nameid;
+ 
+-		if (skill_id == 0 || skill.second->inf2[INF2_ISNPC]|| skill.second->inf2[INF2_ISGUILD])
++		if (skill_id == 0 || om_fourth_skill(skill_id) || skill.second->inf2[INF2_ISNPC]|| skill.second->inf2[INF2_ISGUILD])
+ 			continue;
+ 		switch (skill_id) {
+ 			case SM_SELFPROVOKE:
+@@ -2880,6 +2882,7 @@
+ 			pc_skill(sd, skill[sd->status.sex], 10, ADDSKILL_TEMP);
+ 		}
+ 	}
++	if (sd->testing_skills()) om_grant_skills(*sd);
+ }
+ 
+ //Checks if you can learn a new skill after having leveled up a skill.
+@@ -5480,6 +5483,8 @@
+  *	4 - Like 0, except the skill will ignore skill tree (saves through job changes and resets).
+  *------------------------------------------*/
+ bool pc_skill(map_session_data* sd, uint16 skill_id, int32 level, enum e_addskill_type type) {
++	if (om_fourth_skill(skill_id) && (!sd || type != ADDSKILL_TEMP || !om_skill_allowed(*sd,skill_id)))
++		return false;
+ 	uint16 idx = 0;
+ 	nullpo_ret(sd);
+ 
+@@ -10957,6 +10962,7 @@
+ 		return false;
+ 	}
+ 
++	if (sd->om_test.job) sd->end_skill_test();
+ 	if( ( b_class&JOBL_FOURTH ) && !( sd->class_&JOBL_FOURTH ) ){
+ 		// Changing to 4th job
+ 		sd->change_level_4th = sd->status.job_level;
+diff --git a/src/map/pc.hpp b/src/map/pc.hpp
+--- a/src/map/pc.hpp
++++ b/src/map/pc.hpp
+@@ -380,6 +380,16 @@
+ 
+ class map_session_data : public block_list {
+ public:
++	// Session only. Never part of mmo_charstatus or the inter-server ABI.
++	struct {
++		uint16 job = 0;
++		uint16 trait = 0;
++		uint32 saved_ap = 0;
++	} om_test;
++	bool testing_skills() const;
++	bool testing_fourth() const;
++	void end_skill_test();
++
+ 	struct unit_data ud;
+ 	struct view_data vd;
+ 	struct status_data base_status, battle_status;
+@@ -1800,4 +1810,9 @@
+ void pc_reputation_generate();
+ #endif
+ 
++sc_type om_skill_status(block_list* src, uint16 id, sc_type normal);
++bool om_skill_allowed(const map_session_data& sd, uint16 id);
++bool om_fourth_skill(uint16 id);
++bool om_skill_command(map_session_data& sd, const char* message);
++
+ #endif /* PC_HPP */
+diff --git a/src/map/skill.cpp b/src/map/skill.cpp
+--- a/src/map/skill.cpp
++++ b/src/map/skill.cpp
+@@ -8224,13 +8224,14 @@
+  * @return true: All condition passed, false: Failed
+  */
+ bool skill_check_condition_castbegin( map_session_data& sd, uint16 skill_id, uint16 skill_lv ){
++	if (om_fourth_skill(skill_id) && !om_skill_allowed(sd,skill_id)) return false;
+ 	struct s_skill_condition require;
+ 	int32 i;
+ 
+ 	if (sd.chatID)
+ 		return false;
+ 
+-	if( pc_has_permission(&sd, PC_PERM_SKILL_UNCONDITIONAL) && sd.skillitem != skill_id )
++	if( pc_has_permission(&sd, PC_PERM_SKILL_UNCONDITIONAL) && sd.skillitem != skill_id && !om_skill_allowed(sd,skill_id) )
+ 	{	//GMs don't override the skillItem check, otherwise they can use items without them being consumed! [Skotlex]
+ 		sd.state.arrow_atk = skill_get_ammotype(skill_id)?1:0; //Need to do arrow state check.
+ 		sd.spiritball_old = sd.spiritball; //Need to do Spiritball check.
+@@ -9320,7 +9321,7 @@
+ 	if( sd.chatID )
+ 		return false;
+ 
+-	if( pc_has_permission(&sd, PC_PERM_SKILL_UNCONDITIONAL) && sd.skillitem != skill_id ) {
++	if( pc_has_permission(&sd, PC_PERM_SKILL_UNCONDITIONAL) && sd.skillitem != skill_id && !om_skill_allowed(sd,skill_id) ) {
+ 		//GMs don't override the skillItem check, otherwise they can use items without them being consumed! [Skotlex]
+ 		sd.state.arrow_atk = skill_get_ammotype(skill_id)?1:0; //Need to do arrow state check.
+ 		sd.spiritball_old = sd.spiritball; //Need to do Spiritball check.
+diff --git a/src/map/skills/acolyte/cantocandidus.cpp b/src/map/skills/acolyte/cantocandidus.cpp
+--- a/src/map/skills/acolyte/cantocandidus.cpp
++++ b/src/map/skills/acolyte/cantocandidus.cpp
+@@ -12,7 +12,7 @@
+ }
+ 
+ void SkillCantoCandidus::castendNoDamageId(block_list *src, block_list *target, uint16 skill_lv, t_tick tick, int32& flag) const {
+-	sc_type type = skill_get_sc(getSkillId());
++	sc_type type = om_skill_status(src, getSkillId(), skill_get_sc(getSkillId()));
+ 	map_session_data* sd = BL_CAST( BL_PC, src );
+ 
+ 	int32 agi_lv = ((sd) ? pc_checkskill(sd,AL_INCAGI) : skill_get_max(AL_INCAGI)) + (((sd) ? sd->status.job_level : 50) / 10);
+diff --git a/src/map/skills/acolyte/crementia.cpp b/src/map/skills/acolyte/crementia.cpp
+--- a/src/map/skills/acolyte/crementia.cpp
++++ b/src/map/skills/acolyte/crementia.cpp
+@@ -12,7 +12,7 @@
+ }
+ 
+ void SkillCrementia::castendNoDamageId(block_list *src, block_list *target, uint16 skill_lv, t_tick tick, int32& flag) const {
+-	sc_type type = skill_get_sc(getSkillId());
++	sc_type type = om_skill_status(src, getSkillId(), skill_get_sc(getSkillId()));
+ 	map_session_data* sd = BL_CAST( BL_PC, src );
+ 
+ 	int32 bless_lv = ((sd) ? pc_checkskill(sd,AL_BLESSING) : skill_get_max(AL_BLESSING)) + (((sd) ? sd->status.job_level : 50) / 10);
+diff --git a/src/map/skills/acolyte/laudaagnus.cpp b/src/map/skills/acolyte/laudaagnus.cpp
+--- a/src/map/skills/acolyte/laudaagnus.cpp
++++ b/src/map/skills/acolyte/laudaagnus.cpp
+@@ -13,7 +13,7 @@
+ 
+ void SkillLaudaAgnus::castendNoDamageId(block_list *src, block_list *target, uint16 skill_lv, t_tick tick, int32& flag) const {
+ 	status_change *tsc = status_get_sc(target);
+-	sc_type type = skill_get_sc(getSkillId());
++	sc_type type = om_skill_status(src, getSkillId(), skill_get_sc(getSkillId()));
+ 	map_session_data* sd = BL_CAST( BL_PC, src );
+ 
+ 	if( flag&1 || !sd || !sd->status.party_id ) {
+diff --git a/src/map/skills/acolyte/laudaramus.cpp b/src/map/skills/acolyte/laudaramus.cpp
+--- a/src/map/skills/acolyte/laudaramus.cpp
++++ b/src/map/skills/acolyte/laudaramus.cpp
+@@ -13,7 +13,7 @@
+ 
+ void SkillLaudaRamus::castendNoDamageId(block_list *src, block_list *target, uint16 skill_lv, t_tick tick, int32& flag) const {
+ 	status_change *tsc = status_get_sc(target);
+-	sc_type type = skill_get_sc(getSkillId());
++	sc_type type = om_skill_status(src, getSkillId(), skill_get_sc(getSkillId()));
+ 	map_session_data* sd = BL_CAST( BL_PC, src );
+ 
+ 	if( flag&1 || !sd || !sd->status.party_id ) {
+diff --git a/src/map/skills/acolyte/oratio.cpp b/src/map/skills/acolyte/oratio.cpp
+--- a/src/map/skills/acolyte/oratio.cpp
++++ b/src/map/skills/acolyte/oratio.cpp
+@@ -5,12 +5,13 @@
+ 
+ #include "map/clif.hpp"
+ #include "map/status.hpp"
++#include "map/pc.hpp"
+ 
+ SkillOratio::SkillOratio() : SkillImpl(AB_ORATIO) {
+ }
+ 
+ void SkillOratio::castendNoDamageId(block_list *src, block_list *target, uint16 skill_lv, t_tick tick, int32& flag) const {
+-	sc_type type = skill_get_sc(getSkillId());
++	sc_type type = om_skill_status(src, getSkillId(), skill_get_sc(getSkillId()));
+ 
+ 	if( flag&1 )
+ 		sc_start(src,target, type, 40 + 5 * skill_lv, skill_lv, skill_get_time(getSkillId(), skill_lv));
+diff --git a/src/map/skills/acolyte/praefatio.cpp b/src/map/skills/acolyte/praefatio.cpp
+--- a/src/map/skills/acolyte/praefatio.cpp
++++ b/src/map/skills/acolyte/praefatio.cpp
+@@ -12,7 +12,7 @@
+ }
+ 
+ void SkillPraefatio::castendNoDamageId(block_list *src, block_list *target, uint16 skill_lv, t_tick tick, int32& flag) const {
+-	sc_type type = skill_get_sc(getSkillId());
++	sc_type type = om_skill_status(src, getSkillId(), skill_get_sc(getSkillId()));
+ 	map_session_data* sd = BL_CAST( BL_PC, src );
+ 
+ 	if( !sd || sd->status.party_id == 0 || flag&1 ) {
+diff --git a/src/map/skills/skill_impl.cpp b/src/map/skills/skill_impl.cpp
+--- a/src/map/skills/skill_impl.cpp
++++ b/src/map/skills/skill_impl.cpp
+@@ -5,6 +5,7 @@
+ 
+ #include "map/clif.hpp"
+ #include "map/status.hpp"
++#include "map/pc.hpp"
+ 
+ SkillImpl::SkillImpl(e_skill skill_id){
+ 	this->skill_id_ = skill_id;
+@@ -48,7 +49,7 @@
+ 
+ void StatusSkillImpl::castendNoDamageId(block_list *src, block_list *target, uint16 skill_lv, t_tick tick, int32& flag) const
+ {
+-	sc_type type = skill_get_sc(getSkillId());
++	sc_type type = om_skill_status(src, getSkillId(), skill_get_sc(getSkillId()));
+ 
+ 	if (type == SC_NONE) {
+ 		return;
+diff --git a/src/map/status.cpp b/src/map/status.cpp
+--- a/src/map/status.cpp
++++ b/src/map/status.cpp
+@@ -4311,6 +4311,12 @@
+ 	base_status->con = cap_value(i, 0, USHRT_MAX);
+ 	i = base_status->crt + sd->status.crt + sd->indexed_bonus.param_bonus[PARAM_CRT] + sd->indexed_bonus.param_equip[PARAM_CRT];
+ 	base_status->crt = cap_value(i, 0, USHRT_MAX);
++	if (sd->testing_fourth()) {
++		// Derived battle stats only. Never spend or grant permanent trait points.
++		for (auto* value : {&base_status->pow,&base_status->sta,&base_status->wis,
++			&base_status->spl,&base_status->con,&base_status->crt})
++			*value = cap_value(int32(*value) + sd->om_test.trait, 0, USHRT_MAX);
++	}
+ 
+ 	if (sd->special_state.no_walk_delay) {
+ 		if (sc->getSCE(SC_ENDURE)) {
+@@ -4376,6 +4382,7 @@
+ 		base_status->max_ap = (uint32)(battle_config.ap_rate * (base_status->max_ap / 100.));
+ 
+ 	base_status->max_ap = cap_value(base_status->max_ap, 0, (uint32)battle_config.max_ap);
++	if (sd->testing_fourth()) base_status->max_ap = 200;
+ 
+ // ----- RESPAWN HP/SP/AP -----
+ 
+@@ -6496,6 +6503,7 @@
+ 				status->max_ap = (uint32)(battle_config.ap_rate * (status->max_ap / 100.));
+ 
+ 			status->max_ap = umin(status->max_ap, (uint32)battle_config.max_ap);
++			if (sd->testing_fourth()) status->max_ap = 200;
+ 		} else
+ 			status->max_ap = status_calc_maxap(&bl, b_status->max_ap);
+ 
+diff --git a/src/custom/om_skill_test.inc b/src/custom/om_skill_test.inc
+new file mode 100644
+--- /dev/null
++++ b/src/custom/om_skill_test.inc
+@@ -0,0 +1,182 @@
++// Session-only skills for supplemental Pre-Renewal jobs.
++struct OmSkillSet {
++	uint16 base, trans, baby, fourth;
++	std::vector<uint16> thirdSkills, fourthSkills;
++};
++
++static const OmSkillSet om_sets[] = {
++	{JOB_RUNE_KNIGHT, JOB_RUNE_KNIGHT_T, JOB_BABY_RUNE_KNIGHT, JOB_DRAGON_KNIGHT,
++	 {RK_SONICWAVE, RK_WINDCUTTER, RK_IGNITIONBREAK},
++	 {DK_STORMSLASH}},
++	{JOB_WARLOCK, JOB_WARLOCK_T, JOB_BABY_WARLOCK, JOB_ARCH_MAGE,
++	 {WL_SOULEXPANSION, WL_DRAINLIFE},
++	 {AG_SOUL_VC_STRIKE}},
++	{JOB_RANGER, JOB_RANGER_T, JOB_BABY_RANGER, JOB_WINDHAWK,
++	 {RA_ARROWSTORM, RA_AIMEDBOLT, RA_CLUSTERBOMB},
++	 {WH_GALESTORM}},
++	{JOB_ARCH_BISHOP, JOB_ARCH_BISHOP_T, JOB_BABY_ARCH_BISHOP, JOB_CARDINAL,
++	 {AB_JUDEX, AB_ADORAMUS, AB_CLEMENTIA, AB_CANTO, AB_CHEAL, AB_PRAEFATIO, AB_ORATIO, AB_LAUDAAGNUS, AB_LAUDARAMUS, AB_RENOVATIO, AB_HIGHNESSHEAL, AB_CLEARANCE, AB_EXPIATIO, AB_DUPLELIGHT, AB_SILENTIUM, AB_SECRAMENT, AB_OFFERTORIUM},
++	 {CD_REPARATIO, CD_FRAMEN, CD_DILECTIO_HEAL, CD_PNEUMATICUS_PROCELLA}},
++	{JOB_MECHANIC, JOB_MECHANIC_T, JOB_BABY_MECHANIC, JOB_MEISTER,
++	 {NC_AXETORNADO, NC_AXEBOOMERANG, NC_SILVERSNIPER},
++	 {MT_MIGHTY_SMASH}},
++	{JOB_GUILLOTINE_CROSS, JOB_GUILLOTINE_CROSS_T, JOB_BABY_GUILLOTINE_CROSS, JOB_SHADOW_CROSS,
++	 {GC_CROSSIMPACT, GC_DARKILLUSION, GC_ROLLINGCUTTER, GC_CROSSRIPPERSLASHER},
++	 {SHC_SHADOW_STAB, SHC_SAVAGE_IMPACT}},
++	{JOB_ROYAL_GUARD, JOB_ROYAL_GUARD_T, JOB_BABY_ROYAL_GUARD, JOB_IMPERIAL_GUARD,
++	 {LG_CANNONSPEAR, LG_BANISHINGPOINT},
++	 {IG_JUDGEMENT_CROSS}},
++	{JOB_SORCERER, JOB_SORCERER_T, JOB_BABY_SORCERER, JOB_ELEMENTAL_MASTER,
++	 {SO_EARTHGRAVE, SO_PSYCHIC_WAVE},
++	 {EM_PSYCHIC_STREAM}},
++	{JOB_MINSTREL, JOB_MINSTREL_T, JOB_BABY_MINSTREL, JOB_TROUBADOUR,
++	 {WM_METALICSOUND},
++	 {TR_RHYTHMSHOOTING}},
++	{JOB_WANDERER, JOB_WANDERER_T, JOB_BABY_WANDERER, JOB_TROUVERE,
++	 {WM_METALICSOUND},
++	 {TR_RHYTHMSHOOTING}},
++	{JOB_SURA, JOB_SURA_T, JOB_BABY_SURA, JOB_INQUISITOR,
++	 {SR_SKYNETBLOW, SR_WINDMILL},
++	 {IQ_THIRD_PUNISH}},
++	{JOB_SHADOW_CHASER, JOB_SHADOW_CHASER_T, JOB_BABY_SHADOW_CHASER, JOB_ABYSS_CHASER,
++	 {SC_TRIANGLESHOT},
++	 {ABC_DEFT_STAB}},
++	{JOB_GENETIC, JOB_GENETIC_T, JOB_BABY_GENETIC, JOB_BIOLO,
++	 {GN_CART_TORNADO},
++	 {BO_EXPLOSIVE_POWDER}},
++};
++
++static const OmSkillSet* om_job(uint16 job) {
++	for (const auto& row : om_sets)
++		if (job == row.base || job == row.trans || job == row.baby || job == row.fourth)
++			return &row;
++	return nullptr;
++}
++
++bool map_session_data::testing_skills() const {
++#ifdef RENEWAL
++	return false;
++#else
++	return om_test.job && status.class_ == om_test.job && group && pc_get_group_level(this) >= 99
++		&& test_jobs.test(om_test.job) && om_job(om_test.job);
++#endif
++}
++
++bool map_session_data::testing_fourth() const {
++	return testing_skills() && om_job(om_test.job)->fourth == om_test.job;
++}
++
++bool om_fourth_skill(uint16 id) {
++#ifndef RENEWAL
++	switch (id) {
++	case ABC_DEFT_STAB:
++	case AG_SOUL_VC_STRIKE:
++	case BO_EXPLOSIVE_POWDER:
++	case CD_DILECTIO_HEAL:
++	case CD_FRAMEN:
++	case CD_PNEUMATICUS_PROCELLA:
++	case CD_REPARATIO:
++	case DK_STORMSLASH:
++	case EM_PSYCHIC_STREAM:
++	case IG_JUDGEMENT_CROSS:
++	case IQ_THIRD_PUNISH:
++	case MT_MIGHTY_SMASH:
++	case SHC_SAVAGE_IMPACT:
++	case SHC_SHADOW_STAB:
++	case TR_RHYTHMSHOOTING:
++	case WH_GALESTORM:
++		return true;
++	}
++#endif
++	return false;
++}
++
++bool om_skill_allowed(const map_session_data& sd, uint16 id) {
++	if (!sd.testing_skills()) return false;
++	const auto& row = *om_job(sd.om_test.job);
++	const bool fourth = om_fourth_skill(id);
++	if (fourth && row.fourth != sd.om_test.job) return false;
++	const auto& ids = fourth ? row.fourthSkills : row.thirdSkills;
++	return std::find(ids.begin(), ids.end(), id) != ids.end();
++}
++
++static void om_grant_skills(map_session_data& sd) {
++	const auto& row = *om_job(sd.om_test.job);
++	auto grant = [&](uint16 id) {
++		const auto idx = skill_get_index(id);
++		if (!idx || sd.status.skill[idx].lv || sd.status.skill[idx].flag != SKILL_FLAG_PERMANENT) return;
++		pc_skill(&sd, id, skill_get_max(id), ADDSKILL_TEMP);
++	};
++	for (auto id : row.thirdSkills) grant(id);
++	if (sd.testing_fourth())
++		for (auto id : row.fourthSkills) grant(id);
++}
++
++sc_type om_skill_status(block_list* src, uint16 id, sc_type normal) {
++	if (normal != SC_NONE) return normal;
++	auto* sd = BL_CAST(BL_PC, src);
++	if (!sd || !om_skill_allowed(*sd, id)) return normal;
++	switch (id) {
++		case AB_CLEMENTIA: return SC_BLESSING;
++		case AB_CANTO: return SC_INCREASEAGI;
++		case AB_PRAEFATIO: return SC_KYRIE;
++		case AB_ORATIO: return SC_ORATIO;
++		case AB_LAUDAAGNUS: return SC_LAUDAAGNUS;
++		case AB_LAUDARAMUS: return SC_LAUDARAMUS;
++		case AB_RENOVATIO: return SC_RENOVATIO;
++		case AB_EXPIATIO: return SC_EXPIATIO;
++		case AB_DUPLELIGHT: return SC_DUPLELIGHT;
++		case AB_SECRAMENT: return SC_SECRAMENT;
++		case AB_OFFERTORIUM: return SC_OFFERTORIUM;
++		default: return normal;
++	}
++}
++
++void map_session_data::end_skill_test() {
++	if (!om_test.job) return;
++	const auto* row = om_job(om_test.job);
++	if (row && row->fourth == om_test.job)
++		status.ap = battle_status.ap = om_test.saved_ap;
++	om_test = {};
++	status_calc_pc(this, SCO_FORCE);
++	clif_skillinfoblock(*this);
++}
++
++bool om_skill_command(map_session_data& sd, const char* message) {
++	if (!sd.group || pc_get_group_level(&sd) < 99) return false;
++	auto tell = [&](const char* msg) { clif_displaymessage(sd.fd, msg); return true; };
++	if (!message) message = "";
++	if (!strcmp(message,"off")) {
++		sd.end_skill_test();
++		return tell("Skill testing disabled.");
++	}
++	if (!strcmp(message,"on")) {
++		const bool fresh = !sd.om_test.job;
++		if (fresh) {
++			sd.om_test.job = sd.status.class_;
++			sd.om_test.saved_ap = sd.battle_status.ap;
++		}
++		if (!sd.testing_skills()) {
++			if (fresh) sd.om_test = {}; else sd.end_skill_test();
++			return tell("Select a supported supplemental third or fourth job first.");
++		}
++		status_calc_pc(&sd,SCO_FORCE);
++		if (fresh && sd.testing_fourth()) sd.battle_status.ap = sd.battle_status.max_ap;
++		clif_skillinfoblock(sd);
++	} else if (*message && strcmp(message,"status")) {
++		unsigned value;
++		char extra;
++		if (sd.testing_fourth() && sscanf(message,"ap %3u %c",&value,&extra)==1 && value<=200) {
++			sd.battle_status.ap = value;
++		} else if (sd.testing_fourth() && sscanf(message,"traits %3u %c",&value,&extra)==1 && value<=100) {
++			sd.om_test.trait = value;
++			status_calc_pc(&sd,SCO_FORCE);
++		} else return tell("Use @skilltest on | off | status. Fourth jobs also support ap 0..200 and traits 0..100.");
++	}
++	if (!sd.testing_skills()) return tell("Testing inactive. Use @skilltest on.");
++	if (!sd.testing_fourth()) return tell("Third-job testing active. Use @skilltest off to remove temporary skills.");
++	char buf[160];
++	snprintf(buf,sizeof(buf),"Fourth-job testing active. AP %u/%u, each trait +%u. Use @skilltest off to finish.",
++		unsigned(sd.battle_status.ap), unsigned(sd.battle_status.max_ap), unsigned(sd.om_test.trait));
++	return tell(buf);
++}
+diff --git a/db/import/om_skill_test.yml b/db/import/om_skill_test.yml
+new file mode 100644
+--- /dev/null
++++ b/db/import/om_skill_test.yml
+@@ -0,0 +1,713 @@
++Header:
++  Type: SKILL_DB
++  Version: 4
++
++Body:
++  - Id: 5213
++    Name: DK_STORMSLASH
++    Description: Storm Slash
++    MaxLevel: 5
++    Type: Weapon
++    TargetType: Attack
++    DamageFlags:
++      Critical: true
++    Range: 2
++    Hit: Multi_Hit
++    HitCount:
++      - Level: 1
++        Count: 1
++      - Level: 2
++        Count: 2
++      - Level: 3
++        Count: 3
++      - Level: 4
++        Count: 4
++      - Level: 5
++        Count: 5
++    Element: Weapon
++    GiveAp: 2
++    AfterCastActDelay: 500
++    Cooldown: 350
++    Requires:
++      SpCost:
++        - Level: 1
++          Amount: 35
++        - Level: 2
++          Amount: 40
++        - Level: 3
++          Amount: 45
++        - Level: 4
++          Amount: 50
++        - Level: 5
++          Amount: 55
++      Weapon:
++        2hSword: true
++        2hAxe: true
++  - Id: 5220
++    Name: AG_SOUL_VC_STRIKE
++    Description: Soul Vulcan Strike
++    MaxLevel: 5
++    Type: Magic
++    TargetType: Attack
++    DamageFlags:
++      Splash: true
++    Range: 9
++    Hit: Multi_Hit
++    HitCount:
++      - Level: 1
++        Count: 3
++      - Level: 2
++        Count: 4
++      - Level: 3
++        Count: 5
++      - Level: 4
++        Count: 6
++      - Level: 5
++        Count: 7
++    Element: Ghost
++    SplashArea:
++      - Level: 1
++        Area: 1
++      - Level: 2
++        Area: 2
++      - Level: 3
++        Area: 3
++      - Level: 4
++        Area: 4
++      - Level: 5
++        Area: 5
++    CastTime: 3000
++    AfterCastActDelay: 500
++    Cooldown: 700
++    FixedCastTime: 1000
++    Requires:
++      SpCost:
++        - Level: 1
++          Amount: 90
++        - Level: 2
++          Amount: 95
++        - Level: 3
++          Amount: 100
++        - Level: 4
++          Amount: 105
++        - Level: 5
++          Amount: 110
++  - Id: 5251
++    Name: IQ_THIRD_PUNISH
++    Description: Third Punish
++    MaxLevel: 5
++    Type: Weapon
++    TargetType: Attack
++    DamageFlags:
++      Splash: true
++      Critical: true
++    Range: 3
++    Hit: Multi_Hit
++    HitCount: 3
++    Element: Weapon
++    SplashArea: 3
++    Duration1: 600000
++    AfterCastActDelay: 500
++    Cooldown: 700
++    Requires:
++      SpCost:
++        - Level: 1
++          Amount: 56
++        - Level: 2
++          Amount: 62
++        - Level: 3
++          Amount: 68
++        - Level: 4
++          Amount: 74
++        - Level: 5
++          Amount: 80
++  - Id: 5264
++    Name: IG_JUDGEMENT_CROSS
++    Description: Judgement Cross
++    MaxLevel: 10
++    Type: Magic
++    TargetType: Attack
++    Range: 9
++    Hit: Multi_Hit
++    HitCount: -10
++    Element: Neutral
++    CastTime: 4000
++    Cooldown: 500
++    FixedCastTime: 1500
++    Requires:
++      SpCost:
++        - Level: 1
++          Amount: 60
++        - Level: 2
++          Amount: 65
++        - Level: 3
++          Amount: 70
++        - Level: 4
++          Amount: 75
++        - Level: 5
++          Amount: 80
++        - Level: 6
++          Amount: 85
++        - Level: 7
++          Amount: 90
++        - Level: 8
++          Amount: 95
++        - Level: 9
++          Amount: 100
++        - Level: 10
++          Amount: 105
++      ApCost: 10
++  - Id: 5268
++    Name: CD_REPARATIO
++    Description: Reparatio
++    MaxLevel: 5
++    TargetType: Support
++    DamageFlags:
++      NoDamage: true
++    Range: 9
++    Hit: Single
++    HitCount: 1
++    Cooldown:
++      - Level: 1
++        Time: 150000
++      - Level: 2
++        Time: 100000
++      - Level: 3
++        Time: 60000
++      - Level: 4
++        Time: 30000
++      - Level: 5
++        Time: 10000
++    FixedCastTime: 2000
++    Requires:
++      SpCost: 120
++  - Id: 5279
++    Name: CD_PNEUMATICUS_PROCELLA
++    Description: Pneumaticus Procella
++    MaxLevel: 10
++    Type: Magic
++    TargetType: Ground
++    Range: 9
++    Hit: Multi_Hit
++    HitCount: -10
++    Element: Neutral
++    CastTime: 4000
++    AfterCastActDelay: 500
++    Duration1: 12000
++    Cooldown: 5000
++    FixedCastTime: 1500
++    Requires:
++      SpCost: 150
++      ApCost: 20
++    Unit:
++      Id: Pneumaticus_Procella
++      Range:
++        - Level: 1
++          Size: 2
++        - Level: 2
++          Size: 2
++        - Level: 3
++          Size: 2
++        - Level: 4
++          Size: 3
++        - Level: 5
++          Size: 3
++        - Level: 6
++          Size: 3
++        - Level: 7
++          Size: 4
++        - Level: 8
++          Size: 4
++        - Level: 9
++          Size: 4
++        - Level: 10
++          Size: 5
++      Interval: 3000
++      Target: Enemy
++      Flag:
++        NoOverlap: true
++        PathCheck: true
++  - Id: 5280
++    Name: CD_DILECTIO_HEAL
++    Description: Dilectio Heal
++    MaxLevel: 5
++    TargetType: Support
++    DamageFlags:
++      NoDamage: true
++      Splash: true
++    Flags:
++      PartyOnly: true
++    Range: 9
++    Hit: Single
++    HitCount: 1
++    SplashArea:
++      - Level: 1
++        Area: 1
++      - Level: 2
++        Area: 1
++      - Level: 3
++        Area: 2
++      - Level: 4
++        Area: 2
++      - Level: 5
++        Area: 3
++    GiveAp: 1
++    AfterCastActDelay: 500
++    Cooldown: 300
++    FixedCastTime: 1500
++    Requires:
++      SpCost:
++        - Level: 1
++          Amount: 50
++        - Level: 2
++          Amount: 55
++        - Level: 3
++          Amount: 60
++        - Level: 4
++          Amount: 65
++        - Level: 5
++          Amount: 70
++  - Id: 5284
++    Name: CD_FRAMEN
++    Description: Framen
++    MaxLevel: 5
++    Type: Magic
++    TargetType: Attack
++    DamageFlags:
++      Splash: true
++    Range: 9
++    Hit: Single
++    HitCount: 1
++    Element: Holy
++    SplashArea:
++      - Level: 1
++        Area: 2
++      - Level: 2
++        Area: 2
++      - Level: 3
++        Area: 2
++      - Level: 4
++        Area: 3
++      - Level: 5
++        Area: 3
++    GiveAp: 2
++    CastTime: 5000
++    AfterCastActDelay: 500
++    Cooldown: 300
++    FixedCastTime: 1500
++    Requires:
++      SpCost:
++        - Level: 1
++          Amount: 80
++        - Level: 2
++          Amount: 83
++        - Level: 3
++          Amount: 86
++        - Level: 4
++          Amount: 89
++        - Level: 5
++          Amount: 92
++  - Id: 5287
++    Name: SHC_SAVAGE_IMPACT
++    Description: Savage Impact
++    MaxLevel: 10
++    Type: Weapon
++    TargetType: Attack
++    DamageFlags:
++      Splash: true
++      Critical: true
++    Range: 7
++    Hit: Multi_Hit
++    HitCount: 3
++    Element: Weapon
++    GiveAp: 2
++    SplashArea:
++      - Level: 1
++        Area: 2
++      - Level: 2
++        Area: 2
++      - Level: 3
++        Area: 2
++      - Level: 4
++        Area: 2
++      - Level: 5
++        Area: 2
++      - Level: 6
++        Area: 3
++      - Level: 7
++        Area: 3
++      - Level: 8
++        Area: 3
++      - Level: 9
++        Area: 3
++      - Level: 10
++        Area: 3
++    AfterCastActDelay: 300
++    Cooldown: 700
++    Requires:
++      SpCost:
++        - Level: 1
++          Amount: 45
++        - Level: 2
++          Amount: 48
++        - Level: 3
++          Amount: 51
++        - Level: 4
++          Amount: 54
++        - Level: 5
++          Amount: 57
++        - Level: 6
++          Amount: 60
++        - Level: 7
++          Amount: 63
++        - Level: 8
++          Amount: 66
++        - Level: 9
++          Amount: 69
++        - Level: 10
++          Amount: 72
++      Weapon:
++        Katar: true
++  - Id: 5291
++    Name: SHC_SHADOW_STAB
++    Description: Shadow Stab
++    MaxLevel: 5
++    Type: Weapon
++    TargetType: Attack
++    DamageFlags:
++      IgnoreDefense: true
++    Range: 2
++    Hit: Multi_Hit
++    HitCount: 3
++    Element: Weapon
++    GiveAp: 2
++    Cooldown: 350
++    Requires:
++      SpCost:
++        - Level: 1
++          Amount: 40
++        - Level: 2
++          Amount: 45
++        - Level: 3
++          Amount: 50
++        - Level: 4
++          Amount: 55
++        - Level: 5
++          Amount: 60
++      Weapon:
++        Dagger: true
++  - Id: 5320
++    Name: ABC_DEFT_STAB
++    Description: Deft Stab
++    MaxLevel: 10
++    Type: Weapon
++    TargetType: Attack
++    DamageFlags:
++      Splash: true
++    Range: 2
++    Hit: Multi_Hit
++    HitCount: 5
++    Element: Weapon
++    SplashArea:
++      - Level: 1
++        Area: 2
++      - Level: 2
++        Area: 2
++      - Level: 3
++        Area: 2
++      - Level: 4
++        Area: 2
++      - Level: 5
++        Area: 2
++      - Level: 6
++        Area: 3
++      - Level: 7
++        Area: 3
++      - Level: 8
++        Area: 3
++      - Level: 9
++        Area: 3
++      - Level: 10
++        Area: 3
++    GiveAp: 3
++    AfterCastActDelay: 500
++    Cooldown: 700
++    Requires:
++      SpCost:
++        - Level: 1
++          Amount: 45
++        - Level: 2
++          Amount: 48
++        - Level: 3
++          Amount: 51
++        - Level: 4
++          Amount: 54
++        - Level: 5
++          Amount: 57
++        - Level: 6
++          Amount: 60
++        - Level: 7
++          Amount: 63
++        - Level: 8
++          Amount: 66
++        - Level: 9
++          Amount: 69
++        - Level: 10
++          Amount: 72
++  - Id: 5330
++    Name: WH_GALESTORM
++    Description: Gale Storm
++    MaxLevel: 10
++    Type: Weapon
++    TargetType: Attack
++    DamageFlags:
++      Splash: true
++      Critical: true
++    Range: 9
++    Hit: Multi_Hit
++    HitCount: -5
++    Element: Weapon
++    SplashArea:
++      - Level: 1
++        Area: 2
++      - Level: 2
++        Area: 2
++      - Level: 3
++        Area: 2
++      - Level: 4
++        Area: 2
++      - Level: 5
++        Area: 3
++      - Level: 6
++        Area: 3
++      - Level: 7
++        Area: 3
++      - Level: 8
++        Area: 3
++      - Level: 9
++        Area: 4
++      - Level: 10
++        Area: 4
++    CastTime: 1000
++    AfterCastActDelay: 150
++    Cooldown: 700
++    FixedCastTime: 500
++    Requires:
++      SpCost:
++        - Level: 1
++          Amount: 93
++        - Level: 2
++          Amount: 96
++        - Level: 3
++          Amount: 99
++        - Level: 4
++          Amount: 102
++        - Level: 5
++          Amount: 105
++        - Level: 6
++          Amount: 108
++        - Level: 7
++          Amount: 111
++        - Level: 8
++          Amount: 114
++        - Level: 9
++          Amount: 117
++        - Level: 10
++          Amount: 120
++      Weapon:
++        Bow: true
++      Ammo:
++        Arrow: true
++      AmmoAmount: 5
++  - Id: 5355
++    Name: TR_RHYTHMSHOOTING
++    Description: Rhythm Shooting
++    MaxLevel: 5
++    Type: Weapon
++    TargetType: Attack
++    Range: 9
++    Hit: Multi_Hit
++    HitCount: 3
++    Element: Weapon
++    GiveAp:
++      - Level: 1
++        Amount: 1
++      - Level: 2
++        Amount: 1
++      - Level: 3
++        Amount: 1
++      - Level: 4
++        Amount: 2
++      - Level: 5
++        Amount: 2
++    CastTime: 2000
++    Cooldown: 350
++    Requires:
++      SpCost:
++        - Level: 1
++          Amount: 36
++        - Level: 2
++          Amount: 40
++        - Level: 3
++          Amount: 44
++        - Level: 4
++          Amount: 48
++        - Level: 5
++          Amount: 52
++      Weapon:
++        Bow: true
++        Musical: true
++        Whip: true
++      Ammo:
++        Arrow: true
++      AmmoAmount: 1
++  - Id: 6004
++    Name: MT_MIGHTY_SMASH
++    Description: Mighty Smash
++    MaxLevel: 10
++    Type: Weapon
++    TargetType: Self
++    DamageFlags:
++      Splash: true
++    Flags:
++      AllowOnMado: true
++    Range: 1
++    Hit: Multi_Hit
++    HitCount: 5
++    Element: Weapon
++    SplashArea:
++      - Level: 1
++        Area: 1
++      - Level: 2
++        Area: 1
++      - Level: 3
++        Area: 1
++      - Level: 4
++        Area: 1
++      - Level: 5
++        Area: 2
++      - Level: 6
++        Area: 2
++      - Level: 7
++        Area: 2
++      - Level: 8
++        Area: 2
++      - Level: 9
++        Area: 3
++      - Level: 10
++        Area: 3
++    AfterCastActDelay: 700
++    Cooldown: 500
++    Requires:
++      SpCost:
++        - Level: 1
++          Amount: 68
++        - Level: 2
++          Amount: 71
++        - Level: 3
++          Amount: 74
++        - Level: 4
++          Amount: 77
++        - Level: 5
++          Amount: 80
++        - Level: 6
++          Amount: 83
++        - Level: 7
++          Amount: 86
++        - Level: 8
++          Amount: 89
++        - Level: 9
++          Amount: 92
++        - Level: 10
++          Amount: 95
++      Weapon:
++        1hAxe: true
++        2hAxe: true
++  - Id: 6005
++    Name: BO_EXPLOSIVE_POWDER
++    Description: Explosive Powder
++    MaxLevel: 5
++    Type: Weapon
++    TargetType: Self
++    DamageFlags:
++      Splash: true
++    Hit: Multi_Hit
++    HitCount: 3
++    Element: Weapon
++    GiveAp: 2
++    SplashArea: 3
++    AfterCastActDelay: 250
++    Cooldown: 700
++    Requires:
++      SpCost:
++        - Level: 1
++          Amount: 69
++        - Level: 2
++          Amount: 76
++        - Level: 3
++          Amount: 83
++        - Level: 4
++          Amount: 90
++        - Level: 5
++          Amount: 97
++  - Id: 6517
++    Name: EM_PSYCHIC_STREAM
++    Description: Psychic Stream
++    MaxLevel: 5
++    Type: Magic
++    TargetType: Attack
++    DamageFlags:
++      Splash: true
++    Range: 9
++    Hit: Multi_Hit
++    HitCount: 5
++    Element: Neutral
++    SplashArea:
++      - Level: 1
++        Area: 2
++      - Level: 2
++        Area: 2
++      - Level: 3
++        Area: 2
++      - Level: 4
++        Area: 3
++      - Level: 5
++        Area: 3
++    CastCancel: true
++    CastTime: 2000
++    AfterCastActDelay:
++      - Level: 1
++        Time: 1500
++      - Level: 2
++        Time: 1250
++      - Level: 3
++        Time: 1000
++      - Level: 4
++        Time: 750
++      - Level: 5
++        Time: 500
++    Cooldown:
++      - Level: 1
++        Time: 12500
++      - Level: 2
++        Time: 10000
++      - Level: 3
++        Time: 7500
++      - Level: 4
++        Time: 5000
++      - Level: 5
++        Time: 2500
++    FixedCastTime: 1500
++    Requires:
++      SpCost:
++        - Level: 1
++          Amount: 77
++        - Level: 2
++          Amount: 84
++        - Level: 3
++          Amount: 91
++        - Level: 4
++          Amount: 98
++        - Level: 5
++          Amount: 105
++      ApCost: 5

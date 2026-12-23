@@ -17,8 +17,8 @@ struct PakPack
     unsigned int m_compressSize;    // Compressed size after encryption strip
     unsigned int m_dataSize;        // Size of the encrypted/compressed block
     unsigned int m_size;            // Original (uncompressed) size
-    uint8_t      m_type;            // Bit flags: 0x2=encrypted, 0x4=never-encrypt
-    unsigned int m_Offset;          // Byte offset inside the archive
+    uint8_t      m_type;            // Bit flags: 0x1=zlib, 0x2=mixed, 0x4=header
+    std::uint64_t m_Offset;          // Byte offset inside the archive
 };
 
 // Comparator used for binary search (sort by CHash)
@@ -32,7 +32,7 @@ struct PakPrtLess
 
 class CMemFile;
 //===========================================================================
-// CGPak  –  Reader for Gravity's .grf archive format (versions 0x100–0x103)
+// CGPak  –  Reader for Gravity's .grf archive format (versions 1.x, 2.x and 3.0)
 //===========================================================================
 class CGPak
 {
@@ -42,6 +42,7 @@ public:
 
     // Attach a CMemFile data source and populate m_PakPack index.
     bool Open(CMemFile* memFile);
+    unsigned int Version() const { return m_FileVer; }
 
     // Populate `out` with metadata for the file named by `key`.
     // Returns false if not found.
@@ -58,21 +59,21 @@ protected:
     void Init();
 
     bool OpenPak01();   // GRF version 0x100–0x103 (DES encrypted index)
-    bool OpenPak02();   // GRF version 0x200 (zlib compressed index)
+    bool OpenCompressedIndex(bool wideOffsets);
 
     // Bit-swap all nibbles in a filename to obfuscate it
     static char ChangeLHBit_BYTE(char ch)
     {
-        return static_cast<char>((ch << 4) | ((ch >> 4) & 0x0F));
+        const auto byte = static_cast<unsigned char>(ch);
+        return static_cast<char>((byte << 4) | (byte >> 4));
     }
     static void  ModifyString(char* dst, const char* src, int len = -1);
     char*        MakeSeed(const char* fileName, char* seed) const;
-    bool         IsNeverEncrypt(const char* fileName) const;
 
     CMemFile*             m_memFile        = nullptr;
     unsigned int          m_FileVer        = 0;
     unsigned int          m_FileCount      = 0;
-    unsigned int          m_PakInfoOffset  = 0;
+    std::uint64_t         m_PakInfoOffset  = 0;
     unsigned int          m_PakInfoSize    = 0;
     std::vector<PakPack>  m_PakPack;        // sorted by CHash for binary search
     std::vector<uint8_t>  m_pDecBuf;        // scratch decompress buffer

@@ -52,6 +52,10 @@ bool ResolveEffectTextureName(const std::string& rawName, std::string* outPath)
         candidate += ".bmp";
     }
 
+    if (candidate.compare(0, 7, "effect\\") == 0) {
+        *outPath = candidate;
+        return true;
+    }
     const std::string prefixed = std::string("effect\\") + candidate;
     if (g_fileMgr.IsDataExist(prefixed.c_str())) {
         *outPath = prefixed;
@@ -164,6 +168,14 @@ bool CEZeffectRes::LoadFromBuffer(const char* fName, const unsigned char* buffer
         return false;
     }
 
+    // Modern skill clips store their bitmaps alongside the STR. Keep the
+    // original shared lookup for flat archives and shared texture references.
+    std::string folder = fName ? fName : "";
+    std::replace(folder.begin(), folder.end(), '/', '\\');
+    const auto slash = folder.rfind('\\');
+    folder.resize(slash == std::string::npos ? 0 : slash + 1);
+    if (folder.compare(0, 13, "data\\texture\\") == 0) folder.erase(0, 13);
+    if (folder == "effect\\") folder.clear();
     for (int layerIndex = 0; layerIndex < m_aniClips.cLayer; ++layerIndex) {
         KAC_LAYER& layer = m_aniClips.aLayer[static_cast<size_t>(layerIndex)];
         if (!ReadBytes(buffer, size, &offset, &layer.cTex, sizeof(layer.cTex))) {
@@ -182,7 +194,12 @@ bool CEZeffectRes::LoadFromBuffer(const char* fName, const unsigned char* buffer
 
         layer.m_ownedTexNames.reserve(static_cast<size_t>(layer.cTex));
         for (int texIndex = 0; texIndex < layer.cTex; ++texIndex) {
-            layer.m_ownedTexNames.push_back(ReadFixedString(buffer, size, &offset, 128));
+            auto name = ReadFixedString(buffer, size, &offset, 128);
+            if (!folder.empty() && !name.empty() && name.find_first_of("\\/:") == std::string::npos
+                && g_fileMgr.IsDataExist(("data\\texture\\" + folder + name).c_str())) {
+                name = folder + name;
+            }
+            layer.m_ownedTexNames.push_back(std::move(name));
         }
         for (int texIndex = 0; texIndex < layer.cTex; ++texIndex) {
             layer.m_texName[static_cast<size_t>(texIndex)] = layer.m_ownedTexNames[static_cast<size_t>(texIndex)].c_str();

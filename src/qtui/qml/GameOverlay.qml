@@ -1412,7 +1412,9 @@ Item {
                     Image {
                         id: statusIconImage
                         anchors.fill: parent
-                        source: statusIconSource(modelData.statusType)
+                        source: modelData.sphereSkillId > 0
+                            ? root.skillIconSource(modelData.sphereSkillId)
+                            : root.statusIconSource(modelData.statusType)
                         visible: source !== "" && status === Image.Ready
                         smooth: false
                         cache: false

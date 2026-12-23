@@ -1025,9 +1025,21 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
     std::vector<u8> board(86);
     write16(board,0,0x131);write32(board,2,boardSeller);
     std::memcpy(board.data()+6,"Board vendor",12);
+    const QString boardName=QStringLiteral("commerceShopBoard_%1").arg(boardSeller);
+    write16(board,0,0x814);
     Dispatch(mode,board);
     sync();
-    const QString boardName=QStringLiteral("commerceShopBoard_%1").arg(boardSeller);
+    auto* buyer=item(boardName);
+    Require(buyer->property("kind").toString()=="buy" && buyer->width()==140 && buyer->height()==34
+        && !PlayerAction(8,boardSeller,"Board vendor"),"buying sign used the vending action or wrong layout");
+    std::vector<u8> closeBoard(6);
+    write16(closeBoard,0,0x816);write32(closeBoard,2,boardSeller);
+    Dispatch(mode,closeBoard);
+    Require(!state.shopBoards.count(boardSeller),"buying sign stayed open");
+    write16(board,0,0x131);
+    Dispatch(mode,board);
+    sync();
+    Require(item(boardName)->property("kind").toString()=="sell","seller did not get a money bag");
     const auto browse = [&] {
         auto* boardItem=item(boardName);
         const auto center=boardItem->mapToScene(QPointF(boardItem->width()/2,boardItem->height()/2));

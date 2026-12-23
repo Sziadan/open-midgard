@@ -57,6 +57,7 @@ public:
     int m_height;
     int m_zoom;
     std::vector<CAttrCell> m_cells;
+    std::vector<bool> m_waterTiles; // GAT 1.3, independent of walkability
 };
 
 struct SceneGraphNode {
@@ -138,7 +139,23 @@ struct CGroundCell {
     u8 cellColor[3] = {};
 };
 
-class C3dGround {
+struct GroundWater {
+    float m_waterLevel{};
+    int m_texAnimCycle{};
+    int m_wavePitch{};
+    int m_waveSpeed{};
+    int m_waterSet{};
+    float m_waveHeight{};
+    CTexture* m_waterTex{};
+    int m_waterCnt{};
+    int m_waterOffset{};
+    u32 m_lastWaterAnimTick{};
+    u32 m_waterAnimAccumulator{};
+    int m_waterType{};
+    int m_waterAnimSpeed{};
+};
+
+class C3dGround : public GroundWater {
 public:
     virtual ~C3dGround();
     bool AssignGnd(const CGndRes& gnd, const vector3d& lightDir, const vector3d& diffuseCol, const vector3d& ambientCol);
@@ -162,21 +179,11 @@ public:
     float m_zoom;
     CLightmapMgr m_lightmapMgr;
     int m_numSurfaces;
-    float m_waterLevel;
-    int m_texAnimCycle;
-    int m_wavePitch;
-    int m_waveSpeed;
-    int m_waterSet;
-    float m_waveHeight;
-    CTexture* m_waterTex;
     CTexture* m_pBumpMap;
-    int m_waterCnt;
-    int m_waterOffset;
-    u32 m_lastWaterAnimTick;
-    u32 m_waterAnimAccumulator;
     int m_isNewVer;
-    int m_waterType;
-    int m_waterAnimSpeed;
+    int waterColumns = 0, waterRows = 0;
+    std::vector<GroundWater> waterZones;
+    const GroundWater& WaterAt(int x, int y) const;
     vector3d m_lightDir;
     vector3d m_diffuseCol;
     vector3d m_ambientCol;

@@ -550,7 +550,7 @@ void UISkillDescribeWnd::UpdateInteraction(int x, int y)
 
 std::string UISkillDescribeWnd::BuildDescriptionText() const
 {
-    if (m_skillInfo.descriptionLines.empty()) return "No description available.";
+    if (m_skillInfo.descriptionLines.empty()) return "Missing description.";
 
     std::string text;
     bool first = true;
@@ -563,5 +563,5 @@ std::string UISkillDescribeWnd::BuildDescriptionText() const
             text += rows[i];
         }
     }
-    return text;
+    return text.find_first_not_of(" \t\r\n") == std::string::npos ? "Missing description." : text;
 }

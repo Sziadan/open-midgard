@@ -4,6 +4,8 @@
 #include <type_traits>
 #include "../core/AssetReadAhead.h"
 #include "GameActor.h"
+#include "ModernSkillEffects.h"
+#include "session/ModernJobs.h"
 #include "world/GroundItemScale.h"
 #include "world/SpritePixels.h"
 #include "companion_ai/CompanionAiController.h"
@@ -37,11 +39,13 @@
 #include "render3d/RenderDevice.h"
 #include "res/ImfRes.h"
 #include "res/PaletteRes.h"
+#include "res/GameMasterPalette.h"
 #include "item/Item.h"
 #include "item/MissingItemIcon.h"
 #include "lua/LuaBridge.h"
 #include "main/WinMain.h"
 #include "session/Session.h"
+#include "session/MapActorId.h"
 #include "pathfinder/PathFinder.h"
 #include "ui/UIPcGage.h"
 #include "ui/UIRechargeGage.h"
@@ -312,7 +316,7 @@ float ActorRotationDegreesFromDir(int dir)
 
 bool IsDualWeaponPcJob(int job)
 {
-    return job == 12 || job == 4013 || job == 4035;
+    return ro::jobs::dualWeapons(job);
 }
 
 int ResolvePcAttackWeaponValue(const CGameActor& actor)
@@ -331,8 +335,7 @@ int ResolvePcAttackWeaponValue(const CGameActor& actor)
         weaponValue = (pcActor->m_weapon & 0xFFFF) | ((pcActor->m_shield & 0xFFFF) << 16);
     }
 
-    const bool isLocalPlayer = actor.m_gid != 0
-        && (actor.m_gid == g_session.m_gid || actor.m_gid == g_session.m_aid);
+    const bool isLocalPlayer = ro::session::IsLocalMapActor(actor.m_gid);
     if (isLocalPlayer) {
         const int localWeaponValue = g_session.GetCurrentPlayerWeaponValue();
         if (localWeaponValue != 0) {
@@ -369,21 +372,9 @@ bool ShouldPlayMotionWaveForActor(const CGameActor& actor)
     return actor.m_isPc != 0 || IsMonsterLikeWaveActor(actor);
 }
 
-u32 ResolveClientInfoActorAid(const CGameActor& actor)
-{
-    if (actor.m_gid != 0 && (actor.m_gid == g_session.m_gid || actor.m_gid == g_session.m_aid)) {
-        return g_session.m_aid != 0 ? g_session.m_aid : actor.m_gid;
-    }
-
-    if (const CPc* pc = dynamic_cast<const CPc*>(&actor)) {
-        return pc->m_gid;
-    }
-    return actor.m_gid;
-}
-
 bool ShouldUseGameMasterAppearance(const CGameActor& actor)
 {
-    return actor.m_isPc != 0 && IsGravityAid(ResolveClientInfoActorAid(actor));
+    return actor.m_isPc != 0 && IsGravityAid(actor.m_gid);
 }
 
 int ResolveDisplayJob(const CGameActor& actor)
@@ -419,7 +410,7 @@ CGameActor* ResolveActorByGidForCastRetarget(u32 gid)
     }
 
     CWorld* world = gameMode->m_world;
-    if (gid != 0 && (gid == g_session.m_aid || gid == g_session.m_gid)) {
+    if (ro::session::IsLocalMapActor(gid)) {
         return world->m_player;
     }
 
@@ -2453,29 +2444,14 @@ bool ExtractPcOverlayPathParts(const std::string& bodyActName,
     }
 
     const std::string stem = fileName.substr(0, extension);
-    const size_t lastSplit = stem.rfind('_');
-    if (lastSplit == std::string::npos || lastSplit + 1 >= stem.size()) {
-        return false;
-    }
-
-    size_t sexSplit = lastSplit;
-    size_t sexLength = stem.size() - lastSplit - 1;
-    const size_t secondSplit = lastSplit > 0 ? stem.rfind('_', lastSplit - 1) : std::string::npos;
-    if (secondSplit != std::string::npos && secondSplit + 1 < lastSplit) {
-        sexSplit = secondSplit;
-        sexLength = lastSplit - secondSplit - 1;
-    }
-
-    if (sexSplit == std::string::npos || sexSplit + 1 >= stem.size()) {
-        return false;
-    }
-
-    if (sexLength == 0) {
-        return false;
-    }
-
-    *outJobStem = stem.substr(0, sexSplit);
-    *outSexToken = stem.substr(sexSplit + 1, sexLength);
+    // The sex directory is authoritative. Job stems can contain several
+    // underscores, and weapon-specific body variants can add a suffix.
+    const size_t sexStart = bodyMarker + std::strlen(kHumanSpriteBodyDirMarker);
+    if (sexStart >= fileNameStart) return false;
+    *outSexToken = bodyActName.substr(sexStart, fileNameStart - sexStart);
+    const auto split = stem.rfind("_" + *outSexToken);
+    if (!split || split == std::string::npos) return false;
+    *outJobStem = stem.substr(0, split);
     *outHumanOverlayRoot = bodyActName.substr(0, bodyMarker) + "\\" + *outJobStem + "\\";
     return true;
 }
@@ -2497,9 +2473,8 @@ int NormalizePcWeaponOverlayTypeForJob(int job, int weaponType, bool dualWeapon)
     }
 
     if (((job == 6 || job == 4007 || job == 4029) && (weaponType == 6 || weaponType == 7 || weaponType == 8))
-        || ((job == 12 || job == 17) && (weaponType == 7 || weaponType == 8))
-        || ((job == 4013 || job == 4018) && (weaponType == 7 || weaponType == 8))
-        || ((job == 4035 || job == 4040) && (weaponType == 7 || weaponType == 8))) {
+        || ((IsDualWeaponPcJob(job) || job == 17) && (weaponType == 7 || weaponType == 8))
+        || ((job == 4018 || job == 4040) && (weaponType == 7 || weaponType == 8))) {
         weaponType = 2;
     }
 
@@ -2566,6 +2541,21 @@ int ResolvePcWeaponOverlayType(const CGameActor& actor, int weapon, bool* outDua
 // separate transcendent or baby artwork (e.g. Creator uses Alchemist).
 std::string EquipmentBodyPath(int displayJob, int sex, const std::string& bodyPath)
 {
+    if (const auto* look = ro::jobs::appearance(displayJob)) {
+        // Match the resolved body too, so a classic fallback keeps its own equipment.
+        while (look) {
+            if (look->weapon) {
+                const auto start = bodyPath.find_last_of("\\/") + 1;
+                const size_t length = std::strlen(look->body);
+                if (bodyPath.compare(start, length, look->body) == 0 &&
+                    start + length < bodyPath.size() && bodyPath[start + length] == '_') {
+                    auto path = bodyPath;
+                    return path.replace(start, length, look->weapon);
+                }
+            }
+            look = ro::jobs::appearance(look->parent);
+        }
+    }
     int baseJob = displayJob;
     if (displayJob >= 4001 && displayJob <= 4022) baseJob -= 4001;
     else if (displayJob >= 4023 && displayJob <= 4044) baseJob -= 4023;
@@ -2804,7 +2794,7 @@ CActRes* ResolvePcTransientActRes(const CGameActor& actor, int action, std::stri
 
     std::string secondaryOverlayActName;
     if (CActRes* secondaryOverlayActRes = tryOverlayAct(true, &secondaryOverlayActName)) {
-        const bool isLocalPlayer = actor.m_gid != 0 && (actor.m_gid == g_session.m_gid || actor.m_gid == g_session.m_aid);
+        const bool isLocalPlayer = ro::session::IsLocalMapActor(actor.m_gid);
         if (isLocalPlayer) {
             static std::map<u32, std::string> loggedSecondaryAttackActs;
             const std::string logKey = std::to_string(action) + ":" + secondaryOverlayActName;
@@ -3004,7 +2994,8 @@ bool DrawPlayerLayer(BillboardComposeSurface& bitmap,
     const std::string& headActName,
     int bodyMotionIndex,
     int headMotionIndex,
-    const std::string& paletteName)
+    const std::string& paletteName,
+    bool gameMasterBody = false)
 {
     CActRes* actRes = g_resMgr.GetAs<CActRes>(actName.c_str());
     CSprRes* sprRes = g_resMgr.GetAs<CSprRes>(sprName.c_str());
@@ -3063,6 +3054,7 @@ bool DrawPlayerLayer(BillboardComposeSurface& bitmap,
     std::array<unsigned int, 256> paletteOverride{};
     unsigned int* palette = sprRes->m_pal;
     if (BuildPaletteOverride(paletteName, paletteOverride)) {
+        if (gameMasterBody) AdaptGameMasterPalette(sprRes->m_pal, paletteOverride);
         palette = paletteOverride.data();
     }
 
@@ -3143,8 +3135,7 @@ bool DrawPcBillboard(BillboardComposeSurface& bitmap,
     BuildShieldOverlayPath(equipmentBody, actor.m_shield, "spr", &shieldSprNameResolved);
     StageSpritePair(shieldActNameResolved, shieldSprNameResolved);
 
-    const bool isLocalPlayer = actor.m_gid != 0
-        && (actor.m_gid == g_session.m_gid || actor.m_gid == g_session.m_aid);
+    const bool isLocalPlayer = ro::session::IsLocalMapActor(actor.m_gid);
     if (isLocalPlayer && DebugLogEnabled(DebugLogActors)) {
         static std::map<u32, std::string> loggedBillboardResources;
         char logKey[2048] = {};
@@ -3222,7 +3213,7 @@ bool DrawPcBillboard(BillboardComposeSurface& bitmap,
                     headActName,
                     curMotion,
                     headMotion,
-                    bodyPaletteName);
+                    bodyPaletteName, displayJob == JT_G_MASTER);
                 const bool baseLayerOk = DrawPlayerLayer(baseSurface,
                     kPlayerBillboardAnchorX,
                     kPlayerBillboardAnchorY,
@@ -3236,7 +3227,7 @@ bool DrawPcBillboard(BillboardComposeSurface& bitmap,
                     headActName,
                     curMotion,
                     headMotion,
-                    baseBodyPaletteName);
+                    baseBodyPaletteName, displayJob == JT_G_MASTER);
 
                 const u32 actualHash = actualLayerOk
                     ? HashPixelBuffer(actualSurface.GetImageData(), static_cast<size_t>(actualSurface.GetWidth()) * static_cast<size_t>(actualSurface.GetHeight()))
@@ -3297,10 +3288,10 @@ bool DrawPcBillboard(BillboardComposeSurface& bitmap,
         case 0:
             {
                 const bool drawn = DrawPlayerLayer(bitmap, drawX, drawY, 0, curAction, curMotion,
-                    bodyActName, bodySprName, imfPath, bodyActName, headActName, curMotion, headMotion, bodyPaletteName);
+                    bodyActName, bodySprName, imfPath, bodyActName, headActName, curMotion, headMotion, bodyPaletteName, displayJob == JT_G_MASTER);
                 if (drawn && auraLayers && (*auraLayers)[0]) {
                     DrawPlayerLayer(*(*auraLayers)[0], drawX, drawY, 0, curAction, curMotion,
-                        bodyActName, bodySprName, imfPath, bodyActName, headActName, curMotion, headMotion, bodyPaletteName);
+                        bodyActName, bodySprName, imfPath, bodyActName, headActName, curMotion, headMotion, bodyPaletteName, displayJob == JT_G_MASTER);
                 }
                 bodyOk |= drawn;
             }
@@ -3561,8 +3552,7 @@ bool ResolveNonPcSpritePaths(int job, char (&actPath)[MAX_PATH], char (&sprPath)
 
 void StageRemoteWeaponFiles(const CGameActor& actor)
 {
-    if (!actor.m_isPc || !actor.m_gid || actor.m_gid == g_session.m_gid ||
-        actor.m_gid == g_session.m_aid || !AssetReadAhead::hasPairCapacity()) return;
+    if (!actor.m_isPc || !actor.m_gid || ro::session::IsLocalMapActor(actor.m_gid) || !AssetReadAhead::hasPairCapacity()) return;
     const int weapon = ResolvePcAttackWeaponValue(actor);
     if (!weapon) return;
     const int job = ResolveDisplayJob(actor);
@@ -4645,8 +4635,7 @@ void CRenderObject::SetAction(int act, int mot, int type) {
     m_isForceState3 = 0;
 
     if (CGameActor* actor = dynamic_cast<CGameActor*>(this)) {
-        const bool isLocalPlayer = actor->m_gid != 0
-            && (actor->m_gid == g_session.m_gid || actor->m_gid == g_session.m_aid);
+        const bool isLocalPlayer = ro::session::IsLocalMapActor(actor->m_gid);
         if (isLocalPlayer && (act == 24 || act == 80 || act == 88)) {
             DbgLog("[ActorTrace] SetAction gid=%u state=%d act=%d mot=%d type=%d delay=%.3f motionSpeed=%.3f\n",
                 actor->m_gid,
@@ -4781,8 +4770,7 @@ void CRenderObject::ProcessMotion() {
     m_curAction = availableAction >= 0 ? availableAction : resolvedAction;
 
     if (CGameActor* actor = dynamic_cast<CGameActor*>(this)) {
-        const bool isLocalPlayer = actor->m_gid != 0
-            && (actor->m_gid == g_session.m_gid || actor->m_gid == g_session.m_aid);
+        const bool isLocalPlayer = ro::session::IsLocalMapActor(actor->m_gid);
         if (isLocalPlayer && (actor->m_stateId == kAttackStateId
                 || actor->m_stateId == kSecondAttackStateId
                 || actor->m_stateId == kGameActorPickupStateId)) {
@@ -5509,6 +5497,7 @@ void CGameActor::ReapplyConcealmentVisibility()
 }
 
 u8 CGameActor::ProcessState() {
+    if (m_jackFrostDue || (m_fieldNotice && m_fieldNotice->pending)) modern_skill::finishCast(*this,timeGetTime());
     ProcessEffectState();
 
     ExpireCastMotionFreeze(timeGetTime());
@@ -5710,7 +5699,7 @@ u8 CGameActor::ProcessState() {
     case 9:
     case 12:
         ProcessMotion();
-        if (m_isMotionFinished || ((m_gid != 0 && (m_gid == g_session.m_gid || m_gid == g_session.m_aid)) && SkillPoseOutlastedVisibleMotion(*this))) SetState(0);
+        if (m_isMotionFinished || (ro::session::IsLocalMapActor(m_gid) && SkillPoseOutlastedVisibleMotion(*this))) SetState(0);
         break;
     case 3:
         m_isForceState = 0;
@@ -5754,7 +5743,7 @@ u8 CGameActor::ProcessState() {
     case 5:
         m_isCounter = 0;
         ProcessMotion();
-        if (m_isMotionFinished || ((m_gid != 0 && (m_gid == g_session.m_gid || m_gid == g_session.m_aid)) && SkillPoseOutlastedVisibleMotion(*this))) SetState(0);
+        if (m_isMotionFinished || (ro::session::IsLocalMapActor(m_gid) && SkillPoseOutlastedVisibleMotion(*this))) SetState(0);
         break;
     case 6:
         // Ref's CPc::ProcessState advances the sit animation in state 6.
@@ -5764,7 +5753,7 @@ u8 CGameActor::ProcessState() {
     case 7:
         m_isCounter = 0;
         ProcessMotion();
-        if (m_isMotionFinished || ((m_gid != 0 && (m_gid == g_session.m_gid || m_gid == g_session.m_aid)) && SkillPoseOutlastedVisibleMotion(*this))) SetState(0);
+        if (m_isMotionFinished || (ro::session::IsLocalMapActor(m_gid) && SkillPoseOutlastedVisibleMotion(*this))) SetState(0);
         break;
     case 8:
         m_isCounter = 0;
@@ -6396,11 +6385,8 @@ void CGameActor::SendMsg(CGameObject* src, int msg, msgparam_t par1, msgparam_t 
                 return;
             case 68:
             case 149:
-                if (m_gid == g_session.m_gid) {
-                    if (CGameMode* mode = g_modeMgr.GetCurrentGameMode()) {
-                        if (mode->m_world) mode->m_world->SetNightMode(enabled);
-                    }
-                }
+                // rAthena uses 68 and 149 for Spear Quicken and Soul Link.
+                // Only EFST_SKE (160) controls the map's day/night state.
                 if (!enabled) {
                     removeUnclaimed(424);
                     RefreshShowEfstVisuals();
@@ -6444,7 +6430,12 @@ void CGameActor::SendMsg(CGameObject* src, int msg, msgparam_t par1, msgparam_t 
 
         switch (skillStatus) {
         case 152:
-            if (m_gid == g_session.m_gid) {
+            if (ro::session::IsLocalMapActor(m_gid)) {
+                if (!enabled) {
+                    for (int id = 475; id <= 484; ++id) removeAll(id);
+                    removeAll(487);
+                    return;
+                }
                 const PLAYER_SKILL_INFO* skill = g_session.GetSkillItemBySkillId(441);
                 const int level = skill ? skill->level : 0;
                 if (level >= 1 && level <= 10 && !hasEffect(level + 474)) {
@@ -6465,11 +6456,8 @@ void CGameActor::SendMsg(CGameObject* src, int msg, msgparam_t par1, msgparam_t 
             if (enabled) launch(546);
             return;
         case 160:
-            if (m_gid == g_session.m_gid) {
-                if (CGameMode* mode = g_modeMgr.GetCurrentGameMode()) {
-                    if (mode->m_world) mode->m_world->SetNightMode(enabled);
-                }
-            }
+            // Status replay uses the player actor, whose ID is the account ID.
+            if (ro::session::IsLocalMapActor(m_gid)) g_world.SetNightMode(enabled);
             return;
         case 165:
         case 166:
@@ -7774,7 +7762,7 @@ void CGameActor::SetState(int state) {
     }
     m_stateStartTick = timeGetTime();
 
-    const bool isLocalPlayer = m_gid != 0 && (m_gid == g_session.m_gid || m_gid == g_session.m_aid);
+    const bool isLocalPlayer = ro::session::IsLocalMapActor(m_gid);
     if (isLocalPlayer && (state == 2 || state == 9 || state == 5)) {
         DbgLog("[ActorTrace] SetState gid=%u state=%d base=%d cur=%d motion=%d roty=%.1f dir=%d atkMotion=%.1f weapon=%d shield=%d isPc=%d\n",
             m_gid, state, m_baseAction, m_curAction, m_curMotion, m_roty, Get8Dir(m_roty), m_attackMotion,
@@ -8018,7 +8006,7 @@ void CGameActor::HandleAttacked(const WBA& hit)
             // Ref/GameActor.cpp:4022-4051. Assassins use the low word of
             // the packed weapon pair. Item ids are converted after that.
             int weapon = attacker ? attacker->GetWeapon() : -1;
-            if (attacker && (attacker->m_job == 12 || attacker->m_job == 4013 || attacker->m_job == 4035)) {
+            if (attacker && IsDualWeaponPcJob(attacker->m_job)) {
                 weapon = static_cast<unsigned short>(weapon);
             }
             if (weapon > 1000) {
@@ -8137,7 +8125,7 @@ void CGameActor::StartMoveToCell(int cellX, int cellY, int pathFlag)
     const bool forcedSlide = pathFlag > 0;
     int speed = pathFlag;
     if (!forcedSlide) {
-        if (g_session.m_gid != 0 && m_gid == g_session.m_gid && g_session.m_speed != 0) {
+        if (gameMode->m_world->m_player == this && g_session.m_speed != 0) {
             m_speed = g_session.m_speed;
         }
         speed = static_cast<int>(m_speed != 0 ? m_speed : 150u);
@@ -9388,7 +9376,7 @@ bool CPc::EnsureBillboardTexture(float cameraLongitude)
     };
     int bodyAction = usePlayerStyleBillboard ? playerAction() : 0;
     int headMotion = 0;
-    const bool isLocalPlayer = m_gid != 0 && (m_gid == g_session.m_gid || m_gid == g_session.m_aid);
+    const bool isLocalPlayer = ro::session::IsLocalMapActor(m_gid);
     if (usePlayerStyleBillboard) {
         // Reuse the resolved body path for motion lookup and the fallback.
         std::string bodyActName;

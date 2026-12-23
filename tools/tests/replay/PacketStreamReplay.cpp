@@ -6022,6 +6022,41 @@ void PlayerSkillListSnapshotReplay()
     receive(Unhex("0f010400"));
     Require(g_session.GetSkillItems().empty(), "header-only 010F did not clear the player skill snapshot");
 
+    // Archbishop login, temporary job skills, then a replacement snapshot.
+    auto list = Unhex("0f010400");
+    auto appendSkill = [&](int id) {
+        const auto start = list.size();
+        list.resize(start + 37);
+        list[start] = static_cast<u8>(id);
+        list[start + 1] = static_cast<u8>(id >> 8);
+        list[start + 2] = 1;
+        list[start + 6] = 5;
+        list[2] = static_cast<u8>(list.size());
+        list[3] = static_cast<u8>(list.size() >> 8);
+    };
+    for (int id : {1, 9, 12, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 54,
+                   65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 142, 156, 361, 362, 363, 481, 1014})
+        appendSkill(id);
+    const auto inherited = list;
+    receive(inherited);
+    Require(g_session.GetSkillItems().size() == 40, "inherited Archbishop skills missing");
+    for (int id : {2038, 2040, 2041, 2042, 2043, 2045, 2046, 2047, 2048, 2050, 2051, 2052, 2053, 2054, 2057, 2515, 5011})
+        appendSkill(id);
+    receive(list);
+    receive(list);
+    const auto* judex = g_session.GetSkillItemBySkillId(2038);
+    Require(g_session.GetSkillItems().size() == 57 && judex && judex->level == 5 && !judex->upgradable
+        && g_session.GetSkillItemBySkillId(5011), "010F filtered temporary Archbishop skills");
+    for (int id : {5065, 5284, 6004, 6517, 8001, 8201, 8401, 10000, 65535}) appendSkill(id);
+    receive(list);
+    Require(g_session.GetSkillItems().size() == 61 && g_session.GetSkillItemBySkillId(5065)
+        && g_session.GetSkillItemBySkillId(5284) && g_session.GetSkillItemBySkillId(6004)
+        && g_session.GetSkillItemBySkillId(6517), "extended player skill ranges mixed with other skill lists");
+    receive(inherited);
+    Require(g_session.GetSkillItems().size() == 40 && !g_session.GetSkillItemBySkillId(2038)
+        && !g_session.GetSkillItemBySkillId(5284), "temporary skills survived a replacement snapshot");
+    receive(Unhex("0f010400"));
+
     for (const auto& skill : savedSkills) g_session.SetSkillItem(skill);
 }
 

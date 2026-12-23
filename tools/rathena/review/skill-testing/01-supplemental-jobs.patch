@@ -1,0 +1,202 @@
+diff --git a/src/map/pc.cpp b/src/map/pc.cpp
+--- a/src/map/pc.cpp
++++ b/src/map/pc.cpp
+@@ -2,6 +2,8 @@
+ // For more information, see LICENCE in the main folder
+ 
+ #include "pc.hpp"
++#include "../custom/job_testing.hpp"
++#include <bitset>
+ 
+ #include <cmath>
+ #include <cstdlib>
+@@ -67,6 +69,88 @@
+ using namespace rathena;
+ 
+ JobDatabase job_db;
++
++#ifndef RENEWAL
++// Only fill gaps after all normal and custom job records have been finalized.
++// A saved test character needs the same tables on reconnect and @reloadpcdb.
++static std::bitset<JOB_MAX> test_jobs;
++static uint16 test_skill_sources[JOB_MAX];
++
++static void load_test_jobs() {
++	test_jobs.reset();
++	const auto add = [](int32 target, int32 source) {
++		if (job_db.exists(target)) return;
++		auto base = job_db.find(source);
++		if (!base || !base->max_base_level || !base->max_job_level || base->aspd_base.empty()) {
++			ShowError("Cannot initialize test job %d from job %d.\n", target, source);
++			return;
++		}
++		auto copy = std::make_shared<s_job_info>(*base);
++		copy->job_id = target;
++		copy->alternate_outfits.clear();
++		job_db.put(target, copy);
++		test_jobs.set(target);
++		test_skill_sources[target] = source;
++	};
++
++	// Related jobs in each row share a Pre-Renewal lineage. Avoid numeric
++	// ranges: these also contain mounted forms and non-playable outfits.
++	constexpr int32 classes[][7] = {
++		{JOB_KNIGHT, JOB_LORD_KNIGHT, JOB_BABY_KNIGHT, JOB_RUNE_KNIGHT, JOB_RUNE_KNIGHT_T, JOB_BABY_RUNE_KNIGHT, JOB_DRAGON_KNIGHT},
++		{JOB_WIZARD, JOB_HIGH_WIZARD, JOB_BABY_WIZARD, JOB_WARLOCK, JOB_WARLOCK_T, JOB_BABY_WARLOCK, JOB_ARCH_MAGE},
++		{JOB_HUNTER, JOB_SNIPER, JOB_BABY_HUNTER, JOB_RANGER, JOB_RANGER_T, JOB_BABY_RANGER, JOB_WINDHAWK},
++		{JOB_PRIEST, JOB_HIGH_PRIEST, JOB_BABY_PRIEST, JOB_ARCH_BISHOP, JOB_ARCH_BISHOP_T, JOB_BABY_ARCH_BISHOP, JOB_CARDINAL},
++		{JOB_BLACKSMITH, JOB_WHITESMITH, JOB_BABY_BLACKSMITH, JOB_MECHANIC, JOB_MECHANIC_T, JOB_BABY_MECHANIC, JOB_MEISTER},
++		{JOB_ASSASSIN, JOB_ASSASSIN_CROSS, JOB_BABY_ASSASSIN, JOB_GUILLOTINE_CROSS, JOB_GUILLOTINE_CROSS_T, JOB_BABY_GUILLOTINE_CROSS, JOB_SHADOW_CROSS},
++		{JOB_CRUSADER, JOB_PALADIN, JOB_BABY_CRUSADER, JOB_ROYAL_GUARD, JOB_ROYAL_GUARD_T, JOB_BABY_ROYAL_GUARD, JOB_IMPERIAL_GUARD},
++		{JOB_SAGE, JOB_PROFESSOR, JOB_BABY_SAGE, JOB_SORCERER, JOB_SORCERER_T, JOB_BABY_SORCERER, JOB_ELEMENTAL_MASTER},
++		{JOB_BARD, JOB_CLOWN, JOB_BABY_BARD, JOB_MINSTREL, JOB_MINSTREL_T, JOB_BABY_MINSTREL, JOB_TROUBADOUR},
++		{JOB_DANCER, JOB_GYPSY, JOB_BABY_DANCER, JOB_WANDERER, JOB_WANDERER_T, JOB_BABY_WANDERER, JOB_TROUVERE},
++		{JOB_MONK, JOB_CHAMPION, JOB_BABY_MONK, JOB_SURA, JOB_SURA_T, JOB_BABY_SURA, JOB_INQUISITOR},
++		{JOB_ALCHEMIST, JOB_CREATOR, JOB_BABY_ALCHEMIST, JOB_GENETIC, JOB_GENETIC_T, JOB_BABY_GENETIC, JOB_BIOLO},
++		{JOB_ROGUE, JOB_STALKER, JOB_BABY_ROGUE, JOB_SHADOW_CHASER, JOB_SHADOW_CHASER_T, JOB_BABY_SHADOW_CHASER, JOB_ABYSS_CHASER},
++	};
++	for (const auto& row : classes) {
++		add(row[3], row[0]);
++		add(row[4], row[1]);
++		add(row[5], row[2]);
++		add(row[6], row[1]);
++		// Keep the existing stat templates, but expose the full trans tree
++		// for all supplemental forms of the same profession.
++		for (int i = 3; i <= 6; ++i)
++			if (test_jobs.test(row[i])) test_skill_sources[row[i]] = row[1];
++	}
++	add(JOB_SUPER_NOVICE_E, JOB_SUPER_NOVICE);
++	add(JOB_SUPER_BABY_E, JOB_SUPER_BABY);
++	add(JOB_HYPER_NOVICE, JOB_SUPER_NOVICE);
++	add(JOB_STAR_EMPEROR, JOB_STAR_GLADIATOR);
++	add(JOB_SOUL_REAPER, JOB_SOUL_LINKER);
++	add(JOB_BABY_STAR_EMPEROR, JOB_STAR_GLADIATOR);
++	add(JOB_BABY_SOUL_REAPER, JOB_SOUL_LINKER);
++	add(JOB_SKY_EMPEROR, JOB_STAR_GLADIATOR);
++	add(JOB_SOUL_ASCETIC, JOB_SOUL_LINKER);
++	add(JOB_KAGEROU, JOB_NINJA);
++	add(JOB_OBORO, JOB_NINJA);
++	add(JOB_SHINKIRO, JOB_NINJA);
++	add(JOB_SHIRANUI, JOB_NINJA);
++	add(JOB_REBELLION, JOB_GUNSLINGER);
++	add(JOB_NIGHT_WATCH, JOB_GUNSLINGER);
++	// The lineage checks also look up the first job for Spirit Handler.
++	add(JOB_SUMMONER, JOB_NOVICE);
++	add(JOB_SPIRIT_HANDLER, JOB_SUPER_NOVICE);
++	for (int32 id = 0; id < JOB_MAX; ++id) {
++		if (!test_jobs.test(id)) continue;
++		const uint64 mapid = pc_jobid2mapid(id);
++		for (int32 sex = 0; sex <= 1; ++sex) {
++			const int32 normalized = pc_mapid2jobid(mapid, sex);
++			if (!pcdb_checkid(id) || normalized < 0 || !job_db.exists(normalized))
++				ShowError("Unresolved test job %d (sex %d).\\n", id, sex);
++		}
++	}
++	ShowInfo("Pre-Renewal @job testing: %u supplemental records, Shadow Cross %s.\n",
++		static_cast<unsigned>(test_jobs.count()), job_db.exists(JOB_SHADOW_CROSS) ? "ready" : "missing");
++}
++#endif
+ 
+ CaptchaDatabase captcha_db;
+ const char *macro_allowed_answer_chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890";
+@@ -10834,7 +10918,7 @@
+  * @param upper 1 - JOBL_UPPER; 2 - JOBL_BABY
+  * @return True if success, false if failed
+  **/
+-bool pc_jobchange(map_session_data *sd,int32 job, char upper)
++static bool pc_jobchange_impl(map_session_data *sd,int32 job, char upper, bool command)
+ {
+ 	int32 i, fame_flag = 0;
+ 
+@@ -10865,6 +10949,10 @@
+ 		return false; //Nothing to change.
+ 
+ 	// If the job does not exist in the job db, dont allow changing to it
++#ifndef RENEWAL
++	if (job < JOB_MAX && test_jobs.test(job) && (!command || job == JOB_SUMMONER))
++		return false;
++#endif
+ 	if( !job_db.exists( job ) ){
+ 		return false;
+ 	}
+@@ -11082,6 +11170,14 @@
+ 	return true;
+ }
+ 
++bool pc_jobchange(map_session_data* sd, int32 job, char upper) {
++	return pc_jobchange_impl(sd, job, upper, false);
++}
++
++bool pc_jobchange_command(map_session_data* sd, int32 job, char upper) {
++	return pc_jobchange_impl(sd, job, upper, true);
++}
++
+ /*==========================================
+  * Tell client player sd has change equipement
+  *------------------------------------------*/
+@@ -14593,6 +14689,9 @@
+ 
+ 	statpoint_db.clear();
+ 	job_db.load();
++#ifndef RENEWAL
++	load_test_jobs();
++#endif
+ 
+ 	for(i=0; i<ARRAYLENGTH(dbsubpath); i++){
+ 		uint8 n1 = (uint8)(strlen(db_path)+strlen(dbsubpath[i])+1);
+@@ -14616,6 +14715,26 @@
+ 
+ 	// Reset and read skilltree - needs to be read after pc_readdb_job_exp to get max base and job levels
+ 	skill_tree_db.reload();
++#ifndef RENEWAL
++	// Copy only after inheritance is resolved. Both @allskills and normal
++	// skill recalculation on login look up the actual class ID.
++	unsigned aliases = 0;
++	for (uint16 id = 0; id < JOB_MAX; ++id) {
++		if (!test_jobs.test(id) || id == JOB_SUMMONER || skill_tree_db.exists(id)) continue;
++		auto source = skill_tree_db.find(test_skill_sources[id]);
++		if (!source || source->skills.empty()) {
++			ShowError("Missing test skill tree for job %u (source %u).\n", id, test_skill_sources[id]);
++			continue;
++		}
++		skill_tree_db.put(id, std::make_shared<s_skill_tree>(*source));
++		++aliases;
++	}
++	const auto shadow = skill_tree_db.find(JOB_SHADOW_CROSS);
++	ShowInfo("Pre-Renewal test skill trees: %u aliases, Shadow Cross %u skills, Sonic Blow %d, EDP %d.\n",
++		aliases, shadow ? static_cast<unsigned>(shadow->skills.size()) : 0u,
++		shadow && shadow->skills.count(AS_SONICBLOW) ? shadow->skills.at(AS_SONICBLOW)->max_lv : 0,
++		shadow && shadow->skills.count(ASC_EDP) ? shadow->skills.at(ASC_EDP)->max_lv : 0);
++#endif
+ 
+ 	statpoint_db.load();
+ }
+diff --git a/src/map/atcommand.cpp b/src/map/atcommand.cpp
+--- a/src/map/atcommand.cpp
++++ b/src/map/atcommand.cpp
+@@ -47,6 +47,7 @@
+ #include "npc.hpp"
+ #include "party.hpp"
+ #include "pc.hpp"
++#include "../custom/job_testing.hpp"
+ #include "pc_groups.hpp"
+ #include "pet.hpp"
+ #include "quest.hpp"
+@@ -1241,7 +1242,7 @@
+ 
+ 	if (pcdb_checkid(job))
+ 	{
+-		if (pc_jobchange(sd, job, upper))
++		if (pc_jobchange_command(sd, job, upper))
+ 			clif_displaymessage(fd, msg_txt(sd,12)); // Your job has been changed.
+ 		else {
+ 			clif_displaymessage(fd, msg_txt(sd,155)); // You are unable to change your job.
+diff --git a/src/custom/job_testing.hpp b/src/custom/job_testing.hpp
+new file mode 100644
+--- /dev/null
++++ b/src/custom/job_testing.hpp
+@@ -0,0 +1,4 @@
++#pragma once
++
++// Entry point for the permission-checked jobchange command only.
++bool pc_jobchange_command(map_session_data* sd, int32 job, char upper);

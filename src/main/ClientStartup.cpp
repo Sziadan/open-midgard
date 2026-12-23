@@ -46,6 +46,7 @@ void RegisterClientResources()
     g_resMgr.RegisterType("jpeg", "", new CBitmapRes());
     g_resMgr.RegisterType("tga", "", new CBitmapRes());
     g_resMgr.RegisterType("rsm", "", new C3dModelRes());
+    g_resMgr.RegisterType("rsm2", "", new C3dModelRes());
     // Relative effect sprite names resolve under data\sprite. Paths that
     // already start with that directory are left unchanged.
     g_resMgr.RegisterType("spr", "data\\sprite\\", new CSprRes());

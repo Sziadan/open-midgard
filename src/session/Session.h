@@ -150,6 +150,7 @@ struct ACTIVE_STATUS_ICON {
     int statusType = 0;
     bool hasTimer = false;
     u32 expireTick = 0;
+    u32 value1 = 0;
 
     u32 RemainingMs(u32 now) const;
 };
@@ -507,7 +508,7 @@ public:
     const std::list<FRIEND_INFO>& GetFriendList() const;
     void ClearShortcutSlots();
     void ClearActiveStatusIcons();
-    void SetActiveStatusIcon(int statusType, bool active, u32 remainingMs);
+    void SetActiveStatusIcon(int statusType, bool active, u32 remainingMs, u32 value1 = 0);
     void PruneExpiredStatusIcons(u32 now);
     int GetShortcutPage() const;
     void SetShortcutPage(int page);

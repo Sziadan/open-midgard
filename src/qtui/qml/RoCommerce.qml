@@ -48,18 +48,20 @@ Item {
     RoRowRepeater {
         id: shopSigns
         sourceRows: hub.view.shopBoards || []
-        Rectangle {
-            parent: scaledUi
+        parent: scaledUi
+        delegate: RoWorldBubble {
             required property int rowIndex
             readonly property var modelData: shopSigns.rows[rowIndex] ?? ({})
-            property bool nativeInteractive:true
-            objectName:"commerceShopBoard_"+modelData.target
-            x:Math.max(0,Math.min(scaledUi.width-width,modelData.x-width/2)); y:modelData.y-height-12
-            width:Math.min(240,Math.max(100,shopLabel.implicitWidth+30)); height:32; radius:7
-            color:boardMouse.containsMouse?theme.rowHover:theme.bodyTop; border.color:theme.gold; border.width:1
-            RoLabel { id:shopLabel; anchors.centerIn:parent; width:Math.min(210,implicitWidth); text:modelData.title; color:theme.ink; font.pixelSize:12; font.bold:true; elide:Text.ElideRight }
+            property bool nativeInteractive: !modelData.buying
+            objectName: "commerceShopBoard_"+modelData.target
+            x: modelData.x - width / 2
+            y: modelData.y - height
+            kind: modelData.buying ? "buy" : "sell"
+            title: modelData.title || ""
+            hovered: boardMouse.containsMouse
             MouseArea {
                 id: boardMouse
+                enabled: !modelData.buying
                 anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                 property var pressedTarget
                 onPressed: pressedTarget = modelData.target

@@ -106,6 +106,12 @@ public:
 
 class C3dModelRes;
 
+struct TextureTrack {
+    struct Key { int frame; float value; };
+    int slot, channel;
+    std::vector<Key> keys;
+};
+
 class C3dNodeRes {
 public:
     C3dNodeRes();
@@ -120,6 +126,9 @@ public:
     std::list<C3dNodeRes*> child;
     C3dMesh* mesh;
     std::vector<int> textureIndices;
+    // RSM2 bind transforms can contain shear. Preserve the entire basis.
+    std::array<vector3d, 3> basis{};
+    std::vector<TextureTrack> textureTracks;
     float pos[3];
     float rotaxis[3];
     float rotangle;
@@ -142,6 +151,7 @@ public:
     C3dNodeRes* FindNode(const char* name);
     const C3dNodeRes* FindNode(const char* name) const;
 
+    bool m_rsm2 = false;
     int m_numMaterials;
     std::vector<std::string> m_materialNames;
     std::list<C3dNodeRes*> m_objectList;
@@ -152,6 +162,9 @@ public:
     int m_animLen;
     std::list<CVolumeBox*> m_volumeBoxList;
     u8 m_alpha;
+
+private:
+    bool LoadClassic(const u8* buffer, int size, size_t& offset, u8 verMinor);
 };
 
 static_assert(sizeof(tvertex3d) == 12, "tvertex3d size mismatch");
